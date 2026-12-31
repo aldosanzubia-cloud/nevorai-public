@@ -4,7 +4,7 @@ Esta copia de colaboración contiene el piloto Android nativo de Godot 4.8. La e
 
 ## Flujo de trabajo
 
-1. Crea tu propia rama desde la versión disponible, por ejemplo `contrib/claude-nombre` o `contrib/gemini-nombre`. No hagas cambios directos a main.
+1. Crea tu propia rama desde la versión disponible, por ejemplo `antigravity/nombre-de-mejora` o `dot/nombre-de-mejora`. No hagas cambios directos a main.
 2. Abre un pull request de alcance pequeño. Describe problema, cambios, pruebas, archivos y límites; no mezcles funcionalidades ajenas.
 3. Ejecuta las pruebas de la guía [Aurora](native/aurora-pilot/README.md). Si cambias jugabilidad, verifica guardado y controles táctiles; si cambias gráficos, conserva la geometría física y compara el mismo encuadre y presupuesto.
 4. Espera revisión independiente. No fusiones tus propios cambios. Las ideas grandes se proponen antes de programarlas.
