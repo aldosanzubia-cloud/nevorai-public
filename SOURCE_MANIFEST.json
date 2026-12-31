@@ -504,8 +504,8 @@
     "sha256": "225ee0f0444ec68769ddc4e8f631d75b368c91849253b14065de7108939a3236"
   },
   "native/aurora-pilot/main.gd": {
-    "bytes": 46252,
-    "sha256": "de05d786381bf8ee1479e7a9580d4dab1e9ff8ea90fde6652fc0ba9a39ed6b8c"
+    "bytes": 48158,
+    "sha256": "1a6c721ee6ac204f70e3f5acda04813d643f12bd85361eae83157a2491f1342d"
   },
   "native/aurora-pilot/main.gd.uid": {
     "bytes": 20,
@@ -526,6 +526,14 @@
   "native/aurora-pilot/scripts/aurora_boundary_landscape.gd.uid": {
     "bytes": 20,
     "sha256": "52e395d56907a30383d948de279a30093571afc5bee730a01910cfb5c49c9bd3"
+  },
+  "native/aurora-pilot/scripts/aurora_camera_rig.gd": {
+    "bytes": 6098,
+    "sha256": "3026526d5623d3d70e4ed45f659721dc75a0a36d1e28b359aab0d41bc8840a89"
+  },
+  "native/aurora-pilot/scripts/aurora_camera_rig.gd.uid": {
+    "bytes": 20,
+    "sha256": "cada10e7be2981f8115131e4ddd0e56cb2bb854dc603cf88651c5c5cdca689ce"
   },
   "native/aurora-pilot/scripts/aurora_civic_art.gd": {
     "bytes": 4300,
@@ -822,6 +830,14 @@
   "native/aurora-pilot/tests/asphalt_art_smoke.gd.uid": {
     "bytes": 20,
     "sha256": "89e7f7fe8b3803fb451eb1cc5ed6e53234a7495b156bf5af43e31aaad5f4f3a5"
+  },
+  "native/aurora-pilot/tests/camera_feel_smoke.gd": {
+    "bytes": 13347,
+    "sha256": "c66646ca375ef88144e7355b3f8d768ca699b021b7fd4d8219d01aa3640bf9b6"
+  },
+  "native/aurora-pilot/tests/camera_feel_smoke.gd.uid": {
+    "bytes": 19,
+    "sha256": "866444e9b01e3b631306f0b1e5889f8f68bcad579712bd1adabcce1b2594a3f0"
   },
   "native/aurora-pilot/tests/civic_art_smoke.gd": {
     "bytes": 1900,
