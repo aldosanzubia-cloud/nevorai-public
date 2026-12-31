@@ -353,6 +353,10 @@ func make_market() -> void:
  district_label("PASEO NORTE · Jardines",Vector3(.7,2.65,15.2),.0055)
  district_label("PASEO SUR · Clínica",Vector3(.7,2.65,37.0),.0055)
  clinic_facade_sign()
+ var entry_identity=preload("res://scripts/aurora_entry_identity.gd").new()
+ entry_identity.name="AuroraEntryIdentity"
+ world.add_child(entry_identity)
+ entry_identity.setup(world.get_node_or_null("AuroraMarket"),world.get_node_or_null("AuroraClinic"))
  make_outer_district()
  var original_context=world.get_node_or_null("OriginalWorldContext")
  if original_context!=null and original_context.removed_tower_faces==22:
