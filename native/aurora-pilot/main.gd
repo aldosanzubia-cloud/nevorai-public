@@ -127,6 +127,9 @@ func _ready() -> void:
  weather.name="DistrictWeather"
  add_child(weather)
  weather.setup(district_environment,district_sun,world.get_node_or_null("OriginalWorldContext"),avatar)
+ var crosswalks=preload("res://scripts/aurora_crosswalks.gd").new()
+ world.add_child(crosswalks)
+ crosswalks.setup(weather,world.get_node_or_null("OriginalWorldContext"))
  weather.civic_shelter=Callable(civic_buildings,"inside_building")
  health=Health.new()
  health.name="DistrictHealth"
