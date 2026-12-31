@@ -1,0 +1,19 @@
+{
+  "source": "Original authored geometry from exact V112 market and clinic layouts; 2 existing planter base variants. No external mesh, no new colliders.",
+  "reusedTextureProvenance": [
+    "polyhaven-lab/provenance.json",
+    "market-lab/provenance.json"
+  ],
+  "sourceHashes": {
+    "market-lab/brick_wall_13-arm.jpg": "856b40f2a97161e19d5078e4362a33f9f5e5303016a1b02fbd19c67158061884",
+    "market-lab/brick_wall_13-color.jpg": "f75c95cdf2f36d4d63e3158e9cd9780c253d79f1ca7931e5fcb58448530547fc",
+    "market-lab/brick_wall_13-normal.webp": "56bd242f6fd6023ee6f52563df75c74e4114dd92c51f85f40c7bdb0bcb7b69c1",
+    "polyhaven-lab/concrete_wall_009-color.jpg": "65a296b7c624dc465dd72844f870e3832b2b952165fb656a9531fc40c78d64e8",
+    "polyhaven-lab/concrete_wall_009-normal.png": "59a31c69f5563ca35b672eabc3f12fcc96577fd9dc3b7d7b02fc578208e92461",
+    "polyhaven-lab/concrete_wall_009-rough.jpg": "7a7e971273c38754adf07cd793066bad82fee47e386f2507a4c0b90d74bfc3e6"
+  },
+  "asset": {
+    "bytes": 1551612,
+    "sha256": "b7a002f5ad76301376dfe01e163271ff1f4d4f241881d099821ffce56b224d31"
+  }
+}

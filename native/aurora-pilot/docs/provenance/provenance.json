@@ -1,0 +1,190 @@
+{
+  "asphalt_02": {
+    "author": "Rob Tuytel",
+    "license": "CC0",
+    "asset_url": "https://polyhaven.com/a/asphalt_02",
+    "width_m": 3.0,
+    "maps": {
+      "Diffuse": {
+        "size": 731707,
+        "md5": "fa19772d4817754c3efab708c651f5a8",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_diff_1k.jpg",
+        "source_px": [
+          1024,
+          1024
+        ],
+        "bundled": "asphalt_02-color.jpg",
+        "bundled_bytes": 82347,
+        "bundled_sha256": "0e4b7be9034fa8835e8b622120ceee6d9276d8127c4bc31cd6c255825b7a885f",
+        "bundled_px": [
+          512,
+          512
+        ]
+      },
+      "nor_gl": {
+        "size": 2323825,
+        "md5": "910d4b3882858368622eaa1b973bb290",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/asphalt_02/asphalt_02_nor_gl_1k.png",
+        "source_px": [
+          1024,
+          1024
+        ],
+        "bundled": "asphalt_02-normal.png",
+        "bundled_bytes": 526411,
+        "bundled_sha256": "eda84b0eaf586e37a22f8f9b5d9dc1ac36c1fc57fadbaf5756448a6e9634baa8",
+        "bundled_px": [
+          512,
+          512
+        ]
+      },
+      "Rough": {
+        "size": 544032,
+        "md5": "ec80a2929797c1b3ffc121c4f665585a",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_rough_1k.jpg",
+        "source_px": [
+          1024,
+          1024
+        ],
+        "bundled": "asphalt_02-rough.jpg",
+        "bundled_bytes": 69332,
+        "bundled_sha256": "15d57cca8ebb4f4a45edde5487918d5b504d920734beb39f8c02ddff3845743d",
+        "bundled_px": [
+          512,
+          512
+        ]
+      }
+    }
+  },
+  "concrete_wall_009": {
+    "author": "Charlotte Baglioni",
+    "license": "CC0",
+    "asset_url": "https://polyhaven.com/a/concrete_wall_009",
+    "width_m": 1.8,
+    "maps": {
+      "Diffuse": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_009/concrete_wall_009_diff_1k.jpg",
+        "md5": "183930f83ca9b70797b1226833d64bf3",
+        "size": 626688,
+        "source_px": [
+          1024,
+          1024
+        ],
+        "bundled": "concrete_wall_009-color.jpg",
+        "bundled_bytes": 31721,
+        "bundled_sha256": "65a296b7c624dc465dd72844f870e3832b2b952165fb656a9531fc40c78d64e8",
+        "bundled_px": [
+          512,
+          512
+        ]
+      },
+      "nor_gl": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/concrete_wall_009/concrete_wall_009_nor_gl_1k.png",
+        "md5": "f7f7f8dc1c03b2995b667326bd4c7d41",
+        "size": 4923845,
+        "source_px": [
+          1024,
+          1024
+        ],
+        "bundled": "concrete_wall_009-normal.png",
+        "bundled_bytes": 244685,
+        "bundled_sha256": "59a31c69f5563ca35b672eabc3f12fcc96577fd9dc3b7d7b02fc578208e92461",
+        "bundled_px": [
+          512,
+          512
+        ]
+      },
+      "Rough": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_009/concrete_wall_009_rough_1k.jpg",
+        "md5": "4b5da97ce2a223738a67457ff9b75081",
+        "size": 766943,
+        "source_px": [
+          1024,
+          1024
+        ],
+        "bundled": "concrete_wall_009-rough.jpg",
+        "bundled_bytes": 58426,
+        "bundled_sha256": "7a7e971273c38754adf07cd793066bad82fee47e386f2507a4c0b90d74bfc3e6",
+        "bundled_px": [
+          512,
+          512
+        ]
+      }
+    }
+  },
+  "wood_floor": {
+    "author": "Dimitrios Savva",
+    "license": "CC0",
+    "asset_url": "https://polyhaven.com/a/wood_floor",
+    "width_m": 1.7,
+    "maps": {
+      "Diffuse": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor/wood_floor_diff_1k.jpg",
+        "md5": "b7e927d2bf2f8f103820ff3890c8407c",
+        "size": 734493,
+        "source_px": [
+          1024,
+          1024
+        ],
+        "bundled": "wood_floor-color.jpg",
+        "bundled_bytes": 41213,
+        "bundled_sha256": "20215ac7f7ab75c52524288f57ef9e595a66a621af53c1cf2cc1ed083b9ee501",
+        "bundled_px": [
+          512,
+          512
+        ]
+      },
+      "nor_gl": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/wood_floor/wood_floor_nor_gl_1k.png",
+        "md5": "2ae3e80b1a9b5e0aba44047839b75837",
+        "size": 4873122,
+        "source_px": [
+          1024,
+          1024
+        ],
+        "bundled": "wood_floor-normal.png",
+        "bundled_bytes": 213476,
+        "bundled_sha256": "d86182529f92e603a1022d083dd24c90cded1fc34bd78e0a0ed670c5f22e2bfa",
+        "bundled_px": [
+          512,
+          512
+        ]
+      },
+      "Rough": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor/wood_floor_rough_1k.jpg",
+        "md5": "36146634f1dbd1bc30cd071857584c10",
+        "size": 527754,
+        "source_px": [
+          1024,
+          1024
+        ],
+        "bundled": "wood_floor-rough.jpg",
+        "bundled_bytes": 21103,
+        "bundled_sha256": "7c2ac88132a371b74fe4198ec4dd77f5c8adee64387e7076336fec29e2aad596",
+        "bundled_px": [
+          512,
+          512
+        ]
+      }
+    }
+  },
+  "red_hill_cloudy": {
+    "author": "Greg Zaal",
+    "asset_url": "https://polyhaven.com/a/red_hill_cloudy",
+    "license": "CC0",
+    "role": "environment illumination/reflections only",
+    "maps": {
+      "HDR": {
+        "size": 1623619,
+        "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/red_hill_cloudy_1k.hdr",
+        "md5": "86210ed57b5a657b40fa5b4f5bb1ba05",
+        "bundled": "red_hill_cloudy-1k.hdr",
+        "bundled_sha256": "659e11ffa69ab5cc76d59ebecdfb7912ddd4fed67824026fc017c9d144ad0e3a",
+        "bundled_bytes": 1623619,
+        "bundled_px": [
+          1024,
+          512
+        ]
+      }
+    }
+  }
+}

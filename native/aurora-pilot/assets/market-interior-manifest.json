@@ -1,0 +1,139 @@
+{
+  "source": "Original N\u00c9VORAI art; local existing CC0 wood scan reused. Atlas original typography/layout.",
+  "asset": "aurora-market-interior.glb",
+  "sha256": "5e03759c67150d56f2a6b3cef570ad6b3b6d535e84ce65ebb67dcc877a24a807",
+  "bytes": 802348,
+  "contextSha256": "720b23febc401154d3ca0ddb84f4ff2148f4af953e7e4645f2dd367b3dd39e43",
+  "originalFaceRange": [
+    485,
+    644
+  ],
+  "originalFaces": 160,
+  "originalTriangles": 320,
+  "triangles": 4834,
+  "materials": [
+    "graphite",
+    "bronze",
+    "wood",
+    "ceramic",
+    "teal",
+    "ochre",
+    "light",
+    "atlas"
+  ],
+  "components": [
+    {
+      "name": "Aurora_Counter",
+      "triangles": 904,
+      "materials": [
+        "atlas",
+        "bronze",
+        "ceramic",
+        "graphite",
+        "light",
+        "teal",
+        "wood"
+      ],
+      "bounds": [
+        [
+          8.75,
+          10.850000381469727
+        ],
+        [
+          0.1747753620147705,
+          1.5847753286361694
+        ],
+        [
+          22.700000762939453,
+          23.450000762939453
+        ]
+      ]
+    },
+    {
+      "name": "Aurora_Rack_North",
+      "triangles": 1720,
+      "materials": [
+        "atlas",
+        "bronze",
+        "ceramic",
+        "graphite",
+        "light",
+        "ochre",
+        "teal",
+        "wood"
+      ],
+      "bounds": [
+        [
+          11.157999992370605,
+          11.649999618530273
+        ],
+        [
+          0.1747753620147705,
+          1.894775390625
+        ],
+        [
+          23.031999588012695,
+          24.667999267578125
+        ]
+      ]
+    },
+    {
+      "name": "Aurora_Rack_South",
+      "triangles": 1754,
+      "materials": [
+        "atlas",
+        "bronze",
+        "ceramic",
+        "graphite",
+        "light",
+        "ochre",
+        "teal",
+        "wood"
+      ],
+      "bounds": [
+        [
+          11.157999992370605,
+          11.649999618530273
+        ],
+        [
+          0.1747753620147705,
+          1.894775390625
+        ],
+        [
+          26.011999130249023,
+          27.408000946044922
+        ]
+      ]
+    },
+    {
+      "name": "Aurora_Overhead",
+      "triangles": 456,
+      "materials": [
+        "bronze",
+        "graphite",
+        "light"
+      ],
+      "bounds": [
+        [
+          6.670000076293945,
+          10.880000114440918
+        ],
+        [
+          3.1050000190734863,
+          3.274775266647339
+        ],
+        [
+          25.06999969482422,
+          25.329999923706055
+        ]
+      ]
+    }
+  ],
+  "sourceTextures": {
+    "wood_floor-color.jpg": "20215ac7f7ab75c52524288f57ef9e595a66a621af53c1cf2cc1ed083b9ee501",
+    "wood_floor-normal.png": "d86182529f92e603a1022d083dd24c90cded1fc34bd78e0a0ed670c5f22e2bfa",
+    "wood_floor-rough.jpg": "7c2ac88132a371b74fe4198ec4dd77f5c8adee64387e7076336fec29e2aad596"
+  },
+  "atlasSha256": "e69277d935846a767b4cb3bf9631643ad804aba78a7a14c6adff755492cf31cf",
+  "removedFaceJsonCanonicalSha256": "1aa6d474a4de0d27bf76b13262a383469123c8894166508a5bc1a2f2176b2aa7"
+}

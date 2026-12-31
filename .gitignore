@@ -1,0 +1,33 @@
+# Godot / generated export and build output
+.godot/
+*.tmp
+*.godot.tmp
+*.blend1
+*.blend2
+build/
+render-output/
+aurora-native-build/
+*.apk
+*.aab
+*.exe
+*.pck
+# Local-only identity material and configurations
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+export_credentials.cfg
+.env
+.env.*
+# Runtime/test-generated saves and backups
+*.save
+*.save.bak
+*.bak
+*.log
+__pycache__/
+.pytest_cache/
+
+# Local native test outputs
+/native/aurora-pilot/build-local.apk

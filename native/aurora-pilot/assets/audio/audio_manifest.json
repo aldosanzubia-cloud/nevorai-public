@@ -1,0 +1,135 @@
+{
+  "origin": "Deterministic original procedural nonmusical foley: generated noise and transients; no external samples.",
+  "files": [
+    {
+      "name": "rain_open.wav",
+      "duration_seconds": 8.0,
+      "sample_rate": 24000,
+      "channels": 1,
+      "peak_dbfs": -10.457928342551646,
+      "rms_dbfs": -24.413258408202164,
+      "loop_seam_difference": 0.004608154296875,
+      "sha256": "1eb0077a3b3d5f3472e94c76edb95f521a1f6ff1950adff7097aba769e6c58a2"
+    },
+    {
+      "name": "rain_shelter.wav",
+      "duration_seconds": 8.0,
+      "sample_rate": 24000,
+      "channels": 1,
+      "peak_dbfs": -11.373078153765148,
+      "rms_dbfs": -24.405988483476776,
+      "loop_seam_difference": 0.00714111328125,
+      "sha256": "3d7f6d1fcf4dc20de8e330aa0d27a2fa0b98bc9e8b835f6ce26ec825dd6e5d24"
+    },
+    {
+      "name": "step_dry_0.wav",
+      "duration_seconds": 0.205,
+      "sample_rate": 24000,
+      "channels": 1,
+      "peak_dbfs": -8.87430342159915,
+      "rms_dbfs": -28.17279703694158,
+      "loop_seam_difference": null,
+      "sha256": "14a48c3bf8e764e2efabadb82d39c955efb59435718c04e2fc72a2e183c9d26a"
+    },
+    {
+      "name": "step_dry_1.wav",
+      "duration_seconds": 0.205,
+      "sample_rate": 24000,
+      "channels": 1,
+      "peak_dbfs": -8.87430342159915,
+      "rms_dbfs": -28.880898717163088,
+      "loop_seam_difference": null,
+      "sha256": "d5e45183b126b60ce99d0a7b5c17acab173ab09882c54b1ec56aa67ccd777abc"
+    },
+    {
+      "name": "step_dry_2.wav",
+      "duration_seconds": 0.205,
+      "sample_rate": 24000,
+      "channels": 1,
+      "peak_dbfs": -8.87430342159915,
+      "rms_dbfs": -27.820913028107114,
+      "loop_seam_difference": null,
+      "sha256": "f9b9b3644fbb85531d2779513b1ebc332989332fac631826b6bbaaccbc55705d"
+    },
+    {
+      "name": "step_wet_0.wav",
+      "duration_seconds": 0.205,
+      "sample_rate": 24000,
+      "channels": 1,
+      "peak_dbfs": -8.87430342159915,
+      "rms_dbfs": -26.543495747100838,
+      "loop_seam_difference": null,
+      "sha256": "5481c2a17fc5a69a1d4e10035ebdb63303061898fa0d3bcb6df4b6039f49649f"
+    },
+    {
+      "name": "step_wet_1.wav",
+      "duration_seconds": 0.205,
+      "sample_rate": 24000,
+      "channels": 1,
+      "peak_dbfs": -8.87430342159915,
+      "rms_dbfs": -28.903315739344894,
+      "loop_seam_difference": null,
+      "sha256": "effb734c8f0c39698e187f9efd8b31593daeee7e1667c8a59160dd1fdb151ffc"
+    },
+    {
+      "name": "step_wet_2.wav",
+      "duration_seconds": 0.205,
+      "sample_rate": 24000,
+      "channels": 1,
+      "peak_dbfs": -8.87430342159915,
+      "rms_dbfs": -25.472848664064735,
+      "loop_seam_difference": null,
+      "sha256": "2b518427a23cd50da20d8d3da4c0c0b8746a8078a96847182aac249513eae296"
+    },
+    {
+      "name": "step_interior_0.wav",
+      "duration_seconds": 0.205,
+      "sample_rate": 24000,
+      "channels": 1,
+      "peak_dbfs": -8.87430342159915,
+      "rms_dbfs": -25.707003822430302,
+      "loop_seam_difference": null,
+      "sha256": "c4ad4b0b8c102e063173e15745a59cfbf75ce1ec779a29f2ca60b9cc0e9bae42"
+    },
+    {
+      "name": "step_interior_1.wav",
+      "duration_seconds": 0.205,
+      "sample_rate": 24000,
+      "channels": 1,
+      "peak_dbfs": -8.87430342159915,
+      "rms_dbfs": -25.371342574840973,
+      "loop_seam_difference": null,
+      "sha256": "a7cb65b20164e9768371d71105378c118b103406d940fd989ce8f3aabd5e4795"
+    },
+    {
+      "name": "step_interior_2.wav",
+      "duration_seconds": 0.205,
+      "sample_rate": 24000,
+      "channels": 1,
+      "peak_dbfs": -8.87430342159915,
+      "rms_dbfs": -28.019435956608753,
+      "loop_seam_difference": null,
+      "sha256": "d7b937de1732886a2bf73483c1d6b2822d8c76254153db13fe3c30c89afceb59"
+    },
+    {
+      "name": "scanner_confirm.wav",
+      "duration_seconds": 0.28,
+      "sample_rate": 24000,
+      "channels": 1,
+      "peak_dbfs": -7.958932710609741,
+      "rms_dbfs": -31.59613589061823,
+      "loop_seam_difference": null,
+      "sha256": "f9f149d95a5659c626451cb5d89513dd0c25e8bc5dc50886f1f7fcbca2a19aa7"
+    },
+    {
+      "name": "scanner_sweep.wav",
+      "duration_seconds": 0.34,
+      "sample_rate": 24000,
+      "channels": 1,
+      "peak_dbfs": -7.958932710609741,
+      "rms_dbfs": -23.183854890044607,
+      "loop_seam_difference": null,
+      "sha256": "85edf4fe3351dd9370a9dc63f7a2bd77d2f3831d371691552a8d134f1b73367a"
+    }
+  ]
+}

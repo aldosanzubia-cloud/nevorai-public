@@ -1,0 +1,54 @@
+{
+  "license": "CC0 1.0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": {
+    "pine-sapling-small": [
+      "Rico Cilliers",
+      "Rob Tuytel"
+    ],
+    "forest-litter-03": [
+      "Rob Tuytel"
+    ]
+  },
+  "originalLabAuthoringBlendSha256": "677c22ab60a48e89c8d81f1b38e0c3cde8cb01359524fbc4831633b3ef483b7b",
+  "originalMeshDataSha256": "5d52119bc9fc4daf3bb42233c22443c21e2b58486c89d9fa3dbee4e100e3140d",
+  "notes": "Original lab authored two mid meshes, UV preserved with canvas Y conversion. Each 256² tile composes three copies of the previously authorized authored pine spray at a common root, ±19° and small offsets; 512² atlas alpha cutoff 92/255 and night tint preserve foliage. Original card width expanded (1.26), radial bound .395× original size. Added one inward root-aligned bridge spray per eligible main branch from original mesh geometry; woody geometry unchanged, outward woody planes used for backface culling. Bark/litter resized RGB 256². No new external fetch.",
+  "assets": [
+    {
+      "file": "pine-needles.png",
+      "sourceLocal": "foliage-original-768.png",
+      "sourceSha256": "4727eae39c722eaf0b0c0bfde2a80f816a11da2d5faa61de3d8ed7f0b76ed4f4",
+      "sha256": "f6d6aa2d1cb5b068a5317eb3947402a4dfd983659c767c4b26b8900e0640289c",
+      "size": 331634,
+      "source": "https://polyhaven.com/a/pine_sapling_small",
+      "license": "CC0 1.0"
+    },
+    {
+      "file": "pine-needles-night.png",
+      "sourceLocal": "foliage-original-768.png",
+      "sourceSha256": "4727eae39c722eaf0b0c0bfde2a80f816a11da2d5faa61de3d8ed7f0b76ed4f4",
+      "sha256": "6e61fe72c371b0713864ea0c8502e936b7a74e0e0c985463e6df5102caa27f69",
+      "size": 300531,
+      "source": "https://polyhaven.com/a/pine_sapling_small",
+      "license": "CC0 1.0"
+    },
+    {
+      "file": "bark.jpg",
+      "sourceLocal": "bark-color-512.jpg",
+      "sourceSha256": "8a60877238a08ee7bce3560ce07a2c85d3a0275b6d4e2d3dfc3f6e74f983f350",
+      "sha256": "73dbb32b1d78651db518faea5618dabadfdeb374a93370586e0ad20b20e1d43a",
+      "size": 11009,
+      "source": "https://polyhaven.com/a/pine_sapling_small",
+      "license": "CC0 1.0"
+    },
+    {
+      "file": "litter.jpg",
+      "sourceLocal": "soil-color-512.jpg",
+      "sourceSha256": "d0d10c0851b4c20ed083151939a6de3819caa1819152f56b733d82a1aa82ad9a",
+      "sha256": "59fb4124c80e45a5df5da5fbe19175648879bf85c4a9a479e35993b34af97849",
+      "size": 18914,
+      "source": "https://polyhaven.com/a/forest_litter_03",
+      "license": "CC0 1.0"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+# Aurora · piloto nativo V22
+
+Proyecto Godot 4.8 con renderer **Compatibility**. Contiene una zona explorable, mercado y clínica, habitantes con profesiones, recursos y construcción del refugio, depósito y taller con acabados arquitectónicos, fabricación y comercio, tormentas y un meteorito optativo con cráter persistente, una misión posterior al impacto y estado local. Es un piloto original de mundo abierto, no una afirmación de calidad AAA o de rendimiento de teléfono ya medido.
+
+## Ejecutar
+
+1. Instala [Godot 4.8](https://godotengine.org/download/) en un escritorio. Para Android, necesitas también sus plantillas de exportación y el SDK/JDK requeridos por Godot.
+2. Abre `project.godot` en el editor y deja importar los recursos. Pulsa F5 para ejecutar la escena principal.
+3. Teclado: WASD, ratón (botón derecho + mover), espacio, E para acción contextual, F para hablar, Enter/Escape para confirmación/cancelar. Los controles táctiles equivalentes se muestran en pantalla.
+4. Por defecto, el guardado real se activa en Android. Las pruebas de escritorio usan rutas aisladas de guardado sintético.
+
+Para arrancar desde el directorio del proyecto:
+
+```sh
+godot --editor --path .
+godot --path .
+```
+
+## Pruebas reproducibles
+
+```sh
+godot --headless --path . --editor --import --quit
+python3 tests/run_smokes.py
+```
+
+El runner requiere Python 3 y Godot en PATH (en Linux). Usa perfiles de datos temporales y casos sintéticos; no lee partidas personales. Crea cinco archivos sintéticos con esquemas antiguos para las pruebas de contratos de migración. Estas pruebas no constituyen mediciones de FPS, GPU, batería o temperatura por sí mismas. La [medición local](docs/ANDROID_FRAME_DIAGNOSTICS.md) del juego existe para usarla en un dispositivo real.
+
+## Exportación local Android
+
+Consulta la [guía oficial](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html). El preset conserva la configuración original ARM64 (minSDK24, target36), Compatibility, código22 y paquete `com.nevorai.aurora`, sin permiso de Internet. Se ha establecido **sin firma** deliberadamente para esta copia de código:
+
+```sh
+godot --headless --path . --export-debug 'Android APK · Aurora piloto' build-local.apk
+```
+
+El APK sin firma no es instalable ni actualiza la app anterior. La copia no incluye claves, contraseñas ni plantillas del editor. Para tu entorno de desarrollo, configura tu firma y un identificador de paquete de prueba distinto mediante el editor local. Nunca publiques claves o credenciales, y no desinstales una versión previa para forzar una actualización.
+
+## Arte y licencias
+
+Los GLB exportados y texturas necesarios para ejecutar el piloto están incluidos. En `asset-source/` hay scripts de autoría y un Blender del mercado con imágenes empaquetadas y rutas relativas (no hay datos de otras aplicaciones). Algunos generadores de arte usan Python/NumPy/Pillow o requerían materiales de fases anteriores; no son necesarios para ejecutar, probar ni exportar el piloto.
+
+Consulta [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md), las licencias originales en `assets/` y documentos de origen en `docs/provenance/`. El código no recibe una licencia de reutilización general por estar visible. 

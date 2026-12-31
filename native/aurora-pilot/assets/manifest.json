@@ -1,0 +1,187 @@
+{
+  "asset": "aurora-district.glb",
+  "assetBytes": 1551612,
+  "assetSha256": "b7a002f5ad76301376dfe01e163271ff1f4d4f241881d099821ffce56b224d31",
+  "authority": [
+    {
+      "ceiling": 3.1,
+      "doorHalf": 1.12,
+      "doorZ": 25.96,
+      "id": "lumina-market",
+      "maxX": 12.0,
+      "maxZ": 28.1,
+      "minX": 5.4,
+      "minZ": 22.3,
+      "wall": 0.24,
+      "x": 8.7,
+      "z": 25.2
+    },
+    {
+      "ceiling": 3.18,
+      "doorHalf": 1.22,
+      "doorZ": 33.3,
+      "id": "lumina-clinic",
+      "maxX": 12.95,
+      "maxZ": 36.2,
+      "minX": 5.85,
+      "minZ": 30.4,
+      "wall": 0.23,
+      "x": 9.4,
+      "z": 33.3
+    }
+  ],
+  "city": "0-0",
+  "coordinate": "world-local x,y_up,z; origin market/clinic actual x/floor/z; planter exact x/terrain/z",
+  "models": [
+    {
+      "bounds": [
+        [
+          -4.172999999999999,
+          0,
+          -3.0399999999999987
+        ],
+        [
+          3.440000000000001,
+          4.231999999999999,
+          3.0400000000000023
+        ]
+      ],
+      "materials": [
+        "brick",
+        "bronze",
+        "ceiling",
+        "glass",
+        "mineral",
+        "roof"
+      ],
+      "name": "lumina-market_near",
+      "triangles": 1022
+    },
+    {
+      "bounds": [
+        [
+          -4.172999999999999,
+          0,
+          -3.0399999999999987
+        ],
+        [
+          3.440000000000001,
+          4.22,
+          3.0400000000000023
+        ]
+      ],
+      "materials": [
+        "brick",
+        "bronze",
+        "ceiling",
+        "glass",
+        "mineral",
+        "roof"
+      ],
+      "name": "lumina-market_mid",
+      "triangles": 486
+    },
+    {
+      "bounds": [
+        [
+          -3.690000000000001,
+          0,
+          -3.0399999999999987
+        ],
+        [
+          3.689999999999999,
+          3.922,
+          3.040000000000006
+        ]
+      ],
+      "materials": [
+        "bronze",
+        "ceiling",
+        "medical",
+        "mineral",
+        "roof"
+      ],
+      "name": "lumina-clinic_near",
+      "triangles": 424
+    },
+    {
+      "bounds": [
+        [
+          -3.690000000000001,
+          0,
+          -3.0399999999999987
+        ],
+        [
+          3.689999999999999,
+          3.91,
+          3.040000000000006
+        ]
+      ],
+      "materials": [
+        "ceiling",
+        "medical",
+        "mineral",
+        "roof"
+      ],
+      "name": "lumina-clinic_mid",
+      "triangles": 184
+    },
+    {
+      "bounds": [
+        [
+          -0.9,
+          0,
+          -0.825
+        ],
+        [
+          0.9,
+          0.16,
+          0.825
+        ]
+      ],
+      "materials": [
+        "mineral"
+      ],
+      "name": "planter_near",
+      "triangles": 28
+    },
+    {
+      "bounds": [
+        [
+          -0.9,
+          0,
+          -0.825
+        ],
+        [
+          0.9,
+          0.16,
+          0.825
+        ]
+      ],
+      "materials": [
+        "mineral"
+      ],
+      "name": "planter_mid",
+      "triangles": 12
+    }
+  ],
+  "oldFaceCounts": {
+    "clinic": 36,
+    "marketHigh": 260,
+    "marketLow": 76,
+    "planter": 5
+  },
+  "planters": [
+    {
+      "ordinal": 0,
+      "x": -6.5,
+      "z": 23
+    },
+    {
+      "ordinal": 1,
+      "x": 6.8,
+      "z": 17
+    }
+  ],
+  "version": 1
+}

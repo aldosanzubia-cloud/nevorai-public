@@ -1,0 +1,335 @@
+{
+  "scope": "private N\u00c9VORAI V3 L\u00famina market renderer experiment only",
+  "license": "CC0 1.0 Universal",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_license_faq": "https://docs.polyhaven.com/en/faq",
+  "retrieved_utc": "2026-12-29",
+  "source_validation": "Each official API file size and MD5 validated before processing; SHA256 recorded. No external runtime downloads.",
+  "assets": [
+    {
+      "asset": "brick_wall_13",
+      "title": "Brick Wall 13",
+      "author": {
+        "Rob Tuytel": "All"
+      },
+      "dimensions_mm": [
+        2000,
+        2000
+      ],
+      "license": "CC0 1.0",
+      "page": "https://polyhaven.com/a/brick_wall_13",
+      "url_api": "https://api.polyhaven.com/files/brick_wall_13"
+    },
+    {
+      "asset": "concrete_pavement_02",
+      "title": "Concrete Pavement 02",
+      "author": {
+        "Charlotte Baglioni": "All"
+      },
+      "dimensions_mm": [
+        1800.0000715255737,
+        1800.0000715255737
+      ],
+      "license": "CC0 1.0",
+      "page": "https://polyhaven.com/a/concrete_pavement_02",
+      "url_api": "https://api.polyhaven.com/files/concrete_pavement_02"
+    },
+    {
+      "asset": "painted_wooden_shelves",
+      "title": "Painted Wooden Shelves",
+      "author": {
+        "Kirill Sannikov": "All"
+      },
+      "dimensions_mm": [
+        511.115700006485,
+        367.09491535348883,
+        1125.072093855124
+      ],
+      "license": "CC0 1.0",
+      "page": "https://polyhaven.com/a/painted_wooden_shelves",
+      "url_api": "https://api.polyhaven.com/files/painted_wooden_shelves"
+    }
+  ],
+  "original_downloads": [
+    {
+      "file": "brick_wall_13/Diffuse.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brick_wall_13/brick_wall_13_diff_1k.jpg",
+      "bytes": 729931,
+      "md5": "a85abb2b2af133ef9c3870df3bb706d7",
+      "sha256": "8ea6dc05692e57f5601a14a192795cb5fb22f4547ec0fe7a0621b20591d06b1a"
+    },
+    {
+      "file": "brick_wall_13/nor_gl.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brick_wall_13/brick_wall_13_nor_gl_1k.jpg",
+      "bytes": 1046131,
+      "md5": "b37635ff2b035b9d3c5c28774042a752",
+      "sha256": "8db8d884278251411c5168d3c4624c306f4799643a4ee4b5d20f3aea01837009"
+    },
+    {
+      "file": "brick_wall_13/arm.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brick_wall_13/brick_wall_13_arm_1k.jpg",
+      "bytes": 405857,
+      "md5": "a5a7ae32009b1905f06d717bdc0b4210",
+      "sha256": "3c5ed72184abfeb5cd2d7690cfc83d2dba8bd636ee2ceeacc0c8961a78d4c4df"
+    },
+    {
+      "file": "concrete_pavement_02/Diffuse.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_pavement_02/concrete_pavement_02_diff_1k.jpg",
+      "bytes": 1052909,
+      "md5": "bdee8d4deebb78609414453a5fb299e2",
+      "sha256": "e129ee6b59b6ed7f65b4c4c5ba9eb583d13d040ec26bef5d5d4e0080fe342e7a"
+    },
+    {
+      "file": "concrete_pavement_02/nor_gl.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_pavement_02/concrete_pavement_02_nor_gl_1k.jpg",
+      "bytes": 1212387,
+      "md5": "2c8ea332b4274e8728c5aa0ecf467d26",
+      "sha256": "26c09320b3373da7f55edb8165562f16d36c07161c9c715787a09daf5910450c"
+    },
+    {
+      "file": "concrete_pavement_02/arm.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_pavement_02/concrete_pavement_02_arm_1k.jpg",
+      "bytes": 613636,
+      "md5": "0aa6febd7b811c980d13374142f0030c",
+      "sha256": "544908f84d1ba795a5a7cc843dbf9b35a91d7e24e8c4127a41ae4bdebc06ca80"
+    },
+    {
+      "file": "painted_wooden_shelves/painted_wooden_shelves_1k.gltf",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/painted_wooden_shelves/painted_wooden_shelves_1k.gltf",
+      "bytes": 2858,
+      "md5": "00af5933b9b5abbc4cad88eede28225c",
+      "sha256": "f4d9ffc04ad1e9ce3155522ac962c336bf1fa74b4a27b8a5fd4c8bdb81c2e8f6"
+    },
+    {
+      "file": "painted_wooden_shelves/textures/painted_wooden_shelves_nor_gl_1k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/painted_wooden_shelves/painted_wooden_shelves_nor_gl_1k.jpg",
+      "bytes": 843073,
+      "md5": "2a1f2f0dd9fd556ca8809fd7a133bf3d",
+      "sha256": "9dcd7e3783da2a2cd44cd4f7a78ac976d2866e02d8dd0799d180d0ab746ae239"
+    },
+    {
+      "file": "painted_wooden_shelves/painted_wooden_shelves.bin",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/painted_wooden_shelves/painted_wooden_shelves.bin",
+      "bytes": 20680,
+      "md5": "964b327c4effc165624d160cdf2ee96c",
+      "sha256": "894c032cda1c5668014c87b15ddcc42bccaede15e369e59f628d5219d38edf5f"
+    },
+    {
+      "file": "painted_wooden_shelves/textures/painted_wooden_shelves_arm_1k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/painted_wooden_shelves/painted_wooden_shelves_arm_1k.jpg",
+      "bytes": 734506,
+      "md5": "e97521e691aa2c5c15fa5634e7bdef8a",
+      "sha256": "256c99e04dc99961ad08e085b01adc03641e861f66d4b325b1acb0f822d1e9a9"
+    },
+    {
+      "file": "painted_wooden_shelves/textures/painted_wooden_shelves_diff_1k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/painted_wooden_shelves/painted_wooden_shelves_diff_1k.jpg",
+      "bytes": 509573,
+      "md5": "42dc5354c0626a2e13619f8df6fc260f",
+      "sha256": "430aef90494d0aa16c354bb4d39fc1a768dd822a0da7e6b746f1891a0cb7cf3a"
+    }
+  ],
+  "runtime_maps": [
+    {
+      "file": "brick_wall_13-color.jpg",
+      "sha256": "f75c95cdf2f36d4d63e3158e9cd9780c253d79f1ca7931e5fcb58448530547fc",
+      "bytes": 155725,
+      "source": "brick_wall_13/Diffuse.jpg",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "encoding": "JPEG",
+      "quality": 78
+    },
+    {
+      "file": "brick_wall_13-normal.webp",
+      "sha256": "56bd242f6fd6023ee6f52563df75c74e4114dd92c51f85f40c7bdb0bcb7b69c1",
+      "bytes": 454014,
+      "source": "brick_wall_13/nor_gl.jpg",
+      "dimensions": [
+        512,
+        512
+      ],
+      "encoding": "WEBP",
+      "quality": null
+    },
+    {
+      "file": "brick_wall_13-arm.jpg",
+      "sha256": "856b40f2a97161e19d5078e4362a33f9f5e5303016a1b02fbd19c67158061884",
+      "bytes": 34484,
+      "source": "brick_wall_13/arm.jpg",
+      "dimensions": [
+        512,
+        512
+      ],
+      "encoding": "JPEG",
+      "quality": 91
+    },
+    {
+      "file": "concrete_pavement_02-color.jpg",
+      "sha256": "187fbb8ad310227278b56779b9d58cb794540e6b9221bdb437f7bb5f482b0830",
+      "bytes": 285415,
+      "source": "concrete_pavement_02/Diffuse.jpg",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "encoding": "JPEG",
+      "quality": 78
+    },
+    {
+      "file": "concrete_pavement_02-normal.webp",
+      "sha256": "2180dbcd04172310c7856b27518b2283f565f72d90412e7a967b9e1fb166112f",
+      "bytes": 478788,
+      "source": "concrete_pavement_02/nor_gl.jpg",
+      "dimensions": [
+        512,
+        512
+      ],
+      "encoding": "WEBP",
+      "quality": null
+    },
+    {
+      "file": "concrete_pavement_02-arm.jpg",
+      "sha256": "f4be7c10f90c7da3b29779d08d42c6f8492a7ab1932cb3695a19b0c7b24c3c71",
+      "bytes": 46417,
+      "source": "concrete_pavement_02/arm.jpg",
+      "dimensions": [
+        512,
+        512
+      ],
+      "encoding": "JPEG",
+      "quality": 91
+    }
+  ],
+  "shelf_derivative": {
+    "source": "https://polyhaven.com/a/painted_wooden_shelves",
+    "author": "Kirill Sannikov",
+    "license": "CC0",
+    "sourceTriangles": 524,
+    "derivedTriangles": 554,
+    "meshVertices": 584,
+    "components": [
+      {
+        "kind": "frame",
+        "top": null,
+        "triangles": 464,
+        "min": [
+          -0.7,
+          0.0,
+          0.0
+        ],
+        "max": [
+          0.7,
+          1.7,
+          0.4899999836820637
+        ]
+      },
+      {
+        "kind": "board",
+        "top": 0.555,
+        "triangles": 30,
+        "min": [
+          -0.6168814853846868,
+          0.48500000000000004,
+          0.019999666949476216
+        ],
+        "max": [
+          0.6132957714713131,
+          0.555,
+          0.46487350525825716
+        ]
+      },
+      {
+        "kind": "board",
+        "top": 1.035,
+        "triangles": 30,
+        "min": [
+          -0.6174182955449432,
+          0.9649999999999999,
+          0.019999666949476216
+        ],
+        "max": [
+          0.6137711945816132,
+          1.035,
+          0.46487350525825716
+        ]
+      },
+      {
+        "kind": "board",
+        "top": 1.515,
+        "triangles": 30,
+        "min": [
+          -0.6174182955449432,
+          1.4449999999999998,
+          0.019999666949476216
+        ],
+        "max": [
+          0.6137711945816132,
+          1.515,
+          0.46487350525825716
+        ]
+      }
+    ],
+    "sourceComponentCounts": [
+      476,
+      36,
+      36
+    ],
+    "derivedHeight": 1.7,
+    "nominalWidth": 1.4,
+    "depth": 0.49,
+    "boardTopHeights": [
+      0.555,
+      1.035,
+      1.515
+    ],
+    "mapProcessing": [
+      {
+        "channel": "nor_gl",
+        "dimensions": [
+          384,
+          384
+        ],
+        "encoding": "PNG",
+        "bytes": 218663,
+        "sha256": "8e62c15c5b7123eb7466f133e949c7826e57536c9442f815e207583ab7916956"
+      },
+      {
+        "channel": "diff",
+        "dimensions": [
+          512,
+          512
+        ],
+        "encoding": "JPEG",
+        "bytes": 36506,
+        "sha256": "e5d73f810a0bcb777d7fdc5cd78dec5e45d82a8dc9bc7cefeb9f6bb4df930556"
+      },
+      {
+        "channel": "arm",
+        "dimensions": [
+          384,
+          384
+        ],
+        "encoding": "JPEG",
+        "bytes": 62010,
+        "sha256": "d6cc10036c6523697e74cb1abbfba5e1e518dd12a09409f86aad46f98008cd43"
+      }
+    ],
+    "bytes": 350384,
+    "sha256": "fc414c4d95ed7d23260c5eeb9c52674242f3500d6b01691de071720735dc2953",
+    "visualOnly": true,
+    "beforeTangents": {
+      "bytes": 340964,
+      "sha256": "4b702f346b10253b4f75d8080b460c90a9c3daaa71c466adcc4eeae31b189aa1"
+    },
+    "tangents": {
+      "tool": "glTF Transform CLI 4.5.1 tangents (MikkTSpace)",
+      "verified": "All expanded indexed corner positions, normals, UVs, triangle order and embedded image byte hashes exact. Added authored tangent attribute; glTF validator no errors or warnings, only NPOT 384x384 informational."
+    }
+  },
+  "total_runtime_asset_bytes": 1805227,
+  "map_notes": "Source 1K JPEG maps, runtime diffuse 1K JPEG, OpenGL normal 512 lossless WebP, packed ARM 512 JPEG. AO uses R, roughness G, source B metal ignored (masonry/concrete nonmetal). Physical color/normal/ARM same UV: brick 2.0m, paving 1.8m.",
+  "shelf_notes": "Original 524 triangle CC0 mesh 464tri frame plus two 30tri boards. Fit 1.40x1.70x0.49m, duplicate one source board, preserve source UVs, adjust normal directions for fit, original products unchanged. New 554tri GLB with embedded maps and AO; no source geometry/downloads shipped beyond derivative."
+}

@@ -1,0 +1,1004 @@
+extends Node3D
+const FLOOR_Y := 0.1747753592
+const STREET_Y := 0.13
+const DOOR_Z := 25.96
+const CASHIER := Vector2(9.45,24.65)
+const SCANNER_COST := 115
+const State=preload("res://scripts/synthetic_state.gd")
+const Context=preload("res://scripts/aurora_context.gd")
+const District=preload("res://scripts/aurora_district_expansion.gd")
+const DistrictLOD=preload("res://scripts/aurora_district_lod.gd")
+var district_lod=DistrictLOD.new()
+const CLINIC_FLOOR_Y:=.1858549304
+const CLINIC_DOOR_Z:=33.3
+var expansion:Node3D
+const Meteorite=preload("res://scripts/aurora_meteorite.gd")
+var meteorite:Node3D
+const ImpactQuest=preload("res://scripts/aurora_impact_quest.gd")
+var impact_quest:Node3D
+const CivicBuildings=preload("res://scripts/aurora_civic_buildings.gd")
+var civic_buildings:Node3D
+var clinic_loaded:=false
+const Resident=preload("res://scripts/market_resident.gd")
+const Weather=preload("res://scripts/aurora_weather.gd")
+const Echo=preload("res://scripts/aurora_echo.gd")
+var echo:Node3D
+const Health=preload("res://scripts/aurora_health.gd")
+var health:Node
+const Emergency=preload("res://scripts/aurora_emergency.gd")
+var emergency:CharacterBody3D
+var emergency_phase:="idle"
+var emergency_status:=""
+const Works=preload("res://scripts/aurora_works.gd")
+var works:Node3D
+const Fabrication=preload("res://scripts/aurora_fabrication.gd")
+var fabrication:Node3D
+const Garden=preload("res://scripts/aurora_garden.gd")
+var garden:Node3D
+var garden_elapsed:=0.0
+var garden_rain_seconds:=0.0
+const MobileQuality=preload("res://scripts/aurora_mobile_quality.gd")
+const SpatialAudio=preload("res://scripts/aurora_spatial_audio.gd")
+var audio:Node3D
+const TouchHUD=preload("res://scripts/aurora_touch_hud.gd")
+var touch_hud:Control
+const Phone=preload("res://scripts/aurora_phone.gd")
+var phone:Control
+var quality:Node
+var weather:Node3D
+var district_environment:Environment
+var district_sun:DirectionalLight3D
+var pilot_state=State.new()
+@export var local_save_test_path:=""
+var resident
+const Inhabitants=preload("res://scripts/aurora_inhabitants.gd")
+var inhabitants:Node3D
+const CivicWorkers=preload("res://scripts/aurora_civic_workers.gd")
+var civic_workers:Node3D
+var talk_btn:Button
+var dialogue_label:Label
+var talk_timer:=0.0
+var credits:int:
+ get:return pilot_state.state.credits
+var gear:Array:
+ get:return pilot_state.state.gear
+var receipts:int:
+ get:return pilot_state.state.revision
+var avatar: CharacterBody3D
+var world: Node3D
+var pivot: Node3D
+var arm: SpringArm3D
+var camera: Camera3D
+var body_visual: Node3D
+var animation_player:AnimationPlayer
+var body_speed:=0.0
+var locomotion_clip:="Idle"
+var hero_loaded:=false
+var context_loaded:=false
+var market_art_loaded:=false
+var yaw := -PI/2.0
+var pitch := -0.19
+var offer_open := false
+var recovery_count:=0
+var hud: Label
+var offer_btn: Button
+var confirm_btn: Button
+var cancel_btn: Button
+var jump_btn: Button
+var touch_move := Vector2.ZERO
+var move_id := -1
+var look_id := -1
+var touch_origin := Vector2.ZERO
+var jump_requested := false
+var shell_loaded := false
+var market_walls: Array[StaticBody3D] = []
+var walked_inside := false
+var walked_exit := false
+
+func _ready() -> void:
+ setup_actions()
+ if not local_save_test_path.is_empty():pilot_state.enable_local_save(local_save_test_path)
+ elif OS.has_feature("android"):pilot_state.enable_local_save("user://aurora_pilot_v1.save")
+ world = Node3D.new()
+ world.name = "LuminaSlice"
+ add_child(world)
+ make_lighting()
+ make_market()
+ civic_buildings=CivicBuildings.new()
+ world.add_child(civic_buildings)
+ civic_buildings.setup(expansion)
+ make_avatar()
+ echo=Echo.new()
+ world.add_child(echo)
+ echo.set_recorded(pilot_state.state.discovery_receipt!=null)
+ garden=Garden.new()
+ world.add_child(garden)
+ garden.update_state(pilot_state.state.garden,pilot_state.garden_stage())
+ works=Works.new()
+ world.add_child(works)
+ works.setup(pilot_state,avatar,expansion)
+ fabrication=Fabrication.new()
+ world.add_child(fabrication)
+ fabrication.setup(pilot_state,avatar,expansion,civic_buildings,FLOOR_Y)
+ resident=Resident.new()
+ resident.configure(pilot_state,avatar)
+ world.add_child(resident)
+ weather=Weather.new()
+ weather.name="DistrictWeather"
+ add_child(weather)
+ weather.setup(district_environment,district_sun,world.get_node_or_null("OriginalWorldContext"),avatar)
+ weather.civic_shelter=Callable(civic_buildings,"inside_building")
+ health=Health.new()
+ health.name="DistrictHealth"
+ add_child(health)
+ health.setup(pilot_state,avatar,resident,weather)
+ emergency=Emergency.new()
+ emergency.setup(avatar,expansion,Callable(health,"aid_ready"),Callable(health,"accept_aid"))
+ world.add_child(emergency)
+ inhabitants=Inhabitants.new()
+ inhabitants.name="DistrictInhabitants"
+ world.add_child(inhabitants)
+ inhabitants.setup(avatar,weather,expansion)
+ civic_workers=CivicWorkers.new()
+ civic_workers.name="CivicWorkers"
+ world.add_child(civic_workers)
+ civic_workers.setup(pilot_state,avatar,expansion,civic_buildings)
+ weather.civic_shelter=Callable(civic_workers,"covered")
+ audio=SpatialAudio.new()
+ audio.name="SpatialFoley"
+ add_child(audio)
+ audio.setup(avatar,resident,weather)
+ audio.civic_shelter=Callable(civic_workers,"covered")
+ quality=MobileQuality.new()
+ quality.name="MobileQuality"
+ add_child(quality)
+ quality.setup(district_sun,weather)
+ resident.animation_quality=quality
+ emergency.animation_quality=quality
+ quality.configure_audio(audio)
+ weather.configure_thunder(audio, quality)
+ var contact=preload("res://scripts/aurora_contact_shadows.gd").new()
+ contact.name="ContactShadows"
+ world.add_child(contact)
+ contact.setup(avatar,quality,expansion,resident,inhabitants.members+[emergency],works.stone)
+ var grasses=preload("res://scripts/aurora_grass_tufts.gd").new()
+ grasses.name="AuroraGrassTufts"
+ world.add_child(grasses)
+ grasses.setup(expansion,quality,world.get_node_or_null("AuroraLandscape"),avatar)
+ make_hud()
+ meteorite=Meteorite.new()
+ meteorite.name="AuroraMeteorite"
+ world.add_child(meteorite)
+ meteorite.setup(pilot_state,avatar,expansion,world.get_node_or_null("OriginalWorldContext"),phone,audio,quality)
+ impact_quest=ImpactQuest.new()
+ world.add_child(impact_quest)
+ impact_quest.setup(pilot_state,avatar,inhabitants.members[0],expansion,meteorite)
+ refresh_hud()
+
+func setup_actions() -> void:
+ for pair in [["left",KEY_A],["right",KEY_D],["forward",KEY_W],["back",KEY_S],["jump",KEY_SPACE],["interact",KEY_E],["confirm_trade",KEY_ENTER],["cancel_trade",KEY_ESCAPE],["talk_resident",KEY_F]]:
+  var action: String = pair[0]
+  if not InputMap.has_action(action):
+   InputMap.add_action(action)
+   var k := InputEventKey.new()
+   k.physical_keycode = pair[1]
+   InputMap.action_add_event(action,k)
+
+func mat(c: Color, rough:=0.88) -> StandardMaterial3D:
+ var m := StandardMaterial3D.new()
+ m.albedo_color = c
+ m.roughness = rough
+ return m
+
+func box(name_:String, center:Vector3, size_:Vector3, color:Color, solid:=true, visible_:=true) -> Node3D:
+ var obj: Node3D
+ if solid:
+  var b := StaticBody3D.new()
+  b.collision_layer=1
+  b.collision_mask=2
+  var col := CollisionShape3D.new()
+  var sh := BoxShape3D.new()
+  sh.size=size_
+  col.shape=sh
+  b.add_child(col)
+  obj=b
+ else:
+  obj=Node3D.new()
+ obj.name=name_
+ obj.position=center
+ world.add_child(obj)
+ if visible_:
+  var vis := MeshInstance3D.new()
+  var mesh := BoxMesh.new()
+  mesh.size=size_
+  vis.mesh=mesh
+  vis.material_override=mat(color)
+  obj.add_child(vis)
+ return obj
+
+func make_lighting() -> void:
+ var env := WorldEnvironment.new()
+ var e := Environment.new()
+ var sky := Sky.new()
+ var sk := ProceduralSkyMaterial.new()
+ sk.sky_top_color=Color(0.19,0.36,0.55)
+ sk.sky_horizon_color=Color(0.72,0.83,0.82)
+ sk.ground_horizon_color=Color(0.67,0.72,0.64)
+ sk.ground_bottom_color=Color(0.17,0.20,0.17)
+ sky.sky_material=sk
+ e.background_mode=Environment.BG_SKY
+ e.sky=sky
+ # ACES highlight roll-off in Compatibility LDR; keep engine-managed color flow.
+ e.tonemap_mode=Environment.TONE_MAPPER_ACES
+ e.tonemap_exposure=.90
+ e.tonemap_white=2.0
+ e.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+ e.ambient_light_color=Color(0.73,0.81,0.92)
+ e.ambient_light_energy=0.65
+ # Bounded distance fog in Compatibility, not volumetric. Near/indoor
+ # surfaces remain untouched; the camera ends at 90m. Weather sets hue/strength.
+ e.fog_enabled=true
+ e.fog_mode=Environment.FOG_MODE_DEPTH
+ e.fog_depth_begin=31.0
+ e.fog_depth_end=90.0
+ e.fog_depth_curve=1.0
+ e.fog_density=.26
+ e.fog_sky_affect=0.0
+ e.fog_aerial_perspective=0.0
+ e.fog_sun_scatter=0.0
+ e.fog_height_density=0.0
+ env.environment=e
+ district_environment=e
+ add_child(env)
+ var sun := DirectionalLight3D.new()
+ sun.rotation_degrees=Vector3(-49,-38,0)
+ sun.light_energy=1.35
+ sun.light_color=Color(1.0,0.92,0.79)
+ sun.shadow_enabled=true
+ district_sun=sun
+ sun.directional_shadow_max_distance=40.0
+ add_child(sun)
+
+func asset_placement(imported:Node,source_name:String,position_:Vector3,instance_name:String)->bool:
+ var source=imported.find_child(source_name,true,false)
+ if not source is Node3D:return false
+ var shell=source.duplicate()
+ world.add_child(shell)
+ shell.name=instance_name
+ shell.position=position_
+ if shell is MeshInstance3D and source is MeshInstance3D:
+  var mid_source=imported.find_child(source_name.trim_suffix("_near")+"_mid",true,false)
+  if mid_source is MeshInstance3D:
+   district_lod.register_asset(shell,source,mid_source,"planter" if source_name.begins_with("planter") else "building")
+ return true
+
+func make_market_interior()->bool:
+ # All visual coordinates are authored in the exact V4 world-space layout.
+ # Never suppress the original furniture without a valid matching asset and context.
+ if FileAccess.get_sha256("res://assets/context.json")!=Context.MARKET_CONTEXT_SHA:return false
+ var packed=load("res://assets/aurora-market-interior.glb")
+ if not packed is PackedScene:return false
+ var scene=packed.instantiate()
+ for part in ["Aurora_Counter","Aurora_Rack_North","Aurora_Rack_South","Aurora_Overhead"]:
+  var child=scene.find_child(part,true,false)
+  if not child is MeshInstance3D or child.mesh==null:
+   scene.free()
+   return false
+ scene.name="AuthoredMarketInterior"
+ world.add_child(scene)
+ return true
+
+func make_market() -> void:
+ var packed=load("res://assets/aurora-district.glb")
+ if packed is PackedScene:
+  var imported=packed.instantiate()
+  shell_loaded=asset_placement(imported,"lumina-market_near",Vector3(8.7,FLOOR_Y,25.2),"AuroraMarket")
+  clinic_loaded=asset_placement(imported,"lumina-clinic_near",Vector3(9.4,CLINIC_FLOOR_Y,CLINIC_DOOR_Z),"AuroraClinic")
+  asset_placement(imported,"planter_near",Vector3(-6.5,.1276409589,23),"AuroraPlanter0")
+  asset_placement(imported,"planter_near",Vector3(6.8,.1107740429,17),"AuroraPlanter1")
+  imported.free()
+ if shell_loaded:
+  market_art_loaded=make_market_interior()
+  var ctx=Context.new()
+  ctx.name="OriginalWorldContext"
+  ctx.replace_market_interior=market_art_loaded
+  ctx.replace_tower_facade=true
+  world.add_child(ctx)
+  context_loaded=ctx.get_child_count()>0
+ # Connected district terrain uses the existing authored street and landscape.
+ expansion=District.new()
+ expansion.name="LuminaDistrictExpansion"
+ world.add_child(expansion)
+ expansion.setup(context_loaded)
+ box("MarketFloor",Vector3(8.7,FLOOR_Y-0.09,25.2),Vector3(6.6,0.18,5.8),Color(.49,.40,.30),true,not context_loaded)
+ # Preserve the V10 perimeter collision boxes; terrain banks hide the opaque panels.
+ var rail=Color(.26,.34,.37)
+ var span_x:float=District.EAST-District.WEST
+ var span_z:float=District.SOUTH-District.NORTH
+ var cx:float=(District.WEST+District.EAST)*.5
+ var cz:float=(District.NORTH+District.SOUTH)*.5
+ box("DistrictBoundaryWest",Vector3(District.WEST,1.0,cz),Vector3(.14,4.0,span_z+.14),rail,true,false)
+ box("DistrictBoundaryEast",Vector3(District.EAST,1.0,cz),Vector3(.14,4.0,span_z+.14),rail,true,false)
+ box("DistrictBoundarySouth",Vector3(cx,1.0,District.SOUTH),Vector3(span_x+.14,4.0,.14),rail,true,false)
+ box("DistrictBoundaryNorth",Vector3(cx,1.0,District.NORTH),Vector3(span_x+.14,4.0,.14),rail,true,false)
+ var horizon=preload("res://scripts/aurora_boundary_landscape.gd").new()
+ horizon.name="AuroraBoundaryLandscape"
+ world.add_child(horizon)
+ horizon.setup(expansion)
+ box("MarketRoofOccluder",Vector3(8.7,FLOOR_Y+3.20,25.2),Vector3(6.88,.20,6.08),Color(.35,.39,.38),true,false)
+ box("MarketHeaderOccluder",Vector3(5.52,FLOOR_Y+2.775,DOOR_Z),Vector3(.24,.65,2.24),Color(.43,.37,.29),true,false)
+ var walls = [["north",5.4,12.0,22.3,22.54,3.10],["south",5.4,12.0,27.86,28.1,3.10],["back",11.76,12.0,22.54,27.86,3.10],["facade_left",5.4,5.64,22.54,24.84,3.10],["facade_right",5.4,5.64,27.08,27.86,3.10],["counter",8.75,10.85,22.7,23.45,1.06],["rack_north",11.15,11.66,23.02,24.68,1.72],["rack_south",11.15,11.66,26.0,27.42,1.72]]
+ for p in walls:
+  var n:String=p[0]
+  var vis:bool=not shell_loaded or (not context_loaded and not market_art_loaded and n in ["counter","rack_north","rack_south"])
+  var b=box(n,Vector3((p[1]+p[2])*0.5,FLOOR_Y+p[5]*0.5,(p[3]+p[4])*0.5),Vector3(p[2]-p[1],p[5],p[4]-p[3]),Color(.38,.31,.23) if n=="counter" else Color(.59,.57,.48),true,vis)
+  market_walls.append(b as StaticBody3D)
+ make_clinic()
+ var clinic_art=preload("res://scripts/aurora_clinic_art.gd").new()
+ clinic_art.name="AuroraClinicArt"
+ world.add_child(clinic_art)
+ clinic_art.setup()
+ var civic_art=preload("res://scripts/aurora_civic_art.gd").new()
+ civic_art.name="AuroraCivicArt"
+ world.add_child(civic_art)
+ civic_art.setup(world.get_node_or_null("AuroraMarket"),world.get_node_or_null("AuroraClinic"))
+ # Visible original street furniture and lamp poles get matching solid bodies.
+ for p in [Vector2(-6.5,23),Vector2(6.8,17)]:
+  box("PlanterCollider",Vector3(p.x,.45,p.y),Vector3(1.5,.75,1.4),Color(.3,.4,.2),true,false)
+ for x in [-5.82,5.82]:
+  box("BenchCollider",Vector3(x,.55,17),Vector3(.60,.9,1.76),Color(.3,.36,.36),true,not context_loaded)
+ for x in [-4.7,4.7]:
+  for z in [15.0,25.0]:
+   box("LampCollider",Vector3(x,1.76,z),Vector3(.14,3.3,.14),Color(.32,.40,.38),true,not context_loaded)
+ district_label("PASEO NORTE · Jardines",Vector3(.7,2.65,15.2),.0055)
+ district_label("PASEO SUR · Clínica",Vector3(.7,2.65,37.0),.0055)
+ clinic_facade_sign()
+ make_outer_district()
+ var original_context=world.get_node_or_null("OriginalWorldContext")
+ if original_context!=null and original_context.removed_tower_faces==22:
+  var tower=preload("res://scripts/aurora_tower_art.gd").new()
+  tower.name="AuroraTowerArt"
+  world.add_child(tower)
+  tower.setup(district_environment)
+  var tree=preload("res://scripts/aurora_north_tree.gd").new()
+  tree.name="AuroraNorthernTree"
+  world.add_child(tree)
+  tree.setup(expansion)
+ var landscape=preload("res://scripts/aurora_landscape.gd").new()
+ landscape.name="AuroraLandscape"
+ world.add_child(landscape)
+ landscape.setup(expansion)
+ if not shell_loaded:
+  box("RoofFallback",Vector3(8.7,FLOOR_Y+3.20,25.2),Vector3(6.88,.20,6.08),Color(.35,.39,.38),false)
+  box("HeaderFallback",Vector3(5.52,FLOOR_Y+2.775,DOOR_Z),Vector3(.24,.65,2.24),Color(.43,.37,.29),false)
+ var a=Vector3(4.35,STREET_Y,DOOR_Z-1.12)
+ var b=Vector3(4.35,STREET_Y,DOOR_Z+1.12)
+ var c=Vector3(5.4,FLOOR_Y,DOOR_Z+1.12)
+ var d=Vector3(5.4,FLOOR_Y,DOOR_Z-1.12)
+ var ramp:=StaticBody3D.new()
+ ramp.name="DoorRamp"
+ ramp.collision_layer=1
+ ramp.collision_mask=2
+ var sh:=ConcavePolygonShape3D.new()
+ sh.set_faces(PackedVector3Array([a,b,c,a,c,d]))
+ sh.backface_collision=true
+ var cs:=CollisionShape3D.new()
+ cs.shape=sh
+ ramp.add_child(cs)
+ world.add_child(ramp)
+ if not context_loaded:
+  var st:=SurfaceTool.new()
+  st.begin(Mesh.PRIMITIVE_TRIANGLES)
+  for p in [a,c,b,a,d,c]:
+   st.add_vertex(p)
+  st.generate_normals()
+  var mesh:=MeshInstance3D.new()
+  mesh.mesh=st.commit()
+  mesh.material_override=mat(Color(.42,.43,.40))
+  ramp.add_child(mesh)
+  for z in [23.85,26.71]:
+   for y in [.48,.96,1.44]:
+    box("Shelf",Vector3(11.39,FLOOR_Y+y,z),Vector3(.59,.075,1.47),Color(.24,.29,.29),false)
+    for k in range(3):
+     box("Goods",Vector3(11.27,FLOOR_Y+y+.13,z+(k-1)*.39),Vector3(.33,.22,.24),Color(.57,.38+.1*k,.17),false)
+
+func make_outer_district()->void:
+ # Existing authored northern glass monument is a sculpture, not a building;
+ # matching solid wall and pedestal prevent passage through visible stone.
+ box("NorthernMonumentBase",Vector3(10.35,.20,9.01),Vector3(7.66,.40,.18),Color(.42,.45,.45),true,not context_loaded)
+ box("NorthernGlassMonument",Vector3(10.35,3.33,8.13),Vector3(3.3,5.86,.64),Color(.4,.58,.6),true,not context_loaded)
+ # Raised planters and tree trunks in the newly open landscape.
+ for p in [Vector2(-6.5,7),Vector2(6.7,-1),Vector2(-6.8,-10),Vector2(6.8,-19)]:
+  var h:float=expansion.ground_height(p.x,p.y)
+  box("OuterPlanterCollider",Vector3(p.x,h+.14,p.y),Vector3(1.56,.28,1.4),Color(.34,.44,.3),true,not context_loaded)
+ box("SouthTreeTrunk",Vector3(8.43,1.0,41.4),Vector3(.47,2.0,.47),Color(.32,.23,.17),true,not context_loaded)
+ # New modest benches on both northern and southern walking circuits.
+ # Each uses two visible boxes and one matching solid seat (no new lights).
+ for p in [Vector2(-5.6,-5),Vector2(5.6,46),Vector2(-18,25),Vector2(18,25)]:
+  var h:float=expansion.ground_height(p.x,p.y)
+  box("OuterBenchSeat",Vector3(p.x,h+.48,p.y),Vector3(1.65,.18,.52),Color(.46,.33,.22),true)
+  box("OuterBenchBack",Vector3(p.x,h+.78,p.y+.23),Vector3(1.65,.42,.10),Color(.38,.31,.24),true)
+  for x in [-.62,.62]:
+   box("OuterBenchLeg",Vector3(p.x+x,h+.21,p.y),Vector3(.12,.42,.43),Color(.28,.34,.36),true)
+ district_label("PASEO DEL CRISTAL",Vector3(.7,2.6,5.0),.0055)
+ district_label("SENDERO DE LOS JARDINES",Vector3(.7,2.6,-15),.0055)
+ district_label("MIRADOR DEL BOSQUE",Vector3(.7,2.6,49),.0055)
+ district_label("PRADERA OESTE",Vector3(-18,2.8,25),.005)
+ district_label("PRADERA ESTE",Vector3(18,2.8,25),.005)
+
+func clinic_facade_sign()->void:
+ # Lettering on the actual authored west-facing canopy fascia (context
+ # face 693: x=5.075, y=2.796..2.936, z=31.875..34.725).
+ # No billboard and no depth bypass; the sign belongs to this building.
+ var sign:=Label3D.new()
+ sign.name="ClinicFacadeSign"
+ sign.text="CLÍNICA DE LÚMINA"
+ sign.font_size=44
+ sign.pixel_size=.0021
+ sign.outline_size=1
+ sign.modulate=Color(.94,.95,.92)
+ sign.billboard=BaseMaterial3D.BILLBOARD_DISABLED
+ sign.rotation.y=-PI*.5
+ var shell:Node3D=world.get_node_or_null("AuroraClinic")
+ if is_instance_valid(shell):
+  shell.add_child(sign)
+  sign.global_position=Vector3(5.067,2.8658549304,CLINIC_DOOR_Z)
+ else:
+  world.add_child(sign)
+  sign.position=Vector3(5.067,2.8658549304,CLINIC_DOOR_Z)
+
+func district_label(title:String,position_:Vector3,pixel_size_:float)->void:
+ var label:=Label3D.new()
+ label.text=title
+ label.position=position_
+ label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+ label.pixel_size=pixel_size_
+ label.font_size=44
+ label.outline_size=8
+ label.modulate=Color(.88,.98,.90)
+ world.add_child(label)
+
+func make_clinic()->void:
+ box("ClinicFloor",Vector3(9.4,CLINIC_FLOOR_Y-.09,CLINIC_DOOR_Z),Vector3(7.1,.18,5.8),Color(.46,.56,.56),true,not context_loaded)
+ for p in [["clinic_north",5.85,12.95,30.4,30.63],["clinic_south",5.85,12.95,35.97,36.2],["clinic_back",12.72,12.95,30.63,35.97],["clinic_facade_left",5.85,6.08,30.63,32.08],["clinic_facade_right",5.85,6.08,34.52,35.97]]:
+  box(p[0],Vector3((p[1]+p[2])*.5,CLINIC_FLOOR_Y+1.59,(p[3]+p[4])*.5),Vector3(p[2]-p[1],3.18,p[4]-p[3]),Color(.64,.65,.63),true,not clinic_loaded)
+ box("ClinicRoofOccluder",Vector3(9.4,CLINIC_FLOOR_Y+3.28,CLINIC_DOOR_Z),Vector3(7.3,.18,6.0),Color(.36,.53,.52),true,not clinic_loaded)
+ box("ClinicHeaderOccluder",Vector3(5.965,CLINIC_FLOOR_Y+2.87,CLINIC_DOOR_Z),Vector3(.23,.62,2.44),Color(.49,.63,.60),true,not clinic_loaded)
+ # Four matching furniture solids: examination bed, reception, cabinets, waiting bench.
+ for p in [["ClinicReception",9.25,9.95,32.25,34.35,1.08],["ClinicExamBed",10.60,12.20,30.95,32.05,.77],["ClinicCabinet",10.90,12.15,34.75,35.65,1.10],["ClinicWaitingBench",6.60,8.45,30.87,31.38,.54]]:
+  box(p[0],Vector3((p[1]+p[2])*.5,CLINIC_FLOOR_Y+p[5]*.5,(p[3]+p[4])*.5),Vector3(p[2]-p[1],p[5],p[4]-p[3]),Color(.35,.64,.57),true,not context_loaded)
+ # Real continuous ramp to the authored clinic threshold.
+ var a:=Vector3(4.4,.105,32.08)
+ var b:=Vector3(4.4,.105,34.52)
+ var c:=Vector3(5.85,CLINIC_FLOOR_Y,34.52)
+ var d:=Vector3(5.85,CLINIC_FLOOR_Y,32.08)
+ var ramp:=StaticBody3D.new()
+ ramp.name="ClinicDoorRamp"
+ ramp.collision_layer=1
+ ramp.collision_mask=2
+ var shape:=ConcavePolygonShape3D.new()
+ shape.set_faces(PackedVector3Array([a,b,c,a,c,d]))
+ shape.backface_collision=true
+ var collider:=CollisionShape3D.new()
+ collider.shape=shape
+ ramp.add_child(collider)
+ world.add_child(ramp)
+ if not context_loaded:
+  var surf:=SurfaceTool.new()
+  surf.begin(Mesh.PRIMITIVE_TRIANGLES)
+  for p in [a,c,b,a,d,c]:surf.add_vertex(p)
+  surf.generate_normals()
+  var mesh:=MeshInstance3D.new()
+  mesh.mesh=surf.commit()
+  mesh.material_override=mat(Color(.48,.60,.57))
+  ramp.add_child(mesh)
+
+func inside_clinic()->bool:
+ var p=avatar.position
+ return p.x>=6.08 and p.x<=12.72 and p.z>=30.63 and p.z<=35.97
+
+func region_name()->String:
+ if inside_market():return "Interior · Mercado"
+ if inside_clinic():return "Interior · Clínica"
+ if is_instance_valid(civic_buildings):
+  var civic_id:String=civic_buildings.inside_id(avatar.position)
+  if civic_id=="depot":return "Interior · Depósito"
+  if civic_id=="workshop":return "Interior · Taller"
+ if avatar.position.x<District.CORE_WEST:return "Lúmina · Pradera oeste"
+ if avatar.position.x>District.CORE_EAST:return "Lúmina · Pradera este"
+ if avatar.position.z<0:return "Lúmina · Sendero de los jardines"
+ if avatar.position.z<District.CORE_NORTH:return "Lúmina · Paseo del cristal"
+ if avatar.position.z>District.CORE_SOUTH:return "Lúmina · Mirador del bosque"
+ if avatar.position.z<19.9:return "Lúmina · Paseo norte"
+ if avatar.position.z>30.1:return "Lúmina · Paseo sur"
+ return "Lúmina · exterior"
+
+func find_animation(n:Node)->AnimationPlayer:
+ if n is AnimationPlayer:return n
+ for child in n.get_children():
+  var found=find_animation(child)
+  if found:return found
+ return null
+
+func make_avatar() -> void:
+ avatar=CharacterBody3D.new()
+ avatar.name="Explorer"
+ avatar.collision_layer=2
+ avatar.collision_mask=5
+ avatar.floor_snap_length=.18
+ avatar.floor_max_angle=deg_to_rad(45)
+ avatar.position=Vector3(3.8,STREET_Y+.03,DOOR_Z)
+ add_child(avatar)
+ var c:=CollisionShape3D.new()
+ var capsule:=CapsuleShape3D.new()
+ capsule.radius=.23
+ capsule.height=1.65
+ c.shape=capsule
+ c.position.y=.825
+ avatar.add_child(c)
+ body_visual=Node3D.new()
+ body_visual.name="ExplorerVisual"
+ avatar.add_child(body_visual)
+ var p=load("res://assets/explorer-lod.glb")
+ if p is PackedScene:
+  var hero=p.instantiate()
+  body_visual.add_child(hero)
+  hero.scale=Vector3.ONE*.95
+  animation_player=find_animation(hero)
+  hero_loaded=animation_player!=null and animation_player.has_animation("Idle") and animation_player.has_animation("Walk") and animation_player.has_animation("Jog_Fwd")
+  if hero_loaded:
+   for n in ["Idle","Walk","Jog_Fwd"]:
+    animation_player.get_animation(n).loop_mode=Animation.LOOP_LINEAR
+   animation_player.play("Idle")
+  else:
+   body_visual.remove_child(hero);hero.free();animation_player=null
+ if not hero_loaded:
+  var torso:=MeshInstance3D.new()
+  var tm:=CapsuleMesh.new()
+  tm.radius=.235;tm.height=.85;torso.mesh=tm;torso.position.y=.98
+  torso.material_override=mat(Color(.54,.36,.19));body_visual.add_child(torso)
+  var head:=MeshInstance3D.new();var hm:=SphereMesh.new()
+  hm.radius=.16;hm.height=.32;head.mesh=hm;head.position.y=1.49
+  head.material_override=mat(Color(.66,.46,.34));body_visual.add_child(head)
+  for side in [-1,1]:
+   var leg:=MeshInstance3D.new();var lm:=CapsuleMesh.new()
+   lm.radius=.09;lm.height=.69;leg.mesh=lm;leg.position=Vector3(side*.12,.37,0)
+   leg.material_override=mat(Color(.15,.19,.19));body_visual.add_child(leg)
+ pivot=Node3D.new()
+ pivot.position.y=1.26
+ avatar.add_child(pivot)
+ arm=SpringArm3D.new()
+ arm.spring_length=4.0
+ arm.collision_mask=1
+ var cam_shape:=SphereShape3D.new()
+ cam_shape.radius=.14
+ arm.shape=cam_shape
+ pivot.add_child(arm)
+ camera=Camera3D.new()
+ camera.current=true
+ camera.fov=65
+ camera.near=.08
+ camera.far=90
+ arm.add_child(camera)
+ update_look()
+
+func update_look() -> void:
+ pivot.rotation=Vector3(pitch,yaw,0)
+
+func make_hud() -> void:
+ var layer:=CanvasLayer.new()
+ add_child(layer)
+ touch_hud=TouchHUD.new()
+ touch_hud.name="AndroidPilotHUD"
+ layer.add_child(touch_hud)
+ hud=touch_hud.status
+ offer_btn=touch_hud.offer_btn
+ confirm_btn=touch_hud.confirm_btn
+ cancel_btn=touch_hud.cancel_btn
+ jump_btn=touch_hud.jump_btn
+ talk_btn=touch_hud.talk_btn
+ dialogue_label=touch_hud.dialogue
+ offer_btn.pressed.connect(interact_primary)
+ confirm_btn.pressed.connect(confirm_trade)
+ cancel_btn.pressed.connect(cancel_trade)
+ jump_btn.pressed.connect(func(): jump_requested=true)
+ talk_btn.pressed.connect(talk_to_resident)
+ quality.build_ui(layer)
+ quality.panel.add_to_group("aurora_touch_ui")
+ phone=Phone.new()
+ phone.name="AuroraInGamePhone"
+ layer.add_child(phone)
+ phone.opened_changed.connect(_on_phone_opened)
+ phone.aid_requested.connect(_request_emergency)
+ phone.aid_cancel_requested.connect(_cancel_emergency)
+ sync_quality_layout()
+ get_viewport().size_changed.connect(clear_touch)
+ get_viewport().size_changed.connect(sync_quality_layout)
+
+func sync_quality_layout()->void:
+ if is_instance_valid(quality) and is_instance_valid(touch_hud):
+  quality.set_safe_rect(touch_hud.safe_rect.grow(-16.0*touch_hud.scale_ui))
+ if is_instance_valid(phone):phone.apply_layout(touch_hud.size,touch_hud.safe_rect,touch_hud.scale_ui)
+
+func _update_phone_response(message:String)->void:
+ if not is_instance_valid(phone) or not is_instance_valid(emergency):return
+ emergency_phase=emergency.phase
+ emergency_status=emergency.status_text()
+ phone.set_response_status(message,emergency.phase!="idle",emergency.phase in ["responding","waiting"])
+
+func _request_emergency(service:String)->void:
+ if service=="medical" and is_instance_valid(emergency):
+  _update_phone_response(emergency.dispatch())
+
+func _cancel_emergency()->void:
+ if is_instance_valid(emergency):_update_phone_response(emergency.cancel())
+
+func _sync_emergency_status()->void:
+ if not is_instance_valid(emergency) or not is_instance_valid(phone):return
+ # Keep explicit rejected/cancelled messages rather than overriding idle
+ # responses each frame. Once dispatched track the actual responder.
+ if emergency.phase!=emergency_phase or (emergency.phase!="idle" and emergency.status_text()!=emergency_status):
+  _update_phone_response(emergency.status_text())
+
+func _on_phone_opened(value:bool)->void:
+ clear_touch()
+ touch_hud.visible=not value
+ quality.panel.visible=not value
+ refresh_hud()
+
+func talk_to_resident()->bool:
+ if is_instance_valid(fabrication):fabrication.reset_quote()
+ if offer_open or (is_instance_valid(phone) and phone.opened) or not is_instance_valid(resident):return false
+ var target=inhabitants.nearby() if is_instance_valid(inhabitants) and not resident.talk_ready() else resident
+ if target==null and is_instance_valid(civic_workers):target=civic_workers.nearby()
+ if is_instance_valid(civic_workers) and target!=civic_workers.maia:civic_workers.reset_quote()
+ if is_instance_valid(impact_quest) and target!=impact_quest.robot:impact_quest.reset_offer()
+ if target==null:return false
+ var text:String=impact_quest.accept_offer() if is_instance_valid(impact_quest) and target==impact_quest.robot and impact_quest.can_dialogue() else target.dialogue()
+ if text.is_empty():return false
+ dialogue_label.text=text
+ talk_timer=8.0 if is_instance_valid(civic_workers) and civic_workers.quote_active() else 4.5
+ refresh_hud()
+ return true
+
+func inside_market() -> bool:
+ var p=avatar.position
+ return p.x>=5.64 and p.x<=11.76 and p.z>=22.54 and p.z<=27.86
+
+func trade_range() -> bool:
+ return inside_market() and Vector2(avatar.position.x,avatar.position.z).distance_to(CASHIER)<=1.6
+
+func echo_distance()->float:
+ if not is_instance_valid(avatar):return INF
+ return Vector2(avatar.position.x,avatar.position.z).distance_to(State.ECHO_POINT)
+
+func echo_line_clear()->bool:
+ if not is_instance_valid(avatar) or not avatar.is_inside_tree():return false
+ var ray:=PhysicsRayQueryParameters3D.create(avatar.global_position+Vector3(0,1.25,0),Vector3(State.ECHO_POINT.x,1.02,State.ECHO_POINT.y),1)
+ ray.exclude=[avatar.get_rid()]
+ return avatar.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+func scan_ready()->bool:
+ if offer_open or not is_instance_valid(avatar) or not gear.has("scanner") or pilot_state.state.discovery_receipt!=null or not avatar.is_on_floor() or inside_market():return false
+ return pilot_state.echo_position_valid(Vector2(avatar.position.x,avatar.position.z)) and echo_line_clear()
+
+func garden_distance()->float:
+ if not is_instance_valid(avatar):return INF
+ return Vector2(avatar.position.x,avatar.position.z).distance_to(State.GARDEN_POINT)
+
+func garden_line_clear()->bool:
+ if not is_instance_valid(avatar) or not avatar.is_inside_tree():return false
+ var ray:=PhysicsRayQueryParameters3D.create(avatar.global_position+Vector3(0,1.25,0),Vector3(State.GARDEN_POINT.x,.88,State.GARDEN_POINT.y),1)
+ ray.exclude=[avatar.get_rid()]
+ return avatar.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+func garden_ready()->bool:
+ if offer_open or not is_instance_valid(avatar) or not avatar.is_on_floor() or inside_market():return false
+ var stage:String=pilot_state.garden_stage()
+ if not ((stage=="empty" and pilot_state.state.resources.lumina_seed==1) or stage=="mature"):return false
+ return pilot_state.garden_position_valid(Vector2(avatar.position.x,avatar.position.z)) and garden_line_clear()
+
+func interact_garden()->bool:
+ if not garden_ready():return false
+ var pos:=Vector2(avatar.position.x,avatar.position.z)
+ if pilot_state.garden_stage()=="empty":
+  if not pilot_state.plant_garden(State.GARDEN_ID,pos,avatar.is_on_floor(),garden_line_clear()):return false
+  garden_elapsed=0.0;garden_rain_seconds=0.0
+  dialogue_label.text="Semilla sembrada · La lluvia nutre la planta."
+ else:
+  if not pilot_state.harvest_garden(State.GARDEN_ID,pos,avatar.is_on_floor(),garden_line_clear()):return false
+  dialogue_label.text="Cosecha regenerativa · +2 fibras lumínicas"
+ talk_timer=5.0
+ garden.update_state(pilot_state.state.garden,pilot_state.garden_stage())
+ refresh_hud()
+ return true
+
+func advance_garden(dt:float)->void:
+ var stage:String=pilot_state.garden_stage()
+ if stage in ["empty","mature","harvested"] or not is_instance_valid(weather):return
+ # Tick only during active physics; sample actual recent district rainfall.
+ # Commit every 4 simulation seconds, not every frame. Freeze on pause/exit.
+ garden_elapsed+=dt
+ garden_rain_seconds+=weather.rain_strength*dt
+ if garden_elapsed+0.00001>=State.GARDEN_TICK_SECONDS:
+  var rain:=clampf(garden_rain_seconds/maxf(garden_elapsed,.001),0.0,1.0)
+  garden_elapsed=0.0;garden_rain_seconds=0.0
+  if pilot_state.advance_garden(rain):garden.update_state(pilot_state.state.garden,pilot_state.garden_stage())
+
+func interact_primary()->bool:
+ if is_instance_valid(impact_quest):impact_quest.reset_offer()
+ if is_instance_valid(phone) and phone.opened:return false
+ if not offer_open and is_instance_valid(meteorite) and meteorite.start():
+  refresh_hud()
+  return true
+ if not offer_open and is_instance_valid(emergency) and emergency.aid_ready():
+  var medical_result:String=emergency.accept_aid()
+  dialogue_label.text=medical_result
+  talk_timer=5.0
+  _update_phone_response(medical_result)
+  refresh_hud()
+  return true
+ if not offer_open and is_instance_valid(health):
+  var result:String=health.interact()
+  if not result.is_empty():
+   dialogue_label.text=result
+   talk_timer=5.0
+   refresh_hud()
+   return true
+ if not offer_open and is_instance_valid(works):
+  var result:String=works.interact()
+  if not result.is_empty():
+   dialogue_label.text=result
+   talk_timer=5.0
+   refresh_hud()
+   return true
+ if not offer_open and is_instance_valid(fabrication):
+  var a:String=fabrication.ready_action()
+  if not a.is_empty():
+   dialogue_label.text=fabrication.interact(a)
+   talk_timer=8.0 if fabrication.quote_seconds>0.0 else 5.0
+   refresh_hud()
+   return true
+ if not offer_open and is_instance_valid(impact_quest) and impact_quest.scan_ready():
+  dialogue_label.text=impact_quest.scan()
+  if pilot_state.impact_quest_snapshot().stage=="recorded" and is_instance_valid(audio):audio.play_scan()
+  talk_timer=6.0
+  refresh_hud()
+  return true
+ if not gear.has("scanner"):return open_trade()
+ if garden_ready():return interact_garden()
+ if not scan_ready():return false
+ if not pilot_state.scan_echo(State.ECHO_ID,Vector2(avatar.position.x,avatar.position.z),avatar.is_on_floor(),echo_line_clear()):return false
+ echo.set_recorded(true)
+ if is_instance_valid(audio):audio.play_scan()
+ dialogue_label.text="Eco de Lúmina registrado · +12 Vélix · +15 XP · 1 semilla lumínica"
+ talk_timer=5.0
+ refresh_hud()
+ return true
+
+func open_trade() -> bool:
+ if (is_instance_valid(phone) and phone.opened) or not trade_range() or credits<SCANNER_COST or gear.has("scanner"):
+  return false
+ offer_open=true
+ clear_touch()
+ refresh_hud()
+ return true
+
+func confirm_trade() -> bool:
+ if not offer_open or not trade_range():
+  return false
+ if not pilot_state.buy_scanner():
+  return false
+ if is_instance_valid(audio):audio.play_purchase()
+ offer_open=false
+ refresh_hud()
+ return true
+
+func cancel_trade() -> void:
+ if is_instance_valid(impact_quest):impact_quest.reset_offer()
+ if is_instance_valid(fabrication):fabrication.reset_quote()
+ offer_open=false
+ refresh_hud()
+
+func clear_touch() -> void:
+ if is_instance_valid(impact_quest):impact_quest.reset_offer()
+ if is_instance_valid(fabrication):fabrication.reset_quote()
+ if is_instance_valid(civic_workers):civic_workers.reset_quote()
+ move_id=-1
+ look_id=-1
+ touch_move=Vector2.ZERO
+ jump_requested=false
+ if is_instance_valid(touch_hud):
+  touch_hud.clear_actions()
+  touch_hud.set_joystick(false)
+ if is_instance_valid(quality):quality.clear_actions()
+ if is_instance_valid(phone):phone.clear_actions()
+
+func _notification(what:int) -> void:
+ if what==NOTIFICATION_APPLICATION_FOCUS_OUT or what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+  clear_touch()
+  if is_instance_valid(phone):phone.close()
+
+func refresh_hud() -> void:
+ if not is_instance_valid(hud): return
+ var loc=region_name()
+ var scan_available=scan_ready()
+ var done:bool=pilot_state.state.discovery_receipt!=null
+ var task: String
+ var garden_available:=garden_ready()
+ var stage:String=pilot_state.garden_stage()
+ if done:
+  if stage=="empty":task="Semilla · Huerto %.0f m" % garden_distance() if not garden_available else "Pulsa Sembrar semilla."
+  elif stage=="harvested":task="Huerto cosechado · 2 fibras lumínicas"
+  elif stage=="mature":task="Fibra lista · Huerto %.0f m" % garden_distance() if not garden_available else "Pulsa Cosechar fibra."
+  else:task="Huerto · Crece %d%% · Humedad %d%%" % [roundi(pilot_state.state.garden.growth/10.0),roundi(pilot_state.state.garden.moisture/10.0)]
+ elif gear.has("scanner"):
+  task="Sal del mercado · busca el eco." if inside_market() else ("Pulsa Escanear eco." if scan_available else "Busca el eco azul · %.0f m" % echo_distance())
+ else:task="Pulsa Ver escáner." if trade_range() else ("Acércate al mostrador." if inside_market() else "Mercado · %.0f m" % Vector2(avatar.position.x,avatar.position.z).distance_to(Vector2(5.0,DOOR_Z)))
+ if is_instance_valid(echo):echo.update_proximity(echo_distance(),gear.has("scanner"))
+ if is_instance_valid(garden):garden.update_proximity(garden_distance(),done)
+ var work_action:String=works.ready_action() if is_instance_valid(works) and not offer_open else ""
+ if is_instance_valid(works) and not inside_market() and not inside_clinic() and (avatar.position.x<District.CORE_WEST or avatar.position.x>District.CORE_EAST or avatar.position.z<District.CORE_NORTH or avatar.position.z>District.CORE_SOUTH):
+  task=works.hint()
+ var fab_action:String=fabrication.ready_action() if is_instance_valid(fabrication) and not offer_open else ""
+ if not fab_action.is_empty() or (is_instance_valid(fabrication) and (pilot_state.state.has("fabrication") or pilot_state.work_snapshot().built) and not pilot_state.fabrication_snapshot().sold):task=fabrication.hint()
+ if is_instance_valid(impact_quest) and not impact_quest.hint().is_empty():task=impact_quest.hint()
+ var clinic_available:bool=is_instance_valid(health) and not offer_open and health.clinic_ready()
+ var emergency_available:bool=is_instance_valid(emergency) and not offer_open and emergency.aid_ready()
+ if is_instance_valid(health):
+  var health_hint:String=health.hint()
+  if not health_hint.is_empty():task=health_hint
+ if is_instance_valid(emergency) and emergency.phase!="idle":task=emergency.status_text()
+ if is_instance_valid(meteorite) and not meteorite.hint().is_empty() and (meteorite.phase!="complete" or not is_instance_valid(impact_quest) or pilot_state.impact_quest_snapshot().stage=="idle"):task=meteorite.hint()
+ var status_text="%d Vélix · %s · %s\n%s\n%s" % [credits,loc,weather.weather_name if is_instance_valid(weather) else "Despejado",task,pilot_state.save_status]
+ if hud.text!=status_text:hud.text=status_text
+ touch_hud.set_modal(offer_open)
+ if is_instance_valid(phone):phone.set_available(not offer_open)
+ if is_instance_valid(quality) and is_instance_valid(quality.panel):
+  touch_hud.look_hint.visible=not offer_open and not quality.panel.get_global_rect().intersects(touch_hud.look_hint.get_global_rect())
+ offer_btn.text=("Sembrar semilla" if stage=="empty" else "Cosechar fibra") if garden_available else ("Escanear eco" if gear.has("scanner") else "Ver escáner")
+ offer_btn.visible=((scan_available or garden_available) if gear.has("scanner") else trade_range()) and not offer_open
+ offer_btn.disabled=not offer_btn.visible or (not gear.has("scanner") and credits<SCANNER_COST)
+ if not work_action.is_empty():
+  offer_btn.text={"wood":"Recoger madera","stone":"Recoger piedra","build":"Restaurar refugio"}[work_action]
+  offer_btn.visible=true
+  offer_btn.disabled=false
+ if not fab_action.is_empty():
+  offer_btn.text=fabrication.action_title(fab_action)
+  offer_btn.visible=true
+  offer_btn.disabled=false
+ if not offer_open and is_instance_valid(impact_quest) and impact_quest.scan_ready():
+  offer_btn.text="Escanear impacto"
+  offer_btn.visible=true
+  offer_btn.disabled=false
+ if clinic_available:
+  offer_btn.text="Recibir atención"
+  offer_btn.visible=true
+  offer_btn.disabled=false
+ if emergency_available:
+  offer_btn.text="Recibir auxilio"
+  offer_btn.visible=true
+  offer_btn.disabled=false
+ if not offer_open and is_instance_valid(meteorite) and meteorite.observation_ready():
+  offer_btn.text="Observar meteorito"
+  offer_btn.visible=true
+  offer_btn.disabled=false
+ confirm_btn.disabled=not trade_range() or credits<SCANNER_COST or gear.has("scanner")
+ if is_instance_valid(talk_btn):
+  var other=inhabitants.nearby() if is_instance_valid(inhabitants) else null
+  if other==null and is_instance_valid(civic_workers):other=civic_workers.nearby()
+  var near_sair:bool=is_instance_valid(resident) and resident.talk_ready()
+  talk_btn.text="Hablar con Sair" if near_sair or other==null else ("Hablar con "+other.citizen_name)
+  if not near_sair and is_instance_valid(civic_workers) and other==civic_workers.maia and civic_workers.quote_active():talk_btn.text="Confirmar 20 Vélix"
+  if not near_sair and is_instance_valid(impact_quest) and other==impact_quest.robot and impact_quest.offer_armed and impact_quest.can_dialogue():talk_btn.text="Aceptar misión"
+  talk_btn.visible=(near_sair or other!=null) and not offer_open
+
+func _physics_process(dt:float) -> void:
+ if not is_instance_valid(avatar): return
+ var phone_modal:bool=is_instance_valid(phone) and phone.opened
+ if is_instance_valid(fabrication):fabrication.update_quote(dt,phone_modal or offer_open or Input.get_vector("left","right","forward","back").length()>.1 or touch_move.length()>.1)
+ if is_instance_valid(impact_quest):impact_quest.update_offer(phone_modal or offer_open or Input.get_vector("left","right","forward","back").length()>.1 or touch_move.length()>.1)
+ if not phone_modal and Input.is_action_just_pressed("talk_resident"):talk_to_resident()
+ if talk_timer>0:
+  talk_timer-=dt
+  if talk_timer<=0:dialogue_label.text=""
+ if not phone_modal:
+  if Input.is_action_just_pressed("interact"): interact_primary()
+  if Input.is_action_just_pressed("confirm_trade"): confirm_trade()
+  if Input.is_action_just_pressed("cancel_trade"): cancel_trade()
+ elif Input.is_action_just_pressed("cancel_trade"):phone.close()
+ if offer_open and not trade_range():cancel_trade()
+ var intent=Input.get_vector("left","right","forward","back")+touch_move
+ if intent.length()>1: intent=intent.normalized()
+ if offer_open or phone_modal: intent=Vector2.ZERO
+ var target=Vector3(intent.x,0,intent.y).rotated(Vector3.UP,yaw)*3.9*(health.speed_multiplier() if is_instance_valid(health) else 1.0)
+ avatar.velocity.x=move_toward(avatar.velocity.x,target.x,18.0*dt)
+ avatar.velocity.z=move_toward(avatar.velocity.z,target.z,18.0*dt)
+ if not avatar.is_on_floor(): avatar.velocity.y-=9.8*dt
+ elif not offer_open and not phone_modal and (Input.is_action_just_pressed("jump") or jump_requested): avatar.velocity.y=3.6
+ jump_requested=false
+ var previous_position:=avatar.position
+ avatar.move_and_slide()
+ if avatar.position.y < -3.0:
+  avatar.position=Vector3(3.8,STREET_Y+.03,DOOR_Z)
+  avatar.velocity=Vector3.ZERO
+  recovery_count+=1
+  clear_touch()
+ # Render locomotion from actual travelled distance, not an unfulfilled input
+ # against a wall. Recovery jumps never become movement/animation speed.
+ var travelled:=Vector2(avatar.position.x-previous_position.x,avatar.position.z-previous_position.z)
+ body_speed=0.0 if travelled.length()>.5 else travelled.length()/maxf(dt,.001)
+ if body_speed>.12:
+  var heading:=atan2(-travelled.x,-travelled.y)
+  body_visual.rotation.y=lerp_angle(body_visual.rotation.y,heading,1.0-exp(-14.0*dt))
+ if hero_loaded:
+  # Hysteresis avoids idle/walk/jog pop near small analog adjustments.
+  if body_speed<.12:locomotion_clip="Idle"
+  elif locomotion_clip=="Idle" and body_speed>.20:locomotion_clip="Walk"
+  if body_speed>2.9:locomotion_clip="Jog_Fwd"
+  elif locomotion_clip=="Jog_Fwd" and body_speed<2.65:locomotion_clip="Walk"
+  if animation_player.current_animation!=locomotion_clip:animation_player.play(locomotion_clip,.18)
+  animation_player.speed_scale=1.0 if locomotion_clip=="Idle" else clampf(body_speed/(1.65 if locomotion_clip=="Walk" else 3.7),.55,1.25)
+ if inside_market(): walked_inside=true
+ elif walked_inside and avatar.position.x<5.1: walked_exit=true
+ advance_garden(dt)
+ if is_instance_valid(health):health.sample(dt,body_speed,inside_market() or inside_clinic() or (is_instance_valid(civic_workers) and civic_workers.covered(avatar.position)))
+ _sync_emergency_status()
+ if is_instance_valid(camera) and is_instance_valid(quality):
+  district_lod.update(avatar.global_position,camera.global_position,quality.current_mode)
+ refresh_hud()
+
+func _input(event:InputEvent) -> void:
+ if not is_instance_valid(touch_hud):return
+ var rect:Rect2=touch_hud.safe_rect
+ # Prevent mouse emulation from firing a direct multi-touch action twice.
+ if event is InputEventMouseButton and event.device==InputEvent.DEVICE_ID_EMULATION and ((is_instance_valid(phone) and (phone.opened or phone.button_at(event.position)!=null)) or touch_hud.button_at(event.position)!=null or (is_instance_valid(quality) and quality.button_at(event.position)!=null)):
+  get_viewport().set_input_as_handled()
+  return
+ if event is InputEventScreenTouch:
+  if event.canceled:
+   clear_touch()
+   return
+  if is_instance_valid(phone) and phone.handle_touch(event):
+   get_viewport().set_input_as_handled()
+   return
+  if (is_instance_valid(quality) and quality.handle_touch_button(event)) or touch_hud.handle_touch_button(event):
+   get_viewport().set_input_as_handled()
+   return
+  if event.pressed:
+   if offer_open or touch_hud.is_ui_hit(event.position) or not rect.has_point(event.position):return
+   if event.position.x<rect.position.x+rect.size.x*.45 and event.position.y>rect.position.y+rect.size.y*.35 and move_id<0:
+    if is_instance_valid(impact_quest):impact_quest.reset_offer()
+    if is_instance_valid(fabrication):fabrication.reset_quote()
+    move_id=event.index
+    touch_origin=event.position
+    touch_hud.set_joystick(true,touch_origin)
+   elif event.position.x>rect.position.x+rect.size.x*.45 and look_id<0:
+    look_id=event.index
+  elif event.index==move_id:
+   move_id=-1
+   touch_move=Vector2.ZERO
+   touch_hud.set_joystick(false)
+  elif event.index==look_id:
+   look_id=-1
+ elif event is InputEventScreenDrag:
+  if is_instance_valid(phone) and (phone.opened or phone.held_actions.has(event.index)):
+   get_viewport().set_input_as_handled()
+   return
+  if touch_hud.held_actions.has(event.index) or (is_instance_valid(quality) and quality.held_actions.has(event.index)):
+   get_viewport().set_input_as_handled()
+   return
+  if offer_open:return
+  if event.index==move_id:
+   touch_move=(event.position-touch_origin)/(65.0*touch_hud.scale_ui)
+   if touch_move.length()>1: touch_move=touch_move.normalized()
+   touch_hud.set_joystick(true,touch_origin,touch_move)
+  elif event.index==look_id:
+   var gain:float=.005/max(.2,touch_hud.scale_ui)
+   yaw-=event.relative.x*gain
+   pitch=clamp(pitch-event.relative.y*gain,-.65,.16)
+   update_look()
+ elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and not (is_instance_valid(phone) and phone.opened):
+  yaw-=event.relative.x*.005
+  pitch=clamp(pitch-event.relative.y*.005,-.65,.16)
+  update_look()

@@ -1,0 +1,1222 @@
+{
+  ".gitignore": {
+    "bytes": 448,
+    "sha256": "c0fa66fddc781a99e5dc072d01290d8e0daa2e572a44f418089ffb5493a4e1c2"
+  },
+  "CONTRIBUTING.md": {
+    "bytes": 2205,
+    "sha256": "cbea8e84a5e94f8c87483216bc124d96d0cd9be24041f710fe1336637564865a"
+  },
+  "README.md": {
+    "bytes": 1526,
+    "sha256": "fdf68c2fd61c9fd0ce9889310b6e70f43e9b28eab0e053c0cd053e465d64064c"
+  },
+  "THIRD_PARTY_NOTICES.md": {
+    "bytes": 3118,
+    "sha256": "0829ec7c8c80f3c10d9b2155fdbcc825a0ef57c5854b4a777c0a1afa0bcf1135"
+  },
+  "native/aurora-pilot/README.md": {
+    "bytes": 3269,
+    "sha256": "656dc248e06bdc65d728ac225c57f598a98fc6928ecfe77ea7fd5df7bbd05fb7"
+  },
+  "native/aurora-pilot/asset-source/.gdignore": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "native/aurora-pilot/asset-source/author_market_interior.py": {
+    "bytes": 11696,
+    "sha256": "edef3c565eef9f5e8aa39266f980fe1338b627b8ee904b0e91c90c97bed9c09e"
+  },
+  "native/aurora-pilot/asset-source/check_aurora_foley.py": {
+    "bytes": 1317,
+    "sha256": "6fa6cde4014c8e1c098743084adf5529db0205a869760d90a6234872ecadeaf4"
+  },
+  "native/aurora-pilot/asset-source/create_aurora_app_icon.py": {
+    "bytes": 1030,
+    "sha256": "23827f90e9de74e061dfdfe08027056644e53317b8850597e3277b3959d208b3"
+  },
+  "native/aurora-pilot/asset-source/create_aurora_foley.py": {
+    "bytes": 4392,
+    "sha256": "c8f2063a187adf4048a3da1932c35d48f9c71d5dae11b06cb67c15780f7cf93f"
+  },
+  "native/aurora-pilot/asset-source/create_grass_cluster.py": {
+    "bytes": 1628,
+    "sha256": "0be4c8c1c764d0e7ee80769a286e78ab22b563e7a28a4e898ed3890f728da289"
+  },
+  "native/aurora-pilot/asset-source/create_market_atlas.py": {
+    "bytes": 2130,
+    "sha256": "0f128dd5369c1f185f6c6bc5411e7c3fb3e74e741fa258714d2b7771b2a548ac"
+  },
+  "native/aurora-pilot/asset-source/create_terrain_detail.py": {
+    "bytes": 1283,
+    "sha256": "a87e78c2c12979649ac39cc4ea60db2dcbce8d282350627684fb61e23fc3d670"
+  },
+  "native/aurora-pilot/asset-source/create_terrain_layers_v15.py": {
+    "bytes": 1939,
+    "sha256": "bfcfa088299522b2fb565d69de555605cf90fb7c895551793fc7dd734ff37057"
+  },
+  "native/aurora-pilot/asset-source/make_nara.py": {
+    "bytes": 3405,
+    "sha256": "37a00d1cbb4972c828ddddb84ba7144095d8c06747d96c1aa654860561810203"
+  },
+  "native/aurora-pilot/asset-source/make_sair.py": {
+    "bytes": 2543,
+    "sha256": "a59cbe71f2e758b6d4f003dff18804e5e5246d99543fd5f337a74acd4e14de2e"
+  },
+  "native/aurora-pilot/asset-source/market-identity-atlas.png": {
+    "bytes": 34559,
+    "sha256": "e69277d935846a767b4cb3bf9631643ad804aba78a7a14c6adff755492cf31cf"
+  },
+  "native/aurora-pilot/asset-source/market-interior.blend": {
+    "bytes": 1308196,
+    "sha256": "0bc70ccca6d9ebcfb1158749cfc48aeebc7f57d2256a7952a3407703ed94d02e"
+  },
+  "native/aurora-pilot/asset-source/render_market_comparison.py": {
+    "bytes": 4364,
+    "sha256": "6111f64430ccb0d968b3ff905c867abdc8d0cdd70bd45b89c6d13a5d18e00acc"
+  },
+  "native/aurora-pilot/asset-source/soften_asphalt.py": {
+    "bytes": 1169,
+    "sha256": "0fdc31eec6705fc5e64a7ef80fedc1ec653a9abbabd6cd310a27427929a1d79d"
+  },
+  "native/aurora-pilot/assets/MPFB-LICENSE.ASSETS.md": {
+    "bytes": 6962,
+    "sha256": "f6089cba01cb570a24712b41ab8a586ccd3cc5ef53dc266ca50b95c288956d2c"
+  },
+  "native/aurora-pilot/assets/NARA-PROVENANCE.md": {
+    "bytes": 1290,
+    "sha256": "20fa27b942852f1ee19a5783da86ed40102588e4ce94daed015e5afb3078be4b"
+  },
+  "native/aurora-pilot/assets/PROVENANCE.md": {
+    "bytes": 12904,
+    "sha256": "afc3d4fc19a99ce461a0e67453c43f6b30dc99e1149889a5e576e27a5aa01d7d"
+  },
+  "native/aurora-pilot/assets/SAIR-PROVENANCE.md": {
+    "bytes": 871,
+    "sha256": "5738a7c0f51973deae6e4428f89a5625db50f97b8ad5a4b3247f2ca042c87045"
+  },
+  "native/aurora-pilot/assets/UAL-License.txt": {
+    "bytes": 332,
+    "sha256": "6d01f55c6e4c49a2c9963e147e561945ae2c83958c8ca667d90a6bffdbfac061"
+  },
+  "native/aurora-pilot/assets/UAL-README.txt": {
+    "bytes": 702,
+    "sha256": "ccd02718886b5a57f10f0a8911a38cfe10c36880e1d6dfa3445923fba32d2a72"
+  },
+  "native/aurora-pilot/assets/audio/audio_manifest.json": {
+    "bytes": 4386,
+    "sha256": "5a77fecc2e1d6cf28eafe21a560171de3461a91b25c7616f76a1f12747649c21"
+  },
+  "native/aurora-pilot/assets/audio/rain_open.wav": {
+    "bytes": 384044,
+    "sha256": "1eb0077a3b3d5f3472e94c76edb95f521a1f6ff1950adff7097aba769e6c58a2"
+  },
+  "native/aurora-pilot/assets/audio/rain_open.wav.import": {
+    "bytes": 498,
+    "sha256": "690fccbe23820567e76440924da562d4c15211663e1347d06f505733fd4b50f7"
+  },
+  "native/aurora-pilot/assets/audio/rain_shelter.wav": {
+    "bytes": 384044,
+    "sha256": "3d7f6d1fcf4dc20de8e330aa0d27a2fa0b98bc9e8b835f6ce26ec825dd6e5d24"
+  },
+  "native/aurora-pilot/assets/audio/rain_shelter.wav.import": {
+    "bytes": 507,
+    "sha256": "273e8f70890889cd550e726e0d331a1dc72cbad3f937da942db4d50411d4e0f3"
+  },
+  "native/aurora-pilot/assets/audio/scanner_confirm.wav": {
+    "bytes": 13484,
+    "sha256": "f9f149d95a5659c626451cb5d89513dd0c25e8bc5dc50886f1f7fcbca2a19aa7"
+  },
+  "native/aurora-pilot/assets/audio/scanner_confirm.wav.import": {
+    "bytes": 515,
+    "sha256": "09187fa4c4ba9cd26c10fc2d0efbfdb92b0bd3407f3e8e8e529b46a95b4f2bc3"
+  },
+  "native/aurora-pilot/assets/audio/scanner_sweep.wav": {
+    "bytes": 16364,
+    "sha256": "85edf4fe3351dd9370a9dc63f7a2bd77d2f3831d371691552a8d134f1b73367a"
+  },
+  "native/aurora-pilot/assets/audio/scanner_sweep.wav.import": {
+    "bytes": 509,
+    "sha256": "648f09c23cc5715eccd2e74704860906f7e20cdb0a24837428a9ad5f6c35f962"
+  },
+  "native/aurora-pilot/assets/audio/step_dry_0.wav": {
+    "bytes": 9884,
+    "sha256": "14a48c3bf8e764e2efabadb82d39c955efb59435718c04e2fc72a2e183c9d26a"
+  },
+  "native/aurora-pilot/assets/audio/step_dry_0.wav.import": {
+    "bytes": 501,
+    "sha256": "ab0e60c4df0fc5a79ee5498c0f06c61feee72b62dfa539415e0177f7392e3f64"
+  },
+  "native/aurora-pilot/assets/audio/step_dry_1.wav": {
+    "bytes": 9884,
+    "sha256": "d5e45183b126b60ce99d0a7b5c17acab173ab09882c54b1ec56aa67ccd777abc"
+  },
+  "native/aurora-pilot/assets/audio/step_dry_1.wav.import": {
+    "bytes": 500,
+    "sha256": "5c19c7f5c1b2833b93549aa38c5253ff73e6a3d333e51a5a3fc154f9a1fe9620"
+  },
+  "native/aurora-pilot/assets/audio/step_dry_2.wav": {
+    "bytes": 9884,
+    "sha256": "f9b9b3644fbb85531d2779513b1ebc332989332fac631826b6bbaaccbc55705d"
+  },
+  "native/aurora-pilot/assets/audio/step_dry_2.wav.import": {
+    "bytes": 500,
+    "sha256": "50d587e67a362099435ffa2eed186bbaf31d94cc4e7c4e94df3d6d716ccc4652"
+  },
+  "native/aurora-pilot/assets/audio/step_interior_0.wav": {
+    "bytes": 9884,
+    "sha256": "c4ad4b0b8c102e063173e15745a59cfbf75ce1ec779a29f2ca60b9cc0e9bae42"
+  },
+  "native/aurora-pilot/assets/audio/step_interior_0.wav.import": {
+    "bytes": 516,
+    "sha256": "caf7dd9f316b2659ed0de48a5c6f64e5b5075ab9ed279ae7c24446286d61d534"
+  },
+  "native/aurora-pilot/assets/audio/step_interior_1.wav": {
+    "bytes": 9884,
+    "sha256": "a7cb65b20164e9768371d71105378c118b103406d940fd989ce8f3aabd5e4795"
+  },
+  "native/aurora-pilot/assets/audio/step_interior_1.wav.import": {
+    "bytes": 516,
+    "sha256": "514cdf0c8162e9f59bb92cf5b5f4c2ea2e2f142606bc9d353ce2f682363d95b5"
+  },
+  "native/aurora-pilot/assets/audio/step_interior_2.wav": {
+    "bytes": 9884,
+    "sha256": "d7b937de1732886a2bf73483c1d6b2822d8c76254153db13fe3c30c89afceb59"
+  },
+  "native/aurora-pilot/assets/audio/step_interior_2.wav.import": {
+    "bytes": 516,
+    "sha256": "fb1211e66942593516645a5ba68c33850c4ac39a677e68b7845a7bf2d0e7a386"
+  },
+  "native/aurora-pilot/assets/audio/step_wet_0.wav": {
+    "bytes": 9884,
+    "sha256": "5481c2a17fc5a69a1d4e10035ebdb63303061898fa0d3bcb6df4b6039f49649f"
+  },
+  "native/aurora-pilot/assets/audio/step_wet_0.wav.import": {
+    "bytes": 501,
+    "sha256": "21f7871f5fa1647c2187ad8a3d801351bb241d522e1d980983fd9ed566a74932"
+  },
+  "native/aurora-pilot/assets/audio/step_wet_1.wav": {
+    "bytes": 9884,
+    "sha256": "effb734c8f0c39698e187f9efd8b31593daeee7e1667c8a59160dd1fdb151ffc"
+  },
+  "native/aurora-pilot/assets/audio/step_wet_1.wav.import": {
+    "bytes": 500,
+    "sha256": "f2e5a16bf4e6bea41b2dbbb821cce0623be15b5bfdf3de9b60bd8ae6d4a9981a"
+  },
+  "native/aurora-pilot/assets/audio/step_wet_2.wav": {
+    "bytes": 9884,
+    "sha256": "2b518427a23cd50da20d8d3da4c0c0b8746a8078a96847182aac249513eae296"
+  },
+  "native/aurora-pilot/assets/audio/step_wet_2.wav.import": {
+    "bytes": 501,
+    "sha256": "8fa7a737ec9c7d5cc5660c40eb600e90be37a69f83f02b0d75915f254c93fdf4"
+  },
+  "native/aurora-pilot/assets/aurora-app-icon.png": {
+    "bytes": 51024,
+    "sha256": "a57607e82dead57b9638b5053b4bca192e2fcee3d2f9c491e58975340c2f2888"
+  },
+  "native/aurora-pilot/assets/aurora-app-icon.png.import": {
+    "bytes": 1061,
+    "sha256": "f7d90f02783f3e8e5429426dcdfad046cee62835f4357ea0b77c398360cf8a92"
+  },
+  "native/aurora-pilot/assets/aurora-district.glb": {
+    "bytes": 1551612,
+    "sha256": "b7a002f5ad76301376dfe01e163271ff1f4d4f241881d099821ffce56b224d31"
+  },
+  "native/aurora-pilot/assets/aurora-district_brick_wall_13-arm.jpg": {
+    "bytes": 34484,
+    "sha256": "856b40f2a97161e19d5078e4362a33f9f5e5303016a1b02fbd19c67158061884"
+  },
+  "native/aurora-pilot/assets/aurora-district_brick_wall_13-color.jpg": {
+    "bytes": 155725,
+    "sha256": "f75c95cdf2f36d4d63e3158e9cd9780c253d79f1ca7931e5fcb58448530547fc"
+  },
+  "native/aurora-pilot/assets/aurora-district_brick_wall_13-normal.webp": {
+    "bytes": 454014,
+    "sha256": "56bd242f6fd6023ee6f52563df75c74e4114dd92c51f85f40c7bdb0bcb7b69c1"
+  },
+  "native/aurora-pilot/assets/aurora-district_concrete_wall_009-color.jpg": {
+    "bytes": 31721,
+    "sha256": "65a296b7c624dc465dd72844f870e3832b2b952165fb656a9531fc40c78d64e8"
+  },
+  "native/aurora-pilot/assets/aurora-district_concrete_wall_009-normal.png": {
+    "bytes": 244685,
+    "sha256": "59a31c69f5563ca35b672eabc3f12fcc96577fd9dc3b7d7b02fc578208e92461"
+  },
+  "native/aurora-pilot/assets/aurora-district_concrete_wall_009-rough.png": {
+    "bytes": 286392,
+    "sha256": "f7d0dc4e459c5551946a24c09bb6a76fa436b1437b03834d12cc605b6630abc4"
+  },
+  "native/aurora-pilot/assets/aurora-market-interior.glb": {
+    "bytes": 802348,
+    "sha256": "5e03759c67150d56f2a6b3cef570ad6b3b6d535e84ce65ebb67dcc877a24a807"
+  },
+  "native/aurora-pilot/assets/aurora-market-interior.glb.import": {
+    "bytes": 1239,
+    "sha256": "ee66c09792ee05029db576766212a822001c1437404838905127465f8ee39084"
+  },
+  "native/aurora-pilot/assets/aurora-market-interior_market-identity-atlas.png": {
+    "bytes": 34559,
+    "sha256": "e69277d935846a767b4cb3bf9631643ad804aba78a7a14c6adff755492cf31cf"
+  },
+  "native/aurora-pilot/assets/aurora-market-interior_market-identity-atlas.png.import": {
+    "bytes": 1147,
+    "sha256": "8426e295a6ef40141a024787462962bd2220c8ce8861e90eb862b6e7c4820062"
+  },
+  "native/aurora-pilot/assets/aurora-market-interior_wood_floor-color.jpg": {
+    "bytes": 41213,
+    "sha256": "20215ac7f7ab75c52524288f57ef9e595a66a621af53c1cf2cc1ed083b9ee501"
+  },
+  "native/aurora-pilot/assets/aurora-market-interior_wood_floor-color.jpg.import": {
+    "bytes": 1132,
+    "sha256": "e13bca1950d2f8c7fac5ee40751274e16b83cb7232436a39f41dc6ea19753c07"
+  },
+  "native/aurora-pilot/assets/aurora-market-interior_wood_floor-normal.png": {
+    "bytes": 213476,
+    "sha256": "d86182529f92e603a1022d083dd24c90cded1fc34bd78e0a0ed670c5f22e2bfa"
+  },
+  "native/aurora-pilot/assets/aurora-market-interior_wood_floor-normal.png.import": {
+    "bytes": 1136,
+    "sha256": "a32fedd91a3a79738b7e083696f970ebfc8c7e9682fb0f72275634c30ecde60a"
+  },
+  "native/aurora-pilot/assets/aurora-market-interior_wood_floor-rough.png": {
+    "bytes": 178569,
+    "sha256": "795bc5326a03f7882f0aea4b2763971aa72d55015c24fc119294b1d0a8a8353a"
+  },
+  "native/aurora-pilot/assets/aurora-market-interior_wood_floor-rough.png.import": {
+    "bytes": 1133,
+    "sha256": "09e7934988bcca9e266d938a205f3952525be3ecd166afe354417c3fc953cd20"
+  },
+  "native/aurora-pilot/assets/context.json": {
+    "bytes": 415323,
+    "sha256": "720b23febc401154d3ca0ddb84f4ff2148f4af953e7e4645f2dd367b3dd39e43"
+  },
+  "native/aurora-pilot/assets/explorer-lod.glb": {
+    "bytes": 667596,
+    "sha256": "f1cf68abb0bf2d32638ffdd4f3365333d3078faf0fb592589d10da15055521bb"
+  },
+  "native/aurora-pilot/assets/manifest.json": {
+    "bytes": 3259,
+    "sha256": "a4bee04207f7fda009ebe59be3a942516497717083adca9d8ca02214bcc0a8da"
+  },
+  "native/aurora-pilot/assets/market-interior-manifest.json": {
+    "bytes": 3012,
+    "sha256": "b380b40273df9e331ebee88dcd882078d27684748bbd6a2d94dd2931bb473882"
+  },
+  "native/aurora-pilot/assets/nara-medic.glb": {
+    "bytes": 667596,
+    "sha256": "c0b148f498e3e587bc5eb56234b0144457c28264aa3e2cfef2b4c4d41841c50b"
+  },
+  "native/aurora-pilot/assets/nara-medic.glb.import": {
+    "bytes": 1204,
+    "sha256": "a468138aba6c9b301612d04bebfec0e7e511847cd4c24b68eac849b427f00d9c"
+  },
+  "native/aurora-pilot/assets/provenance.json": {
+    "bytes": 1091,
+    "sha256": "27049ef1a528bb9ebfe22211d208714079267735a1a614e663269554cbd620c5"
+  },
+  "native/aurora-pilot/assets/sair-vey.glb": {
+    "bytes": 667596,
+    "sha256": "53b8ba46d7570074ecaf99dd94a6402cbbea940f5e65fa1e657eefb635e38310"
+  },
+  "native/aurora-pilot/assets/scans/asphalt_02-color.jpg": {
+    "bytes": 82347,
+    "sha256": "0e4b7be9034fa8835e8b622120ceee6d9276d8127c4bc31cd6c255825b7a885f"
+  },
+  "native/aurora-pilot/assets/scans/asphalt_02-color.jpg.import": {
+    "bytes": 1318,
+    "sha256": "23649cba6aaac668bb1bd2916e2d95104dc126ddfe916f2cb9f5ac24203631a2"
+  },
+  "native/aurora-pilot/assets/scans/asphalt_02-normal.png": {
+    "bytes": 526411,
+    "sha256": "eda84b0eaf586e37a22f8f9b5d9dc1ac36c1fc57fadbaf5756448a6e9634baa8"
+  },
+  "native/aurora-pilot/assets/scans/asphalt_02-normal.png.import": {
+    "bytes": 1323,
+    "sha256": "df84a8fd6a3779e1ec2bf1698120c33829995bee14640f1a94af4543db1bef63"
+  },
+  "native/aurora-pilot/assets/scans/asphalt_02-rough.jpg": {
+    "bytes": 69332,
+    "sha256": "15d57cca8ebb4f4a45edde5487918d5b504d920734beb39f8c02ddff3845743d"
+  },
+  "native/aurora-pilot/assets/scans/asphalt_02-rough.jpg.import": {
+    "bytes": 1318,
+    "sha256": "11ccbeeb575fa2d194b6652527a9d5c26e3db15f5a41f611549fd2f2a049ee4f"
+  },
+  "native/aurora-pilot/assets/scans/asphalt_02-soft-color.jpg": {
+    "bytes": 164573,
+    "sha256": "b5e820a0bf4f69666595a5c592f0586e2c3731e0089a92ecea3a3a091940045d"
+  },
+  "native/aurora-pilot/assets/scans/asphalt_02-soft-color.jpg.import": {
+    "bytes": 1343,
+    "sha256": "1d75181b2ad9e86ee015daf8c819cf1b08875a6cd63a7f4da6f35b3189bd9598"
+  },
+  "native/aurora-pilot/assets/scans/branch-v28.png": {
+    "bytes": 313311,
+    "sha256": "47e4bcfe05da8d120113bf4934ab74f43abecba963d55ada8790c5e9b1531162"
+  },
+  "native/aurora-pilot/assets/scans/branch-v28.png.import": {
+    "bytes": 1288,
+    "sha256": "76f7bb644f75e876a8d643a27a31907e0bb4ad66af653f79e7369f00a0c93e54"
+  },
+  "native/aurora-pilot/assets/scans/concrete_pavement_02-arm.jpg": {
+    "bytes": 46417,
+    "sha256": "f4be7c10f90c7da3b29779d08d42c6f8492a7ab1932cb3695a19b0c7b24c3c71"
+  },
+  "native/aurora-pilot/assets/scans/concrete_pavement_02-arm.jpg.import": {
+    "bytes": 1358,
+    "sha256": "083b7bdc666a28c08e494ae7588a24fc6f534eb8c73b3ac0a23494be1513beaa"
+  },
+  "native/aurora-pilot/assets/scans/concrete_pavement_02-color.jpg": {
+    "bytes": 285415,
+    "sha256": "187fbb8ad310227278b56779b9d58cb794540e6b9221bdb437f7bb5f482b0830"
+  },
+  "native/aurora-pilot/assets/scans/concrete_pavement_02-color.jpg.import": {
+    "bytes": 1368,
+    "sha256": "c67c5a502c5d6bc552c9dbf540b68bdad45f3f2c711e7bd4e1196cf9142fb86a"
+  },
+  "native/aurora-pilot/assets/scans/concrete_pavement_02-normal.webp": {
+    "bytes": 478788,
+    "sha256": "2180dbcd04172310c7856b27518b2283f565f72d90412e7a967b9e1fb166112f"
+  },
+  "native/aurora-pilot/assets/scans/concrete_pavement_02-normal.webp.import": {
+    "bytes": 1377,
+    "sha256": "4330358c7f5d1b8251bd813da9e7c2f11e8e7ca2d76c0c182acb2b1edd6ea398"
+  },
+  "native/aurora-pilot/assets/scans/concrete_wall_009-color.jpg": {
+    "bytes": 31721,
+    "sha256": "65a296b7c624dc465dd72844f870e3832b2b952165fb656a9531fc40c78d64e8"
+  },
+  "native/aurora-pilot/assets/scans/concrete_wall_009-color.jpg.import": {
+    "bytes": 1353,
+    "sha256": "68576ec9b77e665d230e23215ba88da258a75b98e3034b3e576cf16fdb6fc79d"
+  },
+  "native/aurora-pilot/assets/scans/concrete_wall_009-normal.png": {
+    "bytes": 244685,
+    "sha256": "59a31c69f5563ca35b672eabc3f12fcc96577fd9dc3b7d7b02fc578208e92461"
+  },
+  "native/aurora-pilot/assets/scans/concrete_wall_009-normal.png.import": {
+    "bytes": 1358,
+    "sha256": "a84efe8f93a8155bf4592c226c534ba58792de65827471b30de4456918a62f3d"
+  },
+  "native/aurora-pilot/assets/scans/concrete_wall_009-rough.jpg": {
+    "bytes": 58426,
+    "sha256": "7a7e971273c38754adf07cd793066bad82fee47e386f2507a4c0b90d74bfc3e6"
+  },
+  "native/aurora-pilot/assets/scans/concrete_wall_009-rough.jpg.import": {
+    "bytes": 1352,
+    "sha256": "51a8512ced702e03b652b79f26fea7c545d955824c7b683853a4133d8c51846b"
+  },
+  "native/aurora-pilot/assets/scans/pine-needles.png": {
+    "bytes": 331634,
+    "sha256": "f6d6aa2d1cb5b068a5317eb3947402a4dfd983659c767c4b26b8900e0640289c"
+  },
+  "native/aurora-pilot/assets/scans/pine-needles.png.import": {
+    "bytes": 1298,
+    "sha256": "ca83ae109541e22d1aa06a2543259aa87614bc861ee7c30a4744fddb36cab2da"
+  },
+  "native/aurora-pilot/assets/scans/wood_floor-color.jpg": {
+    "bytes": 41213,
+    "sha256": "20215ac7f7ab75c52524288f57ef9e595a66a621af53c1cf2cc1ed083b9ee501"
+  },
+  "native/aurora-pilot/assets/scans/wood_floor-color.jpg.import": {
+    "bytes": 1318,
+    "sha256": "b5e77bb66c35eaf5ae67e3057517be02c85ed50e86ceb27d2f93f940be8fc816"
+  },
+  "native/aurora-pilot/assets/scans/wood_floor-normal.png": {
+    "bytes": 213476,
+    "sha256": "d86182529f92e603a1022d083dd24c90cded1fc34bd78e0a0ed670c5f22e2bfa"
+  },
+  "native/aurora-pilot/assets/scans/wood_floor-normal.png.import": {
+    "bytes": 1323,
+    "sha256": "c48e3474f2685610ffcfbde31f1a48ca37a7ab7a4912a0f32c87970de4c8d347"
+  },
+  "native/aurora-pilot/assets/scans/wood_floor-rough.jpg": {
+    "bytes": 21103,
+    "sha256": "7c2ac88132a371b74fe4198ec4dd77f5c8adee64387e7076336fec29e2aad596"
+  },
+  "native/aurora-pilot/assets/scans/wood_floor-rough.jpg.import": {
+    "bytes": 1318,
+    "sha256": "e4d5d595d4e41e30be98c16a377e94fa86f80dcef103104d8ba759cbdfa85e08"
+  },
+  "native/aurora-pilot/assets/terrain/aurora-earth-detail.png": {
+    "bytes": 321803,
+    "sha256": "44467c8b379d80e35e3391f2b7b9d88a65952b0b822d2b0d183fb5b1b21ae6ad"
+  },
+  "native/aurora-pilot/assets/terrain/aurora-earth-detail.png.import": {
+    "bytes": 1335,
+    "sha256": "de7331222216299c8142bc297643c50f9abadec7d9984601fd511691b2191271"
+  },
+  "native/aurora-pilot/assets/terrain/aurora-earth-layers-v15.png": {
+    "bytes": 1978796,
+    "sha256": "b962383a6c1962c09352d64629c4074241137a055730c0ad0217e7f3da5e9ec1"
+  },
+  "native/aurora-pilot/assets/terrain/aurora-earth-layers-v15.png.import": {
+    "bytes": 1355,
+    "sha256": "3ee1323e660266241856c0e5cd17af18c2a801dc8192f8bd964ddc4add3ad084"
+  },
+  "native/aurora-pilot/assets/terrain/aurora-earth-orm-v15.png": {
+    "bytes": 3189,
+    "sha256": "88e273eb4d94d79bf51079879d70ce9c1491bb16c0650c050778c7b448d4f51d"
+  },
+  "native/aurora-pilot/assets/terrain/aurora-earth-orm-v15.png.import": {
+    "bytes": 1340,
+    "sha256": "13c8efebb0b1310748d4e02e94b75f462e5f46a641e1229b0376650c48f29398"
+  },
+  "native/aurora-pilot/assets/terrain/aurora-grass-cluster.png": {
+    "bytes": 45123,
+    "sha256": "c13398f2514d65098cc0ba49cf804615a171312349c24e2ca8b772f179d2c29d"
+  },
+  "native/aurora-pilot/assets/terrain/aurora-grass-cluster.png.import": {
+    "bytes": 1340,
+    "sha256": "8e7d09e65b7be1bede6cd486ad68c086b838aeee21857f986294e7781d77cc6e"
+  },
+  "native/aurora-pilot/docs/ANDROID_FRAME_DIAGNOSTICS.md": {
+    "bytes": 2239,
+    "sha256": "ab743dd2220c21ad7a2aa60a1bf628b3d12cf5b29a2c6158941babb7a7e0c2e0"
+  },
+  "native/aurora-pilot/docs/provenance/market-lab.json": {
+    "bytes": 11061,
+    "sha256": "544b60d15b8a674e861cfcff0d4ebe65b0ed992b719f9a173bf7b3697fafa695"
+  },
+  "native/aurora-pilot/docs/provenance/pine-v147.json": {
+    "bytes": 2548,
+    "sha256": "14bfcf2dd161ce0c84a2c6cdf1b5d78c7bb817863fb76d7b6c99b0fb6089b867"
+  },
+  "native/aurora-pilot/docs/provenance/polyhaven-lab.json": {
+    "bytes": 5818,
+    "sha256": "3bdef3d651539ba3690abaa0aad23598bbb0b37abc69802549f153ecf8f2f2e7"
+  },
+  "native/aurora-pilot/docs/provenance/provenance.json": {
+    "bytes": 5818,
+    "sha256": "3bdef3d651539ba3690abaa0aad23598bbb0b37abc69802549f153ecf8f2f2e7"
+  },
+  "native/aurora-pilot/export_presets.cfg": {
+    "bytes": 1749,
+    "sha256": "7f6cadec3f11d502d20d7c00bf783a7c6242668dc25235d8f68ab5aa4ccb7378"
+  },
+  "native/aurora-pilot/main.gd": {
+    "bytes": 45828,
+    "sha256": "fa98c41f5d03ce45c82103e001fcbaf2504b7392acc35de8ec2f108f3ff08898"
+  },
+  "native/aurora-pilot/main.gd.uid": {
+    "bytes": 20,
+    "sha256": "c6048c7f20c58eb5efe609e9a8483a15a85ba2ee2c7d128dd6136dce8a3a98fa"
+  },
+  "native/aurora-pilot/main.tscn": {
+    "bytes": 157,
+    "sha256": "0dc0a61783be9dd111d5031deab7c93f4fda2a4ebf9fe117c7235a45cc621435"
+  },
+  "native/aurora-pilot/project.godot": {
+    "bytes": 545,
+    "sha256": "a22684941e941956a9bf9fe186e599ab6df32cfc89ed52efe68e1c5c45e803a5"
+  },
+  "native/aurora-pilot/scripts/aurora_boundary_landscape.gd": {
+    "bytes": 4019,
+    "sha256": "6459a38d680beda6dd899deeca3f3ae07f5cec322be3409868e6a5a5ec3ec034"
+  },
+  "native/aurora-pilot/scripts/aurora_boundary_landscape.gd.uid": {
+    "bytes": 20,
+    "sha256": "52e395d56907a30383d948de279a30093571afc5bee730a01910cfb5c49c9bd3"
+  },
+  "native/aurora-pilot/scripts/aurora_civic_art.gd": {
+    "bytes": 4300,
+    "sha256": "4eb5c4fe6fca72c428e112a203675bb6e26161a9a47db0a226f9392a3d75e1e2"
+  },
+  "native/aurora-pilot/scripts/aurora_civic_art.gd.uid": {
+    "bytes": 20,
+    "sha256": "52cf5296e50f2d20607c1a71f1f49bd2dc30ee6b1c272b5c2b15bb104e2cd23f"
+  },
+  "native/aurora-pilot/scripts/aurora_civic_buildings.gd": {
+    "bytes": 8030,
+    "sha256": "9e1eec50021da2162fff37c91fb0985822e47475d0c6f80316540b1c95153dd1"
+  },
+  "native/aurora-pilot/scripts/aurora_civic_buildings.gd.uid": {
+    "bytes": 20,
+    "sha256": "b0705631b4e237ebaadea44de9ed3db41d4c452e6535d37d23f433d473e0f1c4"
+  },
+  "native/aurora-pilot/scripts/aurora_civic_finish.gd": {
+    "bytes": 5548,
+    "sha256": "4eb4fc8ca954c0acd13cc36fbb811f1bbcfa3bb5825110423be22cecf3ff76b7"
+  },
+  "native/aurora-pilot/scripts/aurora_civic_finish.gd.uid": {
+    "bytes": 20,
+    "sha256": "b63dfd96940a3396d041b67820981648080af1ebb90235bda4fbb683188a9b83"
+  },
+  "native/aurora-pilot/scripts/aurora_civic_worker.gd": {
+    "bytes": 5213,
+    "sha256": "45d8d0453e95715d42aff5324d3cb4ad5f240e5a1056f134dd29f5381d93851b"
+  },
+  "native/aurora-pilot/scripts/aurora_civic_worker.gd.uid": {
+    "bytes": 20,
+    "sha256": "de8423b0e9aed02a77d6ddca6a30400012ed42886fdc38e45b50584f34f9afd3"
+  },
+  "native/aurora-pilot/scripts/aurora_civic_workers.gd": {
+    "bytes": 7409,
+    "sha256": "cbea17327fa45a9a22c0cc404787efbcc388bc99638f38417d90c9728ecaca49"
+  },
+  "native/aurora-pilot/scripts/aurora_civic_workers.gd.uid": {
+    "bytes": 20,
+    "sha256": "945724edf83eebee48d41e61d8579f63727f582e742b4a9524469592ec895c50"
+  },
+  "native/aurora-pilot/scripts/aurora_clinic_art.gd": {
+    "bytes": 5001,
+    "sha256": "2f96a2bb30016fa4a20bb55cb25e3daffd667b0df16596ac0a38797893da3276"
+  },
+  "native/aurora-pilot/scripts/aurora_clinic_art.gd.uid": {
+    "bytes": 20,
+    "sha256": "6562050ed871e8e1ddc9b9079b79d64bd4c0a3a4b2989e004aa47d6466856136"
+  },
+  "native/aurora-pilot/scripts/aurora_commission_site.gd": {
+    "bytes": 4632,
+    "sha256": "b8bcdcd3984a6fa7aef98ca5e4ead6d0ca0254a02b0579ce856dd8c08eeafaca"
+  },
+  "native/aurora-pilot/scripts/aurora_commission_site.gd.uid": {
+    "bytes": 20,
+    "sha256": "d3357765c5fdd9446c19d2e0372e99b7603fe095ce1024553cd10b753615b6c5"
+  },
+  "native/aurora-pilot/scripts/aurora_contact_shadows.gd": {
+    "bytes": 3649,
+    "sha256": "933a6cc0f663de7359e6fa731b98e072d653afb37b90826a69c4fa616fbb0f3f"
+  },
+  "native/aurora-pilot/scripts/aurora_contact_shadows.gd.uid": {
+    "bytes": 20,
+    "sha256": "11578aabf2d50de4db856c0747370dce3821dfa28171f783e26a1d5b18dfc12b"
+  },
+  "native/aurora-pilot/scripts/aurora_context.gd": {
+    "bytes": 10848,
+    "sha256": "58a5a0efd8f2c735e4898758aaa6f3540046f07872d20f946bf5aff6fb671a9f"
+  },
+  "native/aurora-pilot/scripts/aurora_context.gd.uid": {
+    "bytes": 20,
+    "sha256": "38aece9c69c9fef787cdc90293fb24a3988f5639e6dc2eb9e892363db5db052b"
+  },
+  "native/aurora-pilot/scripts/aurora_district_expansion.gd": {
+    "bytes": 6437,
+    "sha256": "458bb503d84e6449d86ae9ebee76e8a7abebebe202ba58d2cd99001ac5461a70"
+  },
+  "native/aurora-pilot/scripts/aurora_district_expansion.gd.uid": {
+    "bytes": 20,
+    "sha256": "e4a64f332c31ac56c53122c517a7d05f34dc32531966c4f6a0bb34aa73487c16"
+  },
+  "native/aurora-pilot/scripts/aurora_district_lod.gd": {
+    "bytes": 2902,
+    "sha256": "9690390774874daff94fcf894575185d3d2b4592373cae5e842f7a9abf4ed161"
+  },
+  "native/aurora-pilot/scripts/aurora_district_lod.gd.uid": {
+    "bytes": 20,
+    "sha256": "1767b0907eb1563c37e0c5691a6c16d3cf19eae93283fb350be111efb0695732"
+  },
+  "native/aurora-pilot/scripts/aurora_echo.gd": {
+    "bytes": 2434,
+    "sha256": "394c563d989cec11ce4c3b07599fb04a72cfa139f4826ca64950c1f557d5edc1"
+  },
+  "native/aurora-pilot/scripts/aurora_echo.gd.uid": {
+    "bytes": 20,
+    "sha256": "e5691c77f1c27c97670db1b1ab17972efabd8b32128d4dd478c56bde4aa36ce6"
+  },
+  "native/aurora-pilot/scripts/aurora_emergency.gd": {
+    "bytes": 15788,
+    "sha256": "42343246a43dffb06a9fcf72fb87237e4830e78518efcf5ecf483f4f1478fc3c"
+  },
+  "native/aurora-pilot/scripts/aurora_emergency.gd.uid": {
+    "bytes": 19,
+    "sha256": "66be12850ca2521fff6cfb63c250318111c0ff3530f8e14edab06a357dc3f2a9"
+  },
+  "native/aurora-pilot/scripts/aurora_fabrication.gd": {
+    "bytes": 5898,
+    "sha256": "28568f430ed89af92b536ef646f4dedcd2eb5311e7c7605b9c19d87767bd2c12"
+  },
+  "native/aurora-pilot/scripts/aurora_fabrication.gd.uid": {
+    "bytes": 20,
+    "sha256": "e27dff7b1b933572530fadc196218231bb437a7509532015f4555bdcc240d52a"
+  },
+  "native/aurora-pilot/scripts/aurora_garden.gd": {
+    "bytes": 7541,
+    "sha256": "7b5936ce973fc3a7da912df01ff87060ed2eb6f89f9ff31cdadf82b56644e171"
+  },
+  "native/aurora-pilot/scripts/aurora_garden.gd.uid": {
+    "bytes": 19,
+    "sha256": "cc09a5229c0a5ad330076c624d6be923ea2468fd1e9ce10f1c34b876ee58cc27"
+  },
+  "native/aurora-pilot/scripts/aurora_grass_tufts.gd": {
+    "bytes": 6260,
+    "sha256": "1b4d52037e8131ede4990956c06f25489d6e93fee57a32f144ca745c3668ce96"
+  },
+  "native/aurora-pilot/scripts/aurora_grass_tufts.gd.uid": {
+    "bytes": 20,
+    "sha256": "47390358b33e5acc2ef5d8f556fceaefce0f67d13855781556e3cde29144add9"
+  },
+  "native/aurora-pilot/scripts/aurora_health.gd": {
+    "bytes": 4248,
+    "sha256": "84978db1fc2797811b0043fd1fdc9a71e5278a40ff70cfb3ce40424a305bf9cf"
+  },
+  "native/aurora-pilot/scripts/aurora_health.gd.uid": {
+    "bytes": 20,
+    "sha256": "6f943892b832ac2124731467e4474d98377a04d06075a1c4fa66cfa74e3a5692"
+  },
+  "native/aurora-pilot/scripts/aurora_impact_quest.gd": {
+    "bytes": 5521,
+    "sha256": "e97c5afa48314ad1aaa8bbcdfdfb1f765fe0bc38a58fcf6990d8650c86457325"
+  },
+  "native/aurora-pilot/scripts/aurora_impact_quest.gd.uid": {
+    "bytes": 20,
+    "sha256": "9f9da94645e38758cd94e60296d42b4bb67aba023ccbd1611d97e6e624962ac7"
+  },
+  "native/aurora-pilot/scripts/aurora_inhabitant.gd": {
+    "bytes": 7589,
+    "sha256": "48d466ee6939c7baba62e71f452b0aec7ba89d01874c1f752e3b1689d9187af9"
+  },
+  "native/aurora-pilot/scripts/aurora_inhabitant.gd.uid": {
+    "bytes": 19,
+    "sha256": "9887aa7e755a8c0862f8b9d53d09c9fdae2029e9e991c8a930f90db381340b8b"
+  },
+  "native/aurora-pilot/scripts/aurora_inhabitants.gd": {
+    "bytes": 821,
+    "sha256": "91f86a7f505e151740cb1b22efadfacb5113b9fdbbdde8ec2a37f8831f0bc06d"
+  },
+  "native/aurora-pilot/scripts/aurora_inhabitants.gd.uid": {
+    "bytes": 20,
+    "sha256": "a3fd1efbc5a714e9f72ef00ff865741ac3ec6da32707946fb1158a14fe445457"
+  },
+  "native/aurora-pilot/scripts/aurora_landscape.gd": {
+    "bytes": 5678,
+    "sha256": "6e8a810889ea93ca4ab80dc69d20e931bb67dda956eebff8689791a69f402abd"
+  },
+  "native/aurora-pilot/scripts/aurora_landscape.gd.uid": {
+    "bytes": 20,
+    "sha256": "1c5425f351fc78bdae9540538b1b1d163011cc74d79dddff35ba075e67bb2261"
+  },
+  "native/aurora-pilot/scripts/aurora_local_save.gd": {
+    "bytes": 2850,
+    "sha256": "ead0c119743d23462d1defc383fbdb0f6dff9d7dfeef61c1b07f1c4673f5fbdf"
+  },
+  "native/aurora-pilot/scripts/aurora_local_save.gd.uid": {
+    "bytes": 18,
+    "sha256": "e5d89a1544f8bcb91152dfdbe4d04aad04ed596f747611287aa90b5138ac9d62"
+  },
+  "native/aurora-pilot/scripts/aurora_meteorite.gd": {
+    "bytes": 10697,
+    "sha256": "2a3fbb11662c16c4e0d60db1b186d403f149938475f849ba99d7de59b697dbf5"
+  },
+  "native/aurora-pilot/scripts/aurora_meteorite.gd.uid": {
+    "bytes": 19,
+    "sha256": "fa8944e5042d9df5653ee6f92c99adeae639cffd359234f20886e3a11cec0daf"
+  },
+  "native/aurora-pilot/scripts/aurora_mobile_quality.gd": {
+    "bytes": 16287,
+    "sha256": "73005046bcd8f603e5dea4379a32389bbfa140314d29eb4cf0c110b6fa6a5b17"
+  },
+  "native/aurora-pilot/scripts/aurora_mobile_quality.gd.uid": {
+    "bytes": 20,
+    "sha256": "1fdb2d75379eb8fca459d4d0f445cc4fd640f8107b51c69b5277825455e33d45"
+  },
+  "native/aurora-pilot/scripts/aurora_north_tree.gd": {
+    "bytes": 2018,
+    "sha256": "472f90ed84398335c9f306423efe04cf3b942eb904d98b217d036896b8ad2b1a"
+  },
+  "native/aurora-pilot/scripts/aurora_north_tree.gd.uid": {
+    "bytes": 19,
+    "sha256": "858fbdc24a400990160d772e024870f1839f343be92c4be3e26150952ec002c7"
+  },
+  "native/aurora-pilot/scripts/aurora_phone.gd": {
+    "bytes": 7642,
+    "sha256": "362db4b69088b9de7ce3e5de1f70d61ce7e1609f90ea7635b3c919f475ebc7b4"
+  },
+  "native/aurora-pilot/scripts/aurora_phone.gd.uid": {
+    "bytes": 19,
+    "sha256": "9a9fb1ea9e8940fadcf154c785956a60e0929326d9402bda46562dd435cef0b0"
+  },
+  "native/aurora-pilot/scripts/aurora_spatial_audio.gd": {
+    "bytes": 7522,
+    "sha256": "32add9e7516d818f40774490e32ab503c0c546a2ce578272604b39c6db49685c"
+  },
+  "native/aurora-pilot/scripts/aurora_spatial_audio.gd.uid": {
+    "bytes": 19,
+    "sha256": "c26a446573dbf7e5e35df8b45814eb640cd3be19f0225dd09dda2e69d81f7daf"
+  },
+  "native/aurora-pilot/scripts/aurora_touch_hud.gd": {
+    "bytes": 9677,
+    "sha256": "3b4880653031beed529ffbc4975e3ae085a63f81ce0511cb031417e7f4fadb44"
+  },
+  "native/aurora-pilot/scripts/aurora_touch_hud.gd.uid": {
+    "bytes": 20,
+    "sha256": "106ccac87e576775a240ce7bf66b61f8c329c360bd0a944e80906a4b0322eb3d"
+  },
+  "native/aurora-pilot/scripts/aurora_tower_art.gd": {
+    "bytes": 4396,
+    "sha256": "854ca4b17c5127568b39b64696fa3f44a2180dba91566e12a4817876fbceb641"
+  },
+  "native/aurora-pilot/scripts/aurora_tower_art.gd.uid": {
+    "bytes": 19,
+    "sha256": "2cc69e9116d97331402e6ad1cbc0eb49e1a22b51670d4cd21dfc13d2d9c972e7"
+  },
+  "native/aurora-pilot/scripts/aurora_weather.gd": {
+    "bytes": 17154,
+    "sha256": "3bd6b96de73dc2571edc877ba388a44e197aadfa8bf39b96372f6884fb60640a"
+  },
+  "native/aurora-pilot/scripts/aurora_weather.gd.uid": {
+    "bytes": 19,
+    "sha256": "c12e6876c75ed011f8ea93cf7801ece1659e41cfa78bdf1d345d1a719c36cbec"
+  },
+  "native/aurora-pilot/scripts/aurora_works.gd": {
+    "bytes": 5268,
+    "sha256": "d4782061ce7dc85c8fa9d6d26f33ad1ca646cb64788c821d19a11e07133d1024"
+  },
+  "native/aurora-pilot/scripts/aurora_works.gd.uid": {
+    "bytes": 20,
+    "sha256": "6c78168757e267ca7fee98cb0338c3959ea6b104ab4e80d8dccbc754a9ff541f"
+  },
+  "native/aurora-pilot/scripts/market_resident.gd": {
+    "bytes": 6878,
+    "sha256": "569af4f918d8d386a668a518f8b09e9571276c170087c80c7aafa26fa96e8f03"
+  },
+  "native/aurora-pilot/scripts/market_resident.gd.uid": {
+    "bytes": 20,
+    "sha256": "7ab2e3d5713ca7b07bee66d215f6fe85d2d46b3afbf77285c3facfec8b5e4dd8"
+  },
+  "native/aurora-pilot/scripts/synthetic_state.gd": {
+    "bytes": 33763,
+    "sha256": "c7ffd779cbd13c3f89effa28a566130edcbbaf216007b08fb81ed796396bedc2"
+  },
+  "native/aurora-pilot/scripts/synthetic_state.gd.uid": {
+    "bytes": 19,
+    "sha256": "488bd8803abeb663c8a13652fab12025ea50697b3edb0308fa77f94554f97096"
+  },
+  "native/aurora-pilot/tests/android_touch_smoke.gd": {
+    "bytes": 7360,
+    "sha256": "448f66122aad8bfae63a0e42f50613690d9a073381841377528aa739f643a2e3"
+  },
+  "native/aurora-pilot/tests/android_touch_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "2ef9e1d174f40aaec78a0e2a40a81d3aa0813bc0c96f03bf1e19a0a45a49c82f"
+  },
+  "native/aurora-pilot/tests/asphalt_art_smoke.gd": {
+    "bytes": 1391,
+    "sha256": "01a77940b4ae8cb912807979dd1b0a60a1ed95aad27605c3728bdf2460702a0b"
+  },
+  "native/aurora-pilot/tests/asphalt_art_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "89e7f7fe8b3803fb451eb1cc5ed6e53234a7495b156bf5af43e31aaad5f4f3a5"
+  },
+  "native/aurora-pilot/tests/civic_art_smoke.gd": {
+    "bytes": 1900,
+    "sha256": "536e53c5fe1b573137c7e28e24323bade583bfb647306e84699c41b03866d511"
+  },
+  "native/aurora-pilot/tests/civic_art_smoke.gd.uid": {
+    "bytes": 19,
+    "sha256": "da39232e1670052688446a81d1c84d837cd7b520b19c6787cfe44e65879f14b7"
+  },
+  "native/aurora-pilot/tests/civic_buildings_smoke.gd": {
+    "bytes": 3746,
+    "sha256": "6a793dea96268ee93bfac02428c5cb901ffde71dc60ecc8fdf1b86285f638520"
+  },
+  "native/aurora-pilot/tests/civic_buildings_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "b1f5a63f03b53790393db2e87ca599933bf1c60881e0deedd3d4daef9e9a2bed"
+  },
+  "native/aurora-pilot/tests/civic_finish_smoke.gd": {
+    "bytes": 3032,
+    "sha256": "261824ba8c4fb2e87419aaf01689a95b7f2156a6f5cb4df69e4a933eacf17bb2"
+  },
+  "native/aurora-pilot/tests/civic_finish_smoke.gd.uid": {
+    "bytes": 19,
+    "sha256": "7235aa91b675b47734c06a4f2bbe47166c9c3f39f5fc62191460befaa9c321fd"
+  },
+  "native/aurora-pilot/tests/civic_integration_smoke.gd": {
+    "bytes": 1895,
+    "sha256": "39f4a37d2f2fc9b7f06ef70efc495d006d84974943e990c7ec5c2806f876d824"
+  },
+  "native/aurora-pilot/tests/civic_integration_smoke.gd.uid": {
+    "bytes": 19,
+    "sha256": "3d890e4b11a4494fd7a9817efd33931ad42c08906a11472000decf659e295810"
+  },
+  "native/aurora-pilot/tests/civic_ledger_smoke.gd": {
+    "bytes": 1566,
+    "sha256": "0536f10d727811e4d1cdf4f8ce35e3a09597d77167833547172da855c40a3ab5"
+  },
+  "native/aurora-pilot/tests/civic_ledger_smoke.gd.uid": {
+    "bytes": 19,
+    "sha256": "4e30f2ceb64a350a252677b30533d0ddfed0d1e282031f8f3c36aaa9c71c53b5"
+  },
+  "native/aurora-pilot/tests/civic_legacy_smoke.gd": {
+    "bytes": 1267,
+    "sha256": "735067d0f23cbf41b52c2db2b8e10e77e52a6c2dc74e3d47247191d96a5bf217"
+  },
+  "native/aurora-pilot/tests/civic_legacy_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "ff17811be9f914beb26cc8f5667c23d4c7628ba0c3959afaa12b7f7e6627c768"
+  },
+  "native/aurora-pilot/tests/civic_workers_smoke.gd": {
+    "bytes": 4488,
+    "sha256": "8a0cbaf96a6841ab61312ddc4821348555bd1be77c0e3aa22304d2ffe0af36bf"
+  },
+  "native/aurora-pilot/tests/civic_workers_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "1e682a9fa49beb32e26a4f6c69e82dc92bbbeee2292f84266cfac1670eaea649"
+  },
+  "native/aurora-pilot/tests/climate_grass_smoke.gd": {
+    "bytes": 5404,
+    "sha256": "4cc661cfdb03c50a569088c0607cd205fcc28c707e9ef6641f9273171df1143c"
+  },
+  "native/aurora-pilot/tests/climate_grass_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "1137105b68be94382a1081a5d4cf1adea3a786044cb204ef5b93c995e55d711e"
+  },
+  "native/aurora-pilot/tests/clinic_art_smoke.gd": {
+    "bytes": 3337,
+    "sha256": "7c35f3bebe1f1f325db96d6fa00b199ed167761ff55ac8832dd54fc1ed196dd6"
+  },
+  "native/aurora-pilot/tests/clinic_art_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "954275b8ff59d3e379e1a70747893f14e1cae40fdc8b9c7998f28b50538eaa37"
+  },
+  "native/aurora-pilot/tests/clinic_sign_smoke.gd": {
+    "bytes": 1203,
+    "sha256": "6fad39ef15c2a54da22a32b306ce8357f6e3b2de2b1617cd4e92da7c190826a7"
+  },
+  "native/aurora-pilot/tests/clinic_sign_smoke.gd.uid": {
+    "bytes": 19,
+    "sha256": "dcb770d1a127755f2c7a7bcbe1beabe33db3f8afcfd65942be17d5dda9962d5a"
+  },
+  "native/aurora-pilot/tests/commission_touch_smoke.gd": {
+    "bytes": 7068,
+    "sha256": "4bf007f56e14519fc8300c04784b8bd9f2160931fb1191a3cb5cfa172eb6e6d8"
+  },
+  "native/aurora-pilot/tests/district_expansion_smoke.gd": {
+    "bytes": 3243,
+    "sha256": "1035311c24bc91b7cfa59c64ab1a51672e34a32264f3dd836a3314197d2107c4"
+  },
+  "native/aurora-pilot/tests/district_expansion_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "27a8b381dd62c51b5694db4ab457ba9782dbb792e119c1b928725c246d78295e"
+  },
+  "native/aurora-pilot/tests/district_lod_smoke.gd": {
+    "bytes": 5255,
+    "sha256": "2d28e118be0a764780ec8a227928f04681b4245d1517c119530131776d3c7e81"
+  },
+  "native/aurora-pilot/tests/district_lod_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "5cbbe10caf0877840e24dcd658b701301d745dc7f81845356feae5082f1263e3"
+  },
+  "native/aurora-pilot/tests/echo_discovery_smoke.gd": {
+    "bytes": 5025,
+    "sha256": "d4ac3a54058b4961755bcc28e96416a46449c4734b1b6df54bbe4e0544e9e3a4"
+  },
+  "native/aurora-pilot/tests/echo_discovery_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "0839dd020d0df369aa3af930965735d6330689f0c1905c04adc7025d830c402b"
+  },
+  "native/aurora-pilot/tests/emergency_responder_smoke.gd": {
+    "bytes": 4913,
+    "sha256": "377c95548566e038fecaaad92121982e425dada3762d2a431be771130601d15e"
+  },
+  "native/aurora-pilot/tests/emergency_responder_smoke.gd.uid": {
+    "bytes": 19,
+    "sha256": "66e8cf111aa2bf68280893123513d2d9418c73560e37ad401fd221882ded2f87"
+  },
+  "native/aurora-pilot/tests/fabrication_touch_smoke.gd": {
+    "bytes": 4692,
+    "sha256": "f92586ce798edf26a589603ce7b10d08cf03c6cde0b579adc610974a59bb6a15"
+  },
+  "native/aurora-pilot/tests/fabrication_touch_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "c189e146bbcf5e8a3a79d18afa7121c264db3fa7a3c16d99441fdad1b11c639a"
+  },
+  "native/aurora-pilot/tests/frame_diagnostics_smoke.gd": {
+    "bytes": 5954,
+    "sha256": "234ac98dccf549e2d18b94619dbf79ed164150699def1257257f516762031bcc"
+  },
+  "native/aurora-pilot/tests/frame_diagnostics_smoke.gd.uid": {
+    "bytes": 19,
+    "sha256": "df8a11389c7792ebcae55ebd1dd6f6417e65b3abf10d6868b8459f5c19bca90e"
+  },
+  "native/aurora-pilot/tests/garden_state_smoke.gd": {
+    "bytes": 6075,
+    "sha256": "1d4aed45ab3bec94d381aed7553fc5e0273409ea38b667a92875499d18327068"
+  },
+  "native/aurora-pilot/tests/garden_state_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "a1ec94c875ad358c766bed8f95d3af0e841536130131bd6fdb8394e2175aac4b"
+  },
+  "native/aurora-pilot/tests/generate_synthetic_legacy_fixtures.gd": {
+    "bytes": 1166,
+    "sha256": "1cd244b06e4e535dab33beabda90ae7165a57900f14c9c4c2db0e1d0796a77f5"
+  },
+  "native/aurora-pilot/tests/generate_synthetic_legacy_fixtures.gd.uid": {
+    "bytes": 20,
+    "sha256": "09b7fd1fbe94bfa06099fef7bed08b95b96fa59bd0f1a14af94a9d3cfdd969e7"
+  },
+  "native/aurora-pilot/tests/grass_density_touch_smoke.gd": {
+    "bytes": 2564,
+    "sha256": "14ff855fd8a64921acc94dff55eb5abb71b71e67e9ad7680b154a056502ec2c5"
+  },
+  "native/aurora-pilot/tests/grass_density_touch_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "9ae4f54d375f73ff3e83f6475e9e1e98c991a63cc4cc061a6425e9bff26f1015"
+  },
+  "native/aurora-pilot/tests/health_ledger_smoke.gd": {
+    "bytes": 1982,
+    "sha256": "22df13c9c88b3c83e4bd003d7ac7c58183d51b0741df50487edc51d8e0bd3dd9"
+  },
+  "native/aurora-pilot/tests/health_ledger_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "54fc902c317e7f20d14021dd9f7e2f413dc7720cde83507e7d948e70a8969c86"
+  },
+  "native/aurora-pilot/tests/health_smoke.gd": {
+    "bytes": 4812,
+    "sha256": "7afb9e87b15d0372f337adcb0f88b0bcf6ef068464ed4bf3060aba7e3a296097"
+  },
+  "native/aurora-pilot/tests/health_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "44d44600defb27198b825cb355fa5b64dd70cb2a6a1de022010884ebb18c8070"
+  },
+  "native/aurora-pilot/tests/impact_diagnostics_smoke.gd": {
+    "bytes": 4138,
+    "sha256": "abcc97247a76708b959b4bfc1f0a0800cf7328e0fd372b893645e010e2e06637"
+  },
+  "native/aurora-pilot/tests/impact_diagnostics_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "41f159db8920df325af50d579c7647c7f3905c64ff813db62b7d6dfe169f95c9"
+  },
+  "native/aurora-pilot/tests/impact_quest_touch_smoke.gd": {
+    "bytes": 6227,
+    "sha256": "b72907033fb892c2314dba0183cc4452a5f92a04c0d0aaeb106229610acae7af"
+  },
+  "native/aurora-pilot/tests/impact_quest_touch_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "d1598275b465c6edabcc30906f0fa627ffe382d7ce380a0cad9bab14ffce49d9"
+  },
+  "native/aurora-pilot/tests/inhabitants_smoke.gd": {
+    "bytes": 4501,
+    "sha256": "762420d0691cd4189cfd12ff0006a253b718d5de327374346c33b015bed4d8a5"
+  },
+  "native/aurora-pilot/tests/inhabitants_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "cfa12c187311b420681778e4bcd7edf03e643847e84a149529d8ababef7abbf7"
+  },
+  "native/aurora-pilot/tests/inspect_hero.gd": {
+    "bytes": 484,
+    "sha256": "0ef0fcbe9a224ad20e1870d632662f690e433e19cc908c339348ed5a7ebf1bae"
+  },
+  "native/aurora-pilot/tests/inspect_hero.gd.uid": {
+    "bytes": 20,
+    "sha256": "f98bf11db5ce42005254fed50d3aa838eb6f97108877be3c99ea2fb12ae67dab"
+  },
+  "native/aurora-pilot/tests/landmark_touch_smoke.gd": {
+    "bytes": 2532,
+    "sha256": "b56b4fbe4ed4422c42050928b320ae31ac674fdb1b235042214f60fc4d6039a7"
+  },
+  "native/aurora-pilot/tests/landmark_touch_smoke.gd.uid": {
+    "bytes": 19,
+    "sha256": "bd0f4ff6003a65086ce9403b6a5e2f4cee1a431b8b975d845d1ae7a2fc5eba87"
+  },
+  "native/aurora-pilot/tests/landmark_visual_smoke.gd": {
+    "bytes": 2756,
+    "sha256": "719dcfde246aa956bbc93ce7fca61946b64b1f2ec2a5979d301a4c188fadaa5f"
+  },
+  "native/aurora-pilot/tests/landmark_visual_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "838884ca277476408ee9ef2cbd69b19ec47db8b96d6f24438e8b2983bee9e740"
+  },
+  "native/aurora-pilot/tests/landscape_smoke.gd": {
+    "bytes": 1873,
+    "sha256": "c4553d8094128e52271f494540b9bfca7b2c236bbd6e57c1d941ce21346a6aa6"
+  },
+  "native/aurora-pilot/tests/landscape_smoke.gd.uid": {
+    "bytes": 19,
+    "sha256": "844e45203522abc3bcd655549c599a4d0b32e720b0b568c051411bf55047ef98"
+  },
+  "native/aurora-pilot/tests/local_save_smoke.gd": {
+    "bytes": 3308,
+    "sha256": "a5c8e5581789729cc0bff7fb9a3406d950d634f0669441edf2f01553fd156378"
+  },
+  "native/aurora-pilot/tests/local_save_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "8ecfcdfec019b4c18c3ee463910eeec57befaef4088d650c052cb56a56643e48"
+  },
+  "native/aurora-pilot/tests/locomotion_v5_smoke.gd": {
+    "bytes": 1753,
+    "sha256": "8e4dead7f07f1cb65b4c7c65a7e096194d1b75088f67f4a888c7ac2bf234919b"
+  },
+  "native/aurora-pilot/tests/locomotion_v5_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "2b63c1fcfd01bde437c964246bc0b96a0437acc665fb49eef2f38459c692746b"
+  },
+  "native/aurora-pilot/tests/market_art_smoke.gd": {
+    "bytes": 3453,
+    "sha256": "7d35b534ba5344b7101596cb29ea3961eacbc3d413d19dcdc5661aa11f85d46d"
+  },
+  "native/aurora-pilot/tests/market_art_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "309d04607993509cc920546e50a5aa564ecfc8fbe097027a262c78f35e180ac0"
+  },
+  "native/aurora-pilot/tests/meteorite_audio_smoke.gd": {
+    "bytes": 1920,
+    "sha256": "038653a953ae0ab7928355467feebd6edee94bef7c8ef5a03574069e3f51e80f"
+  },
+  "native/aurora-pilot/tests/meteorite_audio_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "d302555dd2954ac036a2c56cbe5bf80921b884861fbfaca30b74327ba0dadc5d"
+  },
+  "native/aurora-pilot/tests/meteorite_ledger_smoke.gd": {
+    "bytes": 2687,
+    "sha256": "77c083f337e2b94db3e40bd923e1d09d776991465636373578512c768fac3d6f"
+  },
+  "native/aurora-pilot/tests/meteorite_ledger_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "16c6564b3f1b5850fad1a533ec57c17cdbb1c108e20a6190f770cef548f34611"
+  },
+  "native/aurora-pilot/tests/meteorite_smoke.gd": {
+    "bytes": 8049,
+    "sha256": "6c9029247336c7d20bce2958d7abaa728411f47da2a3e61d30d8d6d172e83201"
+  },
+  "native/aurora-pilot/tests/meteorite_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "6f1a2e87ac7129715f0fb1363d302cffbeba0053699a45072de71d4cfaa6148a"
+  },
+  "native/aurora-pilot/tests/mobile_quality_smoke.gd": {
+    "bytes": 6077,
+    "sha256": "b6ebdbc84b359baf4106d81f941abefdcd6f85351bdce9a2fd55730006466a92"
+  },
+  "native/aurora-pilot/tests/mobile_quality_smoke.gd.uid": {
+    "bytes": 19,
+    "sha256": "cfac097b17e7eb6e5ac88a9208c8650a3cb68f9817e2ec34e2b0cbd5d9ccf9d7"
+  },
+  "native/aurora-pilot/tests/nara_visual_smoke.gd": {
+    "bytes": 6067,
+    "sha256": "3c5279bf2654837f05ba0be2e6720dac2c2aab0fbe3fd10e52aaddfc6a724d8c"
+  },
+  "native/aurora-pilot/tests/nara_visual_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "196d68b2d11fa97a4258dc6fdc8a3aef17daea99fc7687cd08136c9c717fda7b"
+  },
+  "native/aurora-pilot/tests/phone_smoke.gd": {
+    "bytes": 6639,
+    "sha256": "9b9515e789ba6994aedbb27b8aff797f6c7ade770d97f3028a46bdc36bb1a77d"
+  },
+  "native/aurora-pilot/tests/phone_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "8df7552ba31691cd128c6928a044399f83ee5f2344304ecf890a2d6d142e2c87"
+  },
+  "native/aurora-pilot/tests/resident_animation_cadence_smoke.gd": {
+    "bytes": 3857,
+    "sha256": "2bd2a5e580998d8bc6861e841c236a987eaf55993ce952a724ad7db40d8034a9"
+  },
+  "native/aurora-pilot/tests/resident_animation_cadence_smoke.gd.uid": {
+    "bytes": 19,
+    "sha256": "280c23f8fbba4af785b176768d256728b8746f26c08714de1c54ab42d23571ae"
+  },
+  "native/aurora-pilot/tests/resident_blocked.gd": {
+    "bytes": 2528,
+    "sha256": "fccb2baa70230a2952dcf54b5e0248ab3d1188964bf975e1d8367bfb68c0df02"
+  },
+  "native/aurora-pilot/tests/resident_blocked.gd.uid": {
+    "bytes": 20,
+    "sha256": "2cc6a8aa713dcd353dbd9831f1138155afbe8c51dccaf4434823b7187f125e78"
+  },
+  "native/aurora-pilot/tests/resident_shortage.gd": {
+    "bytes": 1586,
+    "sha256": "31d2b53063a57868513c1ef3658c89f57301691565feb0b454f030bf41027e75"
+  },
+  "native/aurora-pilot/tests/resident_shortage.gd.uid": {
+    "bytes": 20,
+    "sha256": "5dae4eb0535c5ad022b6ef5641572c67cf5ceb25abf2a6e4752bbcf041217f70"
+  },
+  "native/aurora-pilot/tests/resident_smoke.gd": {
+    "bytes": 2483,
+    "sha256": "3d876e4113d04f898c3996e02ccd941930563418188ab93591276d994dda0376"
+  },
+  "native/aurora-pilot/tests/resident_smoke.gd.uid": {
+    "bytes": 19,
+    "sha256": "36568b0405a6c5e60fb00524b445d212702ddfd683e17042cb02f6b86602495e"
+  },
+  "native/aurora-pilot/tests/run_smokes.py": {
+    "bytes": 2365,
+    "sha256": "e4ed5884bd4aaf2ab03d99d3465b9bbd0ccf81f071bbd9f50835950212fe7749"
+  },
+  "native/aurora-pilot/tests/smoke.gd": {
+    "bytes": 3691,
+    "sha256": "c0db1e39734259321938ea62b40816e66844aaf0ec84371c836a340def36e873"
+  },
+  "native/aurora-pilot/tests/smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "6e28c6710b9e554081ff48da789344c9f94d2ea3a83cb130890b795741ce29b4"
+  },
+  "native/aurora-pilot/tests/spatial_audio_smoke.gd": {
+    "bytes": 5472,
+    "sha256": "a549da6e71df82780e0e1c83f8dd4bd4a54be034a7a5163ad1a86d6c3866978c"
+  },
+  "native/aurora-pilot/tests/spatial_audio_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "642facbf1877c51950f49bc4d72d7eadc06ade9d545871b4e1d895bc4a3a4d9c"
+  },
+  "native/aurora-pilot/tests/state_smoke.gd": {
+    "bytes": 526,
+    "sha256": "aa2e56604a1af980fa3f5c7ae5709f2c3091cccf518fd7bb58a6afe13e1641e9"
+  },
+  "native/aurora-pilot/tests/state_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "59692fa36bac4469746b502e2cb5c47df6ab85befc25db4cafacbe0289740c9f"
+  },
+  "native/aurora-pilot/tests/texture_import_smoke.gd": {
+    "bytes": 7220,
+    "sha256": "bd624b04ef6659eb23a9a243117b3050a8207dd7d07da1f292c724dd77078476"
+  },
+  "native/aurora-pilot/tests/texture_import_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "fb071e8d918ec57aac18405e47c5e38a65ccc286042539d53c91450c505c93d8"
+  },
+  "native/aurora-pilot/tests/thunderstorm_smoke.gd": {
+    "bytes": 5210,
+    "sha256": "01fc5c9134b11c3698f823ff891f619a4aeffb67eb05138904c83d165a9e60ad"
+  },
+  "native/aurora-pilot/tests/thunderstorm_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "845839030db75d35a707f862f6d1e65b586444ee5800a1c5cab4e6362bd5a12c"
+  },
+  "native/aurora-pilot/tests/trail_material_smoke.gd": {
+    "bytes": 2798,
+    "sha256": "96ddf65c35e30f425fe0b3c6eb4f98f87375a214f572e124463e658774f9624c"
+  },
+  "native/aurora-pilot/tests/v15_weather_horizon_smoke.gd": {
+    "bytes": 4758,
+    "sha256": "d4f28be8a61f9b1aa8b199003885edd80e34adba797e370dfc1a3f1922532d04"
+  },
+  "native/aurora-pilot/tests/v15_weather_horizon_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "8f55564cc63be7d062bbf88d318c45332970803f2840f85f6c5c52674091cb1c"
+  },
+  "native/aurora-pilot/tests/visual_tuning_smoke.gd": {
+    "bytes": 3799,
+    "sha256": "4527368034fbc895a1343ee1a46c0abafe3fe0a175993eb72329cec333906c70"
+  },
+  "native/aurora-pilot/tests/visual_tuning_smoke.gd.uid": {
+    "bytes": 18,
+    "sha256": "bf55defce513fac2fcb0f44ba65db6c8bed94cd6215cbf32f5a299989053583b"
+  },
+  "native/aurora-pilot/tests/weather_smoke.gd": {
+    "bytes": 3245,
+    "sha256": "1d1cfea57a43bc6a64264919d4d9d31e858121fde873753c5d053685173cfe66"
+  },
+  "native/aurora-pilot/tests/weather_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "81c595bdee0b1634125bd9fc37d8d36793b0ce0f9947eeae036223080385aa63"
+  },
+  "native/aurora-pilot/tests/works_ledger_smoke.gd": {
+    "bytes": 955,
+    "sha256": "89a9b3c30d5413daba6935030cdfb2ff7cc4e05ec203713775b08c784a0f66ac"
+  },
+  "native/aurora-pilot/tests/works_ledger_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "7ff4cbc05bf21724cc07b6e92e76c4158f1d19bc0f072113b261b79e63eb960b"
+  },
+  "native/aurora-pilot/tests/works_smoke.gd": {
+    "bytes": 4077,
+    "sha256": "d4ff6d7816869eea1d3ae83426dc7477ac5327e69bac51630ecd64e567ed791a"
+  },
+  "native/aurora-pilot/tests/works_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "1ba5a6d3eb905f071fdc66473091ac6c30061cd9aa1c391018755ce332ae4b60"
+  }
+}

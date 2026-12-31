@@ -1,0 +1,100 @@
+extends SceneTree
+# The test checks actual scene resources, including those extracted from an
+# Android-profile pack. Counts are encoded image bytes, not GPU/FPS telemetry.
+const V7_SCAN_BYTES:=12320768
+const COMPRESSED_SCAN_BYTES:=4019808
+const SCAN_COUNT:=14
+var textures:Dictionary={}
+var visible_triangles:=0
+var visible_surfaces:=0
+func _initialize():call_deferred("run")
+func require(ok:bool,msg:String)->void:
+ if not ok:
+  push_error(msg);quit(1);assert(ok,msg)
+func run():
+ var m=load("res://main.tscn").instantiate()
+ root.add_child(m)
+ for i in range(30):await physics_frame
+ inspect(m)
+ require(textures.size()==SCAN_COUNT,"14 exact live scan material maps")
+ var size:=0
+ for tex in textures.values():
+  var img:Image=tex.get_image()
+  require(img!=null and img.is_compressed(),"VRAM encoding in live texture "+str(tex.resource_path))
+  require(img.get_mipmap_count()==(10 if tex.get_width()==1024 else 9),"full mip chain, native source dimensions "+str(tex.resource_path))
+  require(tex.get_width()==512 or tex.get_width()==1024,"same full-resolution sources")
+  size+=img.get_data_size()
+ require(size==COMPRESSED_SCAN_BYTES and size*3<V7_SCAN_BYTES,"actual encoded payload ~67.4% lower")
+ require(textures.has("res://assets/scans/asphalt_02-soft-color.jpg") and not textures.has("res://assets/scans/asphalt_02-color.jpg"),"only active asphalt albedo replaced, original source remains archived")
+ var contacts=m.world.get_node("ContactShadows")
+ var visible_discs:=0
+ for disc in contacts.get_children():
+  if disc.is_visible_in_tree():visible_discs+=1
+ require(contacts.triangles==36 and contacts.get_child_count()==7 and visible_discs<=7,"bounded V13 contact discs")
+ var selected:int=m.emergency.selected_triangles
+ require(m.emergency.art_loaded and m.emergency.mid_valid and m.emergency.model_triangles==10698 and m.emergency.mid_triangles==5348 and m.emergency.model_surfaces==3,"Nara exact authored close/mid resource budgets")
+ require(selected in [10698,5348],"Nara selected rig index list")
+ require(visible_triangles==34204+104+visible_discs*36+(selected-332)+1000+124+144+772+588+96+48+288 and visible_surfaces==156+6+visible_discs-13+5+9+34+1+1+4+2,"V17 exact base, V18 stone surface split, four V20 cache meshes and two V22 facade batches; grass separate")
+ var event_triangles:=0
+ var event_surfaces:=0
+ var event_visible_nodes:=0
+ for event_mesh in m.meteorite.find_children("*","MeshInstance3D",true,false):
+  if not event_mesh.is_visible_in_tree():continue
+  event_visible_nodes+=1
+  for i in range(event_mesh.mesh.get_surface_count()):
+   event_surfaces+=1
+   var arr:Array=event_mesh.mesh.surface_get_arrays(i)
+   var idx=arr[Mesh.ARRAY_INDEX]
+   event_triangles+=int((idx.size() if idx!=null and idx.size()>0 else arr[Mesh.ARRAY_VERTEX].size())/3)
+ require(m.meteorite.phase=="idle" and event_triangles==96 and event_surfaces==1 and event_visible_nodes==1,"only idle marker contributes geometry; no visible event effect yet")
+ var grasses=m.world.get_node("AuroraGrassTufts")
+ var grass_instances:=0
+ for b in grasses.batches:grass_instances+=b.multimesh.visible_instance_count
+ require(grasses.batches.size()==5 and grass_instances>=40 and grass_instances<=140 and grasses.triangle_count==4,"Equilibrado grass bounded instancing cap (not actual on-screen culling)")
+ require(m.get_node("LuminaSlice/AuroraClinicArt").triangles==410 and m.emergency.marker_triangles==144,"V12 unchanged clinic and rendezvous geometry")
+ print("V22 selected base MeshInstance geometry ",visible_triangles," triangles / ",visible_surfaces," surfaces; grass cap ",grass_instances*grasses.triangle_count," instanced base triangles; no GPU raster claim")
+ var ctx:Node=m.get_node("LuminaSlice/OriginalWorldContext")
+ require(ctx.get_child_count()==15,"all original material batches retained")
+ var earth=ctx.get_node("Context_earth_1_0")
+ var soil:Texture2D=earth.get_active_material(0).albedo_texture
+ var soil_img:Image=soil.get_image()
+ require(soil.resource_path=="res://assets/terrain/aurora-earth-layers-v15.png" and soil.get_width()==1024 and soil.get_height()==1024 and soil_img.is_compressed() and soil_img.get_mipmap_count()==10 and soil_img.get_data_size()==699064,"one original compressed V15 ground blend, full mips")
+ print("Soil encoded image bytes: ",soil_img.get_data_size())
+ var soil_mat:StandardMaterial3D=earth.get_active_material(0)
+ var orm:Image=soil_mat.roughness_texture.get_image()
+ require(orm.is_compressed() and orm.get_width()==128 and orm.get_mipmap_count()==7 and orm.get_data_size()==10936 and soil_mat.roughness_texture_channel==BaseMaterial3D.TEXTURE_CHANNEL_GREEN and soil_mat.metallic==0.0,"roughness only sampled from green")
+ print("Soil ORM encoded bytes: ",orm.get_data_size())
+ require(earth.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()==1335 and earth.mesh.get_surface_count()==1,"earth geometry exact V12, material only")
+ m.weather.apply_phase(0.0)
+ var roughness_targets={"asphalt":.90,"plain_asphalt":.90,"marketpaving":.80,"paving":.80,"earth":.95,"concretewall":.85,"woodfloor":.70}
+ var checked_keys:=0
+ for child in ctx.get_children():
+  var mat:StandardMaterial3D=child.get_active_material(0)
+  for key in roughness_targets:
+   if str(child.name).begins_with("Context_"+key+"_"):
+    require(is_equal_approx(mat.roughness,roughness_targets[key]) and is_equal_approx(mat.metallic,0.0),"dry dielectric "+key)
+    checked_keys+=1
+    if key in ["asphalt","plain_asphalt","marketpaving","paving","earth"]:
+     require(mat.texture_filter==BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC,"anisotropic horizontal surfaces")
+  if mat.normal_enabled:
+   require(mat.normal_texture!=null and is_equal_approx(mat.normal_scale,.42 if String(child.name).begins_with("Context_asphalt_") else .65),"normal/detail contract")
+  if String(child.name).begins_with("Context_pineCard") or String(child.name).begins_with("Context_leafCard"):
+   require(mat.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR and is_equal_approx(mat.alpha_scissor_threshold,.35),"unchanged foliage scissor")
+ require(checked_keys>=5,"at least five original material targets checked")
+ require(m.credits==180 and m.receipts==0 and m.gear.is_empty(),"fresh ledger unchanged")
+ print("PASS all 14 scan textures VRAM-compressed and fully mipmapped: %d→%d encoded bytes, exact original dimensions/geometry/PBR contracts retained; no GPU/FPS claim" % [V7_SCAN_BYTES,size])
+ m.queue_free()
+ quit(0)
+func inspect(node:Node)->void:
+ if node is MeshInstance3D and node.mesh!=null:
+  for i in range(node.mesh.get_surface_count()):
+   if node.is_visible_in_tree():
+    visible_surfaces+=1
+    var arr:Array=node.mesh.surface_get_arrays(i)
+    if not arr.is_empty():
+     visible_triangles+=(arr[Mesh.ARRAY_INDEX].size() if arr[Mesh.ARRAY_INDEX]!=null and arr[Mesh.ARRAY_INDEX].size()>0 else arr[Mesh.ARRAY_VERTEX].size())/3
+   var mat:Material=node.get_active_material(i)
+   if mat is StandardMaterial3D:
+    for tex in [mat.albedo_texture,mat.roughness_texture,mat.normal_texture,mat.metallic_texture,mat.ao_texture]:
+     if tex!=null and tex.resource_path.begins_with("res://assets/scans/"):textures[tex.resource_path]=tex
+ for child in node.get_children():inspect(child)
