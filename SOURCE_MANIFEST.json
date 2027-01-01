@@ -9,15 +9,15 @@
   },
   "README.md": {
     "bytes": 1526,
-    "sha256": "bc4e0c98597755e16889893ffd92c844642358c1d207b0904d8b921e15f3e6b7"
+    "sha256": "3304a33080df4faaf6467788ccaac7c6ad1be1f5d908a9882929d9bcc37d1246"
   },
   "THIRD_PARTY_NOTICES.md": {
     "bytes": 3118,
     "sha256": "0829ec7c8c80f3c10d9b2155fdbcc825a0ef57c5854b4a777c0a1afa0bcf1135"
   },
   "native/aurora-pilot/README.md": {
-    "bytes": 4563,
-    "sha256": "880e80eedf3dcaaf876b315bc76ba1006a6f6a2f29041b8207c5c3ed0a57b540"
+    "bytes": 4708,
+    "sha256": "93659013172c606daf91ea2d2a60cf60af286e7064e52dd575c9c6ac9d37f998"
   },
   "native/aurora-pilot/asset-source/.gdignore": {
     "bytes": 0,
@@ -511,6 +511,10 @@
     "bytes": 1346,
     "sha256": "fea2a63c6d0722f8ea026de6201a6c1dd381d9ca74f15e007606791fed109a6f"
   },
+  "native/aurora-pilot/docs/V32_AVENUE_MATERIALS.md": {
+    "bytes": 1619,
+    "sha256": "4a09bfb847db02dff1042f5134589e82358ecde996c629cc1c1d0b0ee1eaa17c"
+  },
   "native/aurora-pilot/docs/provenance/market-lab.json": {
     "bytes": 11061,
     "sha256": "544b60d15b8a674e861cfcff0d4ebe65b0ed992b719f9a173bf7b3697fafa695"
@@ -529,7 +533,7 @@
   },
   "native/aurora-pilot/export_presets.cfg": {
     "bytes": 1749,
-    "sha256": "9c96b07f1668f724566e65a9c467f10ed73b24a13c90e9b0ae5c9e7bb83e473f"
+    "sha256": "b652ef275e375b07d18e707ca8c78fb82a1778fb0fde3ef3ef7c804ebe340c2e"
   },
   "native/aurora-pilot/main.gd": {
     "bytes": 61809,
@@ -660,8 +664,8 @@
     "sha256": "11578aabf2d50de4db856c0747370dce3821dfa28171f783e26a1d5b18dfc12b"
   },
   "native/aurora-pilot/scripts/aurora_context.gd": {
-    "bytes": 11652,
-    "sha256": "27744345715e439697680f129f8703e890b7f0d99117e888f15dea6effe6f658"
+    "bytes": 12502,
+    "sha256": "2f183c17f8ae5bed69dbe8dfb78bf209b28988ae1c559d358dacc4230244609e"
   },
   "native/aurora-pilot/scripts/aurora_context.gd.uid": {
     "bytes": 20,
@@ -926,6 +930,10 @@
   "native/aurora-pilot/tests/asphalt_art_smoke.gd.uid": {
     "bytes": 20,
     "sha256": "89e7f7fe8b3803fb451eb1cc5ed6e53234a7495b156bf5af43e31aaad5f4f3a5"
+  },
+  "native/aurora-pilot/tests/avenue_material_smoke.gd": {
+    "bytes": 5498,
+    "sha256": "77bc78cc7079913ac0aa5c7e6c2a079a4c066fa0744970a99e6c2314d0465832"
   },
   "native/aurora-pilot/tests/bank_review_smoke.gd": {
     "bytes": 4778,

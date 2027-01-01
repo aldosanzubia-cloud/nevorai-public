@@ -13,7 +13,22 @@ var replace_planter_beds:=false
 var removed_planter_faces:=0
 var replace_north_canopy:=false
 var removed_north_canopy_faces:=0
+# Extend the existing scanned avenue material batches over the three flat
+# end sections of the exact authored street. No vertex, collision or asset
+# changes. Repair patches and the rest of the stone/paving batches are not
+# reclassified: their original visual identity and fallback are preserved.
+const AVENUE_CONTINUITY={
+ 173:"asphalt",208:"asphalt",213:"asphalt",
+ 174:"marketpaving",176:"marketpaving",209:"marketpaving",211:"marketpaving",214:"marketpaving",216:"marketpaving",
+ 175:"concretewall",177:"concretewall",210:"concretewall",212:"concretewall",215:"concretewall",217:"concretewall"
+}
 const MAPS={"asphalt":["asphalt_02",4.2,"normal.png","rough.jpg"],"marketpaving":["concrete_pavement_02",1.8,"normal.webp","arm.jpg"],"concretewall":["concrete_wall_009",1.8,"normal.png","rough.jpg"],"woodfloor":["wood_floor",1.7,"normal.png","rough.jpg"]}
+func material_key(face:Dictionary,face_index:int,exact_context:bool)->String:
+ var key:=str(face.get("pbrLabMaterial",face.get("material","plain")))
+ if exact_context and AVENUE_CONTINUITY.has(face_index):
+  return AVENUE_CONTINUITY[face_index]
+ if key=="asphalt" and not face.has("pbrLabMaterial"):return "plain_asphalt"
+ return key
 func _ready():
  var src=JSON.parse_string(FileAccess.get_file_as_string("res://assets/context.json"))
  assert(src is Array)
@@ -40,8 +55,7 @@ func _ready():
    removed_market_faces+=1
    continue
   if f.get("opacity",1.0)<1.0 and f.c==[13,22,31]:continue
-  var key=str(f.get("pbrLabMaterial",f.get("material","plain")))
-  if key=="asphalt" and not f.has("pbrLabMaterial"): key="plain_asphalt"
+  var key:=material_key(f,face_index,exact_context)
   var alpha=float(f.get("opacity",1.0))
   var id=key+":"+str(snappedf(alpha,0.05))
   if not buckets.has(id):
