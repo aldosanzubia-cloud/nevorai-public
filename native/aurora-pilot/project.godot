@@ -1,7 +1,7 @@
 config_version=5
 [application]
 config/name="NÉVORAI Aurora · Laboratorio nativo"
-run/main_scene="res://main.tscn"
+run/main_scene="res://scenes/aurora_app_shell.tscn"
 config/icon="res://assets/aurora-app-icon.png"
 [display]
 window/size/viewport_width=1280

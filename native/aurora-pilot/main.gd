@@ -1,4 +1,12 @@
 extends Node3D
+signal arena_requested
+const ARENA_ENTRY:=Vector2(-2.0,26.0)
+const ARENA_ENTRY_RANGE:=1.9
+const ARENA_ACTION:="Entrar a arena"
+var arena_host_enabled:=false
+var arena_transitioning:=false
+var arena_input_locked:=false
+var arena_marker:Label3D
 const FLOOR_Y := 0.1747753592
 const STREET_Y := 0.13
 const DOOR_Z := 25.96
@@ -296,6 +304,17 @@ func _ready() -> void:
  world.add_child(incursion)
  incursion.setup(avatar,expansion,quality)
  make_minimap()
+ if arena_host_enabled:
+  arena_marker=Label3D.new()
+  arena_marker.name="ArenaRehearsalMarker"
+  arena_marker.text="ARENA VELO GRIS\nPráctica opcional"
+  arena_marker.font_size=32
+  arena_marker.pixel_size=.006
+  arena_marker.outline_size=5
+  arena_marker.modulate=Color("#beeee6")
+  arena_marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+  arena_marker.position=Vector3(ARENA_ENTRY.x,expansion.ground_height(ARENA_ENTRY.x,ARENA_ENTRY.y)+1.85,ARENA_ENTRY.y)
+  world.add_child(arena_marker)
  refresh_hud()
 
 func setup_actions() -> void:
@@ -1048,7 +1067,16 @@ func advance_garden(dt:float)->void:
   garden_elapsed=0.0;garden_rain_seconds=0.0
   if pilot_state.advance_garden(rain):garden.update_state(pilot_state.state.garden,pilot_state.garden_stage())
 
+func arena_entry_ready()->bool:
+ if not arena_host_enabled or arena_transitioning or arena_input_locked or rover_input_suspended or not is_instance_valid(avatar) or not avatar.is_on_floor() or offer_open:return false
+ if (is_instance_valid(phone) and phone.opened) or (is_instance_valid(city_hall_ui) and city_hall_ui.opened) or (is_instance_valid(bank_ui) and bank_ui.opened) or (is_instance_valid(quality) and quality.menu_open):return false
+ if (is_instance_valid(rover) and rover.riding) or (is_instance_valid(incursion) and incursion.phase=="active") or (is_instance_valid(escort) and escort.phase=="active"):return false
+ if is_instance_valid(emergency) and emergency.phase!="idle":return false
+ if is_instance_valid(meteorite) and meteorite.phase in ["warning","falling","waiting_clear","impact"]:return false
+ return Vector2(avatar.position.x,avatar.position.z).distance_to(ARENA_ENTRY)<=ARENA_ENTRY_RANGE
+
 func interact_primary()->bool:
+ if arena_transitioning or arena_input_locked:return false
  if rover_input_suspended and is_instance_valid(rover) and rover.riding:return false
  if is_instance_valid(impact_quest):impact_quest.reset_offer()
  if (is_instance_valid(phone) and phone.opened) or (is_instance_valid(city_hall_ui) and city_hall_ui.opened) or (is_instance_valid(bank_ui) and bank_ui.opened):return false
@@ -1121,6 +1149,11 @@ func interact_primary()->bool:
   var incursion_text:String=incursion.interact()
   if not incursion_text.is_empty():
    dialogue_label.text=incursion_text;talk_timer=5.0;refresh_hud();return true
+ if arena_entry_ready() and is_instance_valid(offer_btn) and offer_btn.visible and not offer_btn.disabled and offer_btn.text==ARENA_ACTION:
+  arena_transitioning=true
+  clear_touch()
+  arena_requested.emit()
+  return true
  if not gear.has("scanner"):return open_trade()
  if garden_ready():return interact_garden()
  if not scan_ready():return false
@@ -1318,9 +1351,11 @@ func refresh_hud() -> void:
   var defense_action:String=incursion.ready_action()
   if not defense_action.is_empty():
    next_offer_text=incursion.action_title(defense_action);next_offer_visible=true;next_offer_disabled=false
+ if not next_offer_visible and arena_entry_ready():
+  next_offer_text=ARENA_ACTION;next_offer_visible=true;next_offer_disabled=false
  if offer_btn.text!=next_offer_text:
   # A held press must not become a different action or start/cancel a mission.
-  if offer_btn.text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior","Recoger repuestos","Devolver repuestos","Restaurar baliza"] or next_offer_text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior","Recoger repuestos","Devolver repuestos","Restaurar baliza"]:
+  if offer_btn.text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior","Recoger repuestos","Devolver repuestos","Restaurar baliza",ARENA_ACTION] or next_offer_text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior","Recoger repuestos","Devolver repuestos","Restaurar baliza",ARENA_ACTION]:
    for index in touch_hud.held_actions.keys():
     if touch_hud.held_actions[index]==offer_btn:touch_hud.held_actions.erase(index)
   offer_btn.text=next_offer_text
@@ -1353,6 +1388,7 @@ func refresh_hud() -> void:
   minimap.sync_layout(q_rect,phone_rect,offer_open or civic_modal or (is_instance_valid(phone) and phone.opened) or (is_instance_valid(quality) and quality.menu_open))
 
 func _physics_process(dt:float) -> void:
+ if arena_transitioning or arena_input_locked:return
  if not is_instance_valid(avatar): return
  var phone_modal:bool=is_instance_valid(phone) and phone.opened
  var hall_modal:bool=is_instance_valid(city_hall_ui) and city_hall_ui.opened
@@ -1472,9 +1508,12 @@ func _physics_process(dt:float) -> void:
   update_north_canopy(avatar.global_position,camera.global_position,quality.current_mode)
   if is_instance_valid(emergency.ambulance) and is_instance_valid(emergency.ambulance.art):
    emergency.ambulance.art.update_lod(avatar.global_position,camera.global_position,quality.current_mode)
+ if is_instance_valid(arena_marker):arena_marker.visible=Vector2(avatar.position.x,avatar.position.z).distance_to(ARENA_ENTRY)<10.0
  refresh_hud()
 
 func _input(event:InputEvent) -> void:
+ if arena_transitioning or arena_input_locked:
+  get_viewport().set_input_as_handled();return
  if not is_instance_valid(touch_hud):return
  var rect:Rect2=touch_hud.safe_rect
  # Prevent mouse emulation from firing a direct multi-touch action twice.
