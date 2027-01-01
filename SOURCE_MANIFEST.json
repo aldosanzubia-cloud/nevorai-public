@@ -9,15 +9,15 @@
   },
   "README.md": {
     "bytes": 1526,
-    "sha256": "8a09a52769e9329bad1e2fb20cfd39ff0047f20475e830d33c4f81c9adbbfe1e"
+    "sha256": "9363421d742512f003212b27ab4ecf1e2673c192a7cd7a133cec5c9314948261"
   },
   "THIRD_PARTY_NOTICES.md": {
     "bytes": 3118,
     "sha256": "0829ec7c8c80f3c10d9b2155fdbcc825a0ef57c5854b4a777c0a1afa0bcf1135"
   },
   "native/aurora-pilot/README.md": {
-    "bytes": 7640,
-    "sha256": "15849e1a2c75a5bd6e468bdd643e1270a7e8c69df05ec8d203d07fae4638fc08"
+    "bytes": 8140,
+    "sha256": "750099dea70a5f61cd7eb926b2bf140b40467bd39492a33e8b35bbce2c5262cf"
   },
   "native/aurora-pilot/asset-source/.gdignore": {
     "bytes": 0,
@@ -563,6 +563,10 @@
     "bytes": 3626,
     "sha256": "ed397172dca0e17b3b1afe620d0a3ce01bf56309b325216c029711deec0aebca"
   },
+  "native/aurora-pilot/docs/V45_POLICE_OFFICER.md": {
+    "bytes": 1715,
+    "sha256": "e97fd42700b759b193db24f4f2f992a1fc93a2262d26b4dac5b14e4c23cf8b11"
+  },
   "native/aurora-pilot/docs/provenance/market-lab.json": {
     "bytes": 11061,
     "sha256": "544b60d15b8a674e861cfcff0d4ebe65b0ed992b719f9a173bf7b3697fafa695"
@@ -581,11 +585,11 @@
   },
   "native/aurora-pilot/export_presets.cfg": {
     "bytes": 1749,
-    "sha256": "ad856e95f269a88b1a733e92633c16e10949a29d7934cd3663e268cbc0b94ad3"
+    "sha256": "9489227ec65a75bda3fe060b6248e03d3d20ba23582e70b135012297afe52fae"
   },
   "native/aurora-pilot/main.gd": {
-    "bytes": 66653,
-    "sha256": "8625f707f88b38ca31e43ed4f202732d05edf1bd1aa6f7eb8310b6bf3405286f"
+    "bytes": 67169,
+    "sha256": "65e831c8a9bab1256c93094842c9697336b5eae4d25053a9b45cf67f022b3a63"
   },
   "native/aurora-pilot/main.gd.uid": {
     "bytes": 20,
@@ -704,8 +708,8 @@
     "sha256": "b63dfd96940a3396d041b67820981648080af1ebb90235bda4fbb683188a9b83"
   },
   "native/aurora-pilot/scripts/aurora_civic_humanoid.gd": {
-    "bytes": 9013,
-    "sha256": "8054b83005b7541e89e4415b84322f23a9f9653711f101450ff119dd5dc7344e"
+    "bytes": 9386,
+    "sha256": "642eebf8d03d727d43a005efa453a66d8545cc535aa620c4ce915ea3dfe7bc75"
   },
   "native/aurora-pilot/scripts/aurora_civic_humanoid.gd.uid": {
     "bytes": 20,
@@ -950,6 +954,14 @@
   "native/aurora-pilot/scripts/aurora_police_foundation.gd": {
     "bytes": 11999,
     "sha256": "757d115c326af5d4dd55a9a367201d44e4251ebaaf0ada125e99c988ab8b7121"
+  },
+  "native/aurora-pilot/scripts/aurora_police_officer.gd": {
+    "bytes": 6496,
+    "sha256": "29f7f04aa9da828146b4a791a9ae6527c97fc3ec530ad555b56798836698e7c4"
+  },
+  "native/aurora-pilot/scripts/aurora_police_officer.gd.uid": {
+    "bytes": 20,
+    "sha256": "5356181dc10de9cc11bd14996e92ab7da0cb95b62da4a9adea4260cf3b27c825"
   },
   "native/aurora-pilot/scripts/aurora_police_station.gd": {
     "bytes": 55806,
@@ -1503,6 +1515,22 @@
     "bytes": 24933,
     "sha256": "b633d8cd64a8c75c31e365ded47038dae399d5dd1d3df04aaecd5d55ca105568"
   },
+  "native/aurora-pilot/tests/police_officer_independent.gd": {
+    "bytes": 9127,
+    "sha256": "34747d65180c3337c69279b89c20e7f6f092b05dfeb67397631a3ff5a402dca3"
+  },
+  "native/aurora-pilot/tests/police_officer_independent.gd.uid": {
+    "bytes": 19,
+    "sha256": "b671a7dd4f8f32c2537de554cd92eada7a591bfbd2909ecdbbfccb2760e4e900"
+  },
+  "native/aurora-pilot/tests/police_officer_touch_smoke.gd": {
+    "bytes": 8675,
+    "sha256": "b39f4b203a6dde851161839ec9cc3208faa9457e261f9e2a2370ea1b851ca78c"
+  },
+  "native/aurora-pilot/tests/police_officer_touch_smoke.gd.uid": {
+    "bytes": 19,
+    "sha256": "0cf620f66c5e664af01d43d031af14c4284ae7dffe94017083121bd280a84381"
+  },
   "native/aurora-pilot/tests/police_station_city_smoke.gd": {
     "bytes": 6094,
     "sha256": "1f649e49932237c1e550cc790809147ae8bee273fd4a4eabba1705ad02664b6c"
@@ -1584,8 +1612,8 @@
     "sha256": "d176277bb0bff966f96a79409c5e0b9ad1faf8acb2129d2a91082798f3df16bc"
   },
   "native/aurora-pilot/tests/texture_import_smoke.gd": {
-    "bytes": 10086,
-    "sha256": "22d1046d8cb00a819cec9155bd7ac550228a0af3de877f3d36b3a4d4520edd97"
+    "bytes": 10402,
+    "sha256": "e2a7bd0e5c6c7450b7f2c6da80f572235fdfcae7b0b7769f36d442acfef85a11"
   },
   "native/aurora-pilot/tests/texture_import_smoke.gd.uid": {
     "bytes": 20,

@@ -29,6 +29,7 @@ var clinic_door:Node3D
 const PoliceFoundation=preload("res://scripts/aurora_police_foundation.gd")
 var police_foundation:Node3D
 var police_station:Node3D
+var police_officer:Node3D
 const Resident=preload("res://scripts/market_resident.gd")
 const Weather=preload("res://scripts/aurora_weather.gd")
 const Echo=preload("res://scripts/aurora_echo.gd")
@@ -225,6 +226,13 @@ func _ready() -> void:
  meteorite.name="AuroraMeteorite"
  world.add_child(meteorite)
  meteorite.setup(pilot_state,avatar,expansion,world.get_node_or_null("OriginalWorldContext"),phone,audio,quality)
+ if is_instance_valid(police_station):
+  var guard:=preload("res://scripts/aurora_police_officer.gd").new()
+  world.add_child(guard)
+  if guard.setup(police_station,avatar,weather,quality,meteorite):police_officer=guard
+  else:
+   world.remove_child(guard)
+   guard.free()
  impact_quest=ImpactQuest.new()
  world.add_child(impact_quest)
  impact_quest.setup(pilot_state,avatar,inhabitants.members[0],expansion,meteorite)
@@ -877,6 +885,7 @@ func talk_to_resident()->bool:
  if target==null and is_instance_valid(civic_workers):target=civic_workers.nearby()
  if target==null and is_instance_valid(city_hall) and city_hall.talk_ready():target=city_hall
  if target==null and is_instance_valid(bank) and bank.talk_ready():target=bank
+ if target==null and is_instance_valid(police_officer) and police_officer.talk_ready():target=police_officer
  if is_instance_valid(civic_workers) and target!=civic_workers.maia:civic_workers.reset_quote()
  if is_instance_valid(impact_quest) and target!=impact_quest.robot:impact_quest.reset_offer()
  if target==null:return false
@@ -1160,6 +1169,7 @@ func refresh_hud() -> void:
   if other==null and is_instance_valid(civic_workers):other=civic_workers.nearby()
   if other==null and is_instance_valid(city_hall) and city_hall.talk_ready():other=city_hall
   if other==null and is_instance_valid(bank) and bank.talk_ready():other=bank
+  if other==null and is_instance_valid(police_officer) and police_officer.talk_ready():other=police_officer
   var near_sair:bool=is_instance_valid(resident) and resident.talk_ready()
   var next_talk_text:String="Hablar con Sair" if near_sair or other==null else ("Hablar con "+other.citizen_name)
   if not near_sair and is_instance_valid(civic_workers) and other==civic_workers.maia and civic_workers.quote_active():next_talk_text="Confirmar 20 Vélix"
