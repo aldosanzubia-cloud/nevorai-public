@@ -407,14 +407,22 @@ func make_market() -> void:
  world.add_child(expansion)
  expansion.setup(context_loaded)
  box("MarketFloor",Vector3(8.7,FLOOR_Y-0.09,25.2),Vector3(6.6,0.18,5.8),Color(.49,.40,.30),true,not context_loaded)
- # Preserve the V10 perimeter collision boxes; terrain banks hide the opaque panels.
+ # Preserve the V10 perimeter; open only the validated 500 m² east pocket.
  var rail=Color(.26,.34,.37)
  var span_x:float=District.EAST-District.WEST
  var span_z:float=District.SOUTH-District.NORTH
  var cx:float=(District.WEST+District.EAST)*.5
  var cz:float=(District.NORTH+District.SOUTH)*.5
  box("DistrictBoundaryWest",Vector3(District.WEST,1.0,cz),Vector3(.14,4.0,span_z+.14),rail,true,false)
- box("DistrictBoundaryEast",Vector3(District.EAST,1.0,cz),Vector3(.14,4.0,span_z+.14),rail,true,false)
+ if expansion.east_pocket_enabled:
+  box("DistrictBoundaryEast",Vector3(District.EAST,1.0,(District.NORTH+District.EXTRA_NORTH)*.5),Vector3(.14,4.0,District.EXTRA_NORTH-District.NORTH+.14),rail,true,false)
+  var new_span:float=District.EXTRA_EAST-District.EAST
+  var new_cx:float=(District.EXTRA_EAST+District.EAST)*.5
+  box("DistrictBoundaryPocketNorth",Vector3(new_cx,1.0,District.EXTRA_NORTH),Vector3(new_span+.14,4.0,.14),rail,true,false)
+  box("DistrictBoundaryPocketEast",Vector3(District.EXTRA_EAST,1.0,(District.EXTRA_NORTH+District.SOUTH)*.5),Vector3(.14,4.0,District.SOUTH-District.EXTRA_NORTH+.14),rail,true,false)
+  box("DistrictBoundaryPocketSouth",Vector3(new_cx,1.0,District.SOUTH),Vector3(new_span+.14,4.0,.14),rail,true,false)
+ else:
+  box("DistrictBoundaryEast",Vector3(District.EAST,1.0,cz),Vector3(.14,4.0,span_z+.14),rail,true,false)
  box("DistrictBoundarySouth",Vector3(cx,1.0,District.SOUTH),Vector3(span_x+.14,4.0,.14),rail,true,false)
  box("DistrictBoundaryNorth",Vector3(cx,1.0,District.NORTH),Vector3(span_x+.14,4.0,.14),rail,true,false)
  var horizon=preload("res://scripts/aurora_boundary_landscape.gd").new()
@@ -632,6 +640,7 @@ func region_name()->String:
   var civic_id:String=civic_buildings.inside_id(avatar.position)
   if civic_id=="depot":return "Interior · Depósito"
   if civic_id=="workshop":return "Interior · Taller"
+ if is_instance_valid(expansion) and expansion.east_pocket_enabled and avatar.position.x>District.EAST and avatar.position.z>=District.EXTRA_NORTH:return "Lúmina · Nueva zona urbana"
  if avatar.position.x<District.CORE_WEST:return "Lúmina · Pradera oeste"
  if avatar.position.x>District.CORE_EAST:return "Lúmina · Pradera este"
  if avatar.position.z<0:return "Lúmina · Sendero de los jardines"

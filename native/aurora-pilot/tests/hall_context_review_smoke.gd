@@ -75,7 +75,7 @@ func run():
  var seen:Dictionary={}
  for p in earth.slice(ctx.meteorite_earth_start,ctx.meteorite_earth_start+6):seen[Vector2(p.x,p.z)]=true
  check(seen.size()==4 and seen.has(Vector2(16,-16)) and seen.has(Vector2(24,-8)),"face116 existing positions exact")
- check(ctx.get_child_count()==15 and m.expansion.ground_faces==14484,"unchanged context batch count and physical ground faces")
+ check(ctx.get_child_count()==15 and m.expansion.legacy_ground_faces==14484 and m.expansion.ground_faces==15844,"unchanged context batch count and physical ground faces")
  var sets:Dictionary=EXPECTED.duplicate(true)
  sets["earth"]=[]
  for id:int in faces.size():

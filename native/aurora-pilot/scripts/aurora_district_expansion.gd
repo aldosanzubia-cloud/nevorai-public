@@ -5,6 +5,10 @@ const WEST := -24.0
 const EAST := 24.0
 const NORTH := -21.0
 const SOUTH := 55.0
+# V43 keeps the old five chunks/bounds immutable and extends only a
+# separately validated pocket of the exact authored terrain.
+const EXTRA_EAST := 44.0
+const EXTRA_NORTH := 30.0
 const GROUND_STEP := .5
 const CORE_WEST := -8.0
 const CORE_EAST := 14.5
@@ -19,6 +23,11 @@ const PILOT_Y := .13
 const CONTEXT_SHA := "720b23febc401154d3ca0ddb84f4ff2148f4af953e7e4645f2dd367b3dd39e43"
 var triangles: Array = []
 var ground_faces := 0
+var legacy_ground_faces := 0
+var extra_ground_faces := 0
+var east_pocket_enabled := false
+var extra_max_grade := 0.0
+var east_triangles: Array = []
 var matched_context := false
 var core_ground_faces := 0
 var meteorite_crater:=false
@@ -41,18 +50,31 @@ func setup(has_context:bool)->void:
      var b:=to_vec(points[i]);var c:=to_vec(points[i+1])
      var minimum:=Vector2(minf(a.x,minf(b.x,c.x)),minf(a.z,minf(b.z,c.z)))
      var maximum:=Vector2(maxf(a.x,maxf(b.x,c.x)),maxf(a.z,maxf(b.z,c.z)))
+     var row:=[a,b,c,minimum,maximum]
+     if maximum.x>=EAST and minimum.x<=EXTRA_EAST and maximum.y>=EXTRA_NORTH and minimum.y<=SOUTH:
+      east_triangles.append(row)
      if maximum.x<WEST or minimum.x>EAST or maximum.y<NORTH or minimum.y>SOUTH:continue
-     triangles.append([a,b,c,minimum,maximum])
+     triangles.append(row)
  make_ground()
+ legacy_ground_faces=ground_faces
+ if matched_context:
+  make_east_pocket()
 
 func to_vec(p:Array)->Vector3:
  return Vector3(p[0],p[1],p[2])
 
 func ground_height(x:float,z:float)->float:
+ if east_pocket_enabled and x>EAST and x<=EXTRA_EAST and z>=EXTRA_NORTH and z<=SOUTH:
+  return authored_height(east_triangles,x,z)
  var d:=maxf(maxf(OLD_WEST-x,x-OLD_EAST),maxf(OLD_NORTH-z,z-OLD_SOUTH))
  if d<=0.0 or triangles.is_empty():return PILOT_Y
+ var h:float=authored_height(triangles,x,z)
+ if not is_finite(h):return PILOT_Y
+ return lerpf(PILOT_Y,h,clampf(d/.8,0.0,1.0))+(meteorite_delta(x,z) if meteorite_crater else 0.0)
+
+func authored_height(source:Array,x:float,z:float)->float:
  var h:float=-INF
- for t in triangles:
+ for t in source:
   var lo:Vector2=t[3];var hi:Vector2=t[4]
   if x<lo.x-.00001 or x>hi.x+.00001 or z<lo.y-.00001 or z>hi.y+.00001:continue
   var a:Vector3=t[0];var b:Vector3=t[1];var c:Vector3=t[2]
@@ -64,8 +86,7 @@ func ground_height(x:float,z:float)->float:
   var u:=ap.cross(ac)/denom;var v:=ab.cross(ap)/denom
   if u<-.00001 or v<-.00001 or u+v>1.00001:continue
   h=maxf(h,a.y+(b.y-a.y)*u+(c.y-a.y)*v)
- if not is_finite(h):return PILOT_Y
- return lerpf(PILOT_Y,h,clampf(d/.8,0.0,1.0))+(meteorite_delta(x,z) if meteorite_crater else 0.0)
+ return h
 
 func grid_axis(lo:float,hi:float,step:float)->Array[float]:
  var values:Array[float]=[lo]
@@ -92,6 +113,47 @@ func make_ground()->void:
  make_chunk("ExpandedGroundSouth",full_x,grid_axis(CORE_SOUTH,SOUTH,OUTER_STEP))
  make_chunk("ExpandedGroundWest",west_x,core_z)
  make_chunk("ExpandedGroundEast",east_x,core_z)
+
+# Exact seam: the old east core boundary is sampled every .5 m through
+# z39, then the old southern chunk uses 1 m through z55. Match both grids.
+# Validation is off-scene; if the pinned asset does not cover every sample,
+# retain the original boundary rather than making an invisible drop.
+func make_east_pocket()->void:
+ var xs:=grid_axis(EAST,EXTRA_EAST,OUTER_STEP)
+ var zs:=grid_axis(EXTRA_NORTH,CORE_SOUTH,GROUND_STEP)
+ zs.append_array(grid_axis(CORE_SOUTH,SOUTH,OUTER_STEP).slice(1))
+ # Verify coverage even between the physics grid vertices.
+ for z in grid_axis(EXTRA_NORTH,SOUTH,GROUND_STEP):
+  for x in grid_axis(EAST,EXTRA_EAST,GROUND_STEP):
+   var h:=authored_height(east_triangles,x,z)
+   if not is_finite(h) or h<-.5 or h>.9:return
+ # Sample the exact old edge, not a new rounded approximation of it.
+ var values:=PackedFloat32Array()
+ for z in zs:
+  for x in xs:
+   var h:=authored_height(east_triangles,x,z)
+   if x==EAST:
+    var seam:=ground_height(x,z)
+    if absf(h-seam)>.000001:return
+    h=seam
+   values.append(h)
+ # Confirm both actual triangles per cell stay walkable before opening.
+ var max_grade:=0.0
+ var width:=xs.size()
+ for j in range(zs.size()-1):
+  for i in range(width-1):
+   var n:=j*width+i
+   var a:=values[n];var b:=values[n+1];var c:=values[n+width+1];var d:=values[n+width]
+   var dx:=xs[i+1]-xs[i];var dz:=zs[j+1]-zs[j]
+   var g1:=Vector2((b-a)/dx,(c-b)/dz).length()
+   var g2:=Vector2((c-d)/dx,(d-a)/dz).length()
+   max_grade=maxf(max_grade,maxf(g1,g2))
+ if max_grade>.35:return
+ extra_max_grade=max_grade
+ east_pocket_enabled=true
+ var before:=ground_faces
+ make_chunk("ExpandedGroundEastPocket",xs,zs)
+ extra_ground_faces=ground_faces-before
 
 func make_chunk(name_:String,xs:Array[float],zs:Array[float])->void:
  var cols:=xs.size()-1
