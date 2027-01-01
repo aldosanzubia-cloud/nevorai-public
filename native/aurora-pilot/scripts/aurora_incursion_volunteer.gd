@@ -1,5 +1,5 @@
 extends CharacterBody3D
-## Izel is an optional, session-local civilian volunteer. Existing animated
+## Optional, session-local civilian volunteers. Existing animated
 ## rig, physical grounded movement, no change to any other citizen.
 const Art=preload("res://scripts/aurora_civic_humanoid.gd")
 const ARRIVE:=.15
@@ -11,8 +11,11 @@ var label:Label3D
 var target:=Vector2.ZERO
 var travelled:=0.0
 var duty:="Voluntaria · Defensa"
-func setup(avatar:CharacterBody3D,ground:Node3D,quality:Node,start:Vector2,dest:Vector2)->bool:
- name="IzelVolunteer"
+var support_role:=false
+func setup(avatar:CharacterBody3D,ground:Node3D,quality:Node,start:Vector2,dest:Vector2,beacon_support:=false)->bool:
+ support_role=beacon_support
+ citizen_name="Lior" if support_role else "Izel"
+ name=citizen_name+"Volunteer"
  player=avatar
  target=dest
  position=Vector3(start.x,ground.ground_height(start.x,start.y)+.055,start.y)
@@ -23,13 +26,13 @@ func setup(avatar:CharacterBody3D,ground:Node3D,quality:Node,start:Vector2,dest:
  shape.shape=cap;shape.position.y=.80
  add_child(shape)
  art=Art.new();add_child(art)
- if not art.setup("visitor",avatar):return false
+ if not art.setup("artisan" if support_role else "visitor",avatar):return false
  art.quality=quality
  label=Label3D.new()
  label.position.y=1.92;label.font_size=32;label.outline_size=6;label.pixel_size=.0032
  label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
  add_child(label)
- label.text="Izel · Voluntaria"
+ label.text="Lior · Voluntario" if support_role else "Izel · Voluntaria"
  return true
 
 func horizontal()->Vector2:return Vector2(position.x,position.z)
@@ -43,6 +46,9 @@ func step(dt:float,paused:bool)->void:
   wish=d.normalized()*minf(SPEED,d.length()/maxf(dt,.001))
  if paused:
   velocity=Vector3.ZERO
+  var distance:=before.distance_to(p)
+  art.visible=distance<=32.0 if art.visible else distance<29.0
+  label.visible=distance<9.0
   return
  velocity.x=move_toward(velocity.x,wish.x,14.0*dt)
  velocity.z=move_toward(velocity.z,wish.y,14.0*dt)
@@ -58,5 +64,5 @@ func step(dt:float,paused:bool)->void:
  art.visible=distance<=32.0 if art.visible else distance<29.0
  if art.visible:art.update_motion(dt,speed,distance)
  label.visible=distance<9.0
- duty="Izel · Sello aliado activo" if arrived() else ("Izel · Cede el paso" if wish.is_zero_approx() else "Izel · Hacia el sello aliado")
+ duty=("Lior · Baliza activa" if arrived() else ("Lior · Cede el paso" if wish.is_zero_approx() else "Lior · Hacia la baliza")) if support_role else ("Izel · Sello aliado activo" if arrived() else ("Izel · Cede el paso" if wish.is_zero_approx() else "Izel · Hacia el sello aliado"))
  if label.text!=duty:label.text=duty
