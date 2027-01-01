@@ -9,15 +9,15 @@
   },
   "README.md": {
     "bytes": 1526,
-    "sha256": "4fce92f17e6f68b65d7be173fe084b3b5cbdb4a11a3a0a666c956da7529b9094"
+    "sha256": "76009179d99163996d2d6a6c37ff7c5decbdc1af80faaf0c5d05ac5003784ed3"
   },
   "THIRD_PARTY_NOTICES.md": {
     "bytes": 3118,
     "sha256": "0829ec7c8c80f3c10d9b2155fdbcc825a0ef57c5854b4a777c0a1afa0bcf1135"
   },
   "native/aurora-pilot/README.md": {
-    "bytes": 8499,
-    "sha256": "be42d4b2c973336e46c9ddfc303d359f6c9dd11b7624048d357137db0fb077d2"
+    "bytes": 8814,
+    "sha256": "3ccc059d45f797836aa5725b64f3efadcd54899fb19b258cccad626eebb4c260"
   },
   "native/aurora-pilot/asset-source/.gdignore": {
     "bytes": 0,
@@ -571,6 +571,10 @@
     "bytes": 2354,
     "sha256": "790e0c39479d5de039bb398efa35aaf5f79b61890e04e37b785e84f7665631ad"
   },
+  "native/aurora-pilot/docs/V47_RAIN_RIPPLES.md": {
+    "bytes": 2220,
+    "sha256": "77da3dd7541c18e170db00e3bf59a543411c6768e7a3e41bb7c5abb7b4b16a63"
+  },
   "native/aurora-pilot/docs/provenance/market-lab.json": {
     "bytes": 11061,
     "sha256": "544b60d15b8a674e861cfcff0d4ebe65b0ed992b719f9a173bf7b3697fafa695"
@@ -589,7 +593,7 @@
   },
   "native/aurora-pilot/export_presets.cfg": {
     "bytes": 1749,
-    "sha256": "f3a989bf29cbbd88bd3fef0491a8c0f86c663729917563d5ba4ef0732490fa44"
+    "sha256": "c5600157d1ed7dedb0e49ed13594ed21fe5c2360e1a845a5ddbe62416c1a7f1f"
   },
   "native/aurora-pilot/main.gd": {
     "bytes": 67169,
@@ -979,6 +983,14 @@
     "bytes": 55806,
     "sha256": "ea98d06eadbada780d8db735f9164174aa6c11da98bd4fc1ec3f06827bdbd370"
   },
+  "native/aurora-pilot/scripts/aurora_rain_ripples.gd": {
+    "bytes": 5578,
+    "sha256": "8bb4c39272734a994f49d2690645dad2c9a5f6f4d5e1bd9c02b21b34eb81b401"
+  },
+  "native/aurora-pilot/scripts/aurora_rain_ripples.gd.uid": {
+    "bytes": 20,
+    "sha256": "21b1943d1dbf0f6b661dfe666205523b9301c0ea565533ab36a4769f6821f646"
+  },
   "native/aurora-pilot/scripts/aurora_spatial_audio.gd": {
     "bytes": 7522,
     "sha256": "32add9e7516d818f40774490e32ab503c0c546a2ce578272604b39c6db49685c"
@@ -1008,8 +1020,8 @@
     "sha256": "2cc69e9116d97331402e6ad1cbc0eb49e1a22b51670d4cd21dfc13d2d9c972e7"
   },
   "native/aurora-pilot/scripts/aurora_weather.gd": {
-    "bytes": 17245,
-    "sha256": "08f1461d10bfb444edf82f0eaed6d683b58ad9ad7e02a01ee5d5bf4aa0d9a1fa"
+    "bytes": 18326,
+    "sha256": "5dba0bd89a3a245e470b6912a025ae5182a1d5ddadc1cf8a58b471c2e619e671"
   },
   "native/aurora-pilot/scripts/aurora_weather.gd.uid": {
     "bytes": 19,
@@ -1563,6 +1575,22 @@
     "bytes": 15149,
     "sha256": "73cf2b8c40717aebaf851e59284f4eaab4901b0b453016b30e01440ba860f391"
   },
+  "native/aurora-pilot/tests/rain_ripple_independent.gd": {
+    "bytes": 12088,
+    "sha256": "43b276ee9a6c3be10e8fa814bd30536d6ca7f0154ac402da67eca98f190c1414"
+  },
+  "native/aurora-pilot/tests/rain_ripple_independent.gd.uid": {
+    "bytes": 20,
+    "sha256": "1300b6f60c0dc6ee81e00a058ef8715860be486c3482c263223f54d7da14f9d4"
+  },
+  "native/aurora-pilot/tests/rain_ripples_smoke.gd": {
+    "bytes": 6498,
+    "sha256": "7a4c42a356979a3dd9a3d5fc25b799afbd72a615188a556ee141be2cc3c43479"
+  },
+  "native/aurora-pilot/tests/rain_ripples_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "542caf7e3bb4f6625ccbf771d4243576561d668d6af63399fc27db8c8bfebc61"
+  },
   "native/aurora-pilot/tests/resident_animation_cadence_smoke.gd": {
     "bytes": 3857,
     "sha256": "2bd2a5e580998d8bc6861e841c236a987eaf55993ce952a724ad7db40d8034a9"
@@ -1690,5 +1718,17 @@
   "native/aurora-pilot/tests/works_smoke.gd.uid": {
     "bytes": 20,
     "sha256": "1ba5a6d3eb905f071fdc66473091ac6c30061cd9aa1c391018755ce332ae4b60"
+  },
+  "native/aurora-pilot/tools/visual_qa/.gdignore": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "native/aurora-pilot/tools/visual_qa/README.md": {
+    "bytes": 2597,
+    "sha256": "e5026a795e8323984339057ff712382d4a7df041558e3963e08167ee97b289e5"
+  },
+  "native/aurora-pilot/tools/visual_qa/capture.gd": {
+    "bytes": 2813,
+    "sha256": "0a722e47818706aac01f18ebf6d2a0f0aaaa14b352aeb59576d13a104fb935b5"
   }
 }
