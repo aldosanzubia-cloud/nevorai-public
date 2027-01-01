@@ -74,6 +74,7 @@ const GuardianEscort=preload("res://scripts/aurora_escort.gd")
 var escort:Node3D
 const CivicWorkers=preload("res://scripts/aurora_civic_workers.gd")
 var civic_workers:Node3D
+var plaza_life:Node3D
 const CityHall=preload("res://scripts/aurora_city_hall.gd")
 var city_hall:Node3D
 const CityHallUI=preload("res://scripts/aurora_city_hall_ui.gd")
@@ -232,6 +233,23 @@ func _ready() -> void:
  contact.name="ContactShadows"
  world.add_child(contact)
  contact.setup(avatar,quality,expansion,resident,inhabitants.members+[emergency],works.stone)
+ var plaza:=preload("res://scripts/aurora_plaza_life.gd").new()
+ plaza.name="PlazaLife"
+ world.add_child(plaza)
+ if plaza.setup(avatar,weather,quality,expansion):
+  plaza_life=plaza
+  # Reuse the exact existing grounding mesh without changing old discs.
+  var plaza_shadows=preload("res://scripts/aurora_contact_shadows.gd").new()
+  plaza_shadows.name="PlazaContactShadows"
+  plaza_shadows.avatar=avatar
+  plaza_shadows.quality=quality
+  plaza_shadows.terrain=expansion
+  plaza_shadows.shared_mesh=contact.shared_mesh
+  world.add_child(plaza_shadows)
+  for npc in plaza.members:plaza_shadows.character(npc,.37)
+ else:
+  world.remove_child(plaza)
+  plaza.free()
  var grasses=preload("res://scripts/aurora_grass_tufts.gd").new()
  grasses.name="AuroraGrassTufts"
  world.add_child(grasses)
@@ -931,6 +949,9 @@ func _on_bank_transfer_requested(kind:String,amount:int,expected_seq:int,expecte
  talk_timer=5.0
  refresh_hud()
 
+func plaza_talk_allowed()->bool:
+ return is_instance_valid(plaza_life) and not rover_input_suspended and not (is_instance_valid(quality) and quality.menu_open)
+
 func talk_to_resident()->bool:
  if is_instance_valid(rover) and rover.riding:return false
  if is_instance_valid(fabrication):fabrication.reset_quote()
@@ -941,6 +962,7 @@ func talk_to_resident()->bool:
  if target==null and is_instance_valid(bank) and bank.talk_ready():target=bank
  if target==null and is_instance_valid(police_officer) and police_officer.talk_ready():target=police_officer
  if target==null and is_instance_valid(weather_observer) and weather_observer.talk_ready():target=weather_observer
+ if target==null and plaza_talk_allowed():target=plaza_life.nearby()
  if is_instance_valid(civic_workers) and target!=civic_workers.maia:civic_workers.reset_quote()
  if is_instance_valid(impact_quest) and target!=impact_quest.robot:impact_quest.reset_offer()
  if target==null:return false
@@ -1273,6 +1295,7 @@ func refresh_hud() -> void:
   if other==null and is_instance_valid(bank) and bank.talk_ready():other=bank
   if other==null and is_instance_valid(police_officer) and police_officer.talk_ready():other=police_officer
   if other==null and is_instance_valid(weather_observer) and weather_observer.talk_ready():other=weather_observer
+  if other==null and plaza_talk_allowed():other=plaza_life.nearby()
   var near_sair:bool=is_instance_valid(resident) and resident.talk_ready()
   var next_talk_text:String="Hablar con Sair" if near_sair or other==null else ("Hablar con "+other.citizen_name)
   if not near_sair and is_instance_valid(civic_workers) and other==civic_workers.maia and civic_workers.quote_active():next_talk_text="Confirmar 20 Vélix"

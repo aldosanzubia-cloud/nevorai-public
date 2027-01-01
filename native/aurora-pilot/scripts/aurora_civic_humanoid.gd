@@ -34,7 +34,7 @@ var animation_updates := 0
 func setup(role_:String, player_:CharacterBody3D)->bool:
  role=role_
  actor=player_
- if role not in ["banker","officer","police","observer"]:return false
+ if role not in ["banker","officer","police","observer","artisan","visitor"]:return false
  rig=SOURCE.instantiate() as Node3D
  if not rig:return false
  add_child(rig)
@@ -154,6 +154,8 @@ func _uniform_color(c:Color,p:Vector3)->Color:
   var fabric:=Color(.075,.14,.205) if role=="banker" else Color(.095,.27,.28)
   if role=="police":fabric=Color(.055,.105,.23)
   if role=="observer":fabric=Color(.39,.24,.145)
+  if role=="artisan":return Color(.37*tone,.12*tone,.21*tone,c.a)
+  if role=="visitor":return Color(.23*tone,.38*tone,.19*tone,c.a)
   # Raised shoulder seam + epaulette use actual existing shoulder vertices,
   # with role-specific palette. No new draw call or overlay mesh.
   if p.y>1.28 and p.y<1.40 and absf(p.x)>.19:
@@ -182,6 +184,8 @@ func _uniform_color(c:Color,p:Vector3)->Color:
  if pants:
   tone=clampf(maxf(c.r,maxf(c.g,c.b))/.287,.78,1.25)
   if role=="observer":return Color(.18*tone,.235*tone,.21*tone,c.a)
+  if role=="artisan":return Color(.16*tone,.22*tone,.27*tone,c.a)
+  if role=="visitor":return Color(.28*tone,.23*tone,.18*tone,c.a)
   return Color(.095*tone,.115*tone,.155*tone,c.a)
  if p.y<.15:
   tone=clampf((c.r+c.g+c.b)/.3,.6,1.4)
@@ -194,10 +198,14 @@ func _face_color(c:Color,p:Vector3)->Color:
   var tone:=clampf((c.r+c.g+c.b)/.57,.6,1.5)
   var h:=Color(.22,.215,.20) if role=="banker" else (Color(.065,.046,.035) if role=="police" else Color(.13,.062,.035))
   if role=="observer":h=Color(.235,.095,.048)
+  if role=="artisan":h=Color(.095,.049,.038)
+  if role=="visitor":h=Color(.28,.18,.095)
   return Color(h.r*tone,h.g*tone,h.b*tone,c.a)
  if c.r>.60 and c.r>c.g*1.10 and c.g>c.b*1.07:
   var tint:=Color(.79,.77,.74) if role=="banker" else (Color(.83,.71,.62) if role=="police" else Color(.93,.88,.83))
   if role=="observer":tint=Color(.88,.78,.69)
+  if role=="artisan":tint=Color(.77,.67,.58)
+  if role=="visitor":tint=Color(.94,.86,.76)
   return Color(c.r*tint.r,c.g*tint.g,c.b*tint.b,c.a)
  return c
 
@@ -218,6 +226,9 @@ func update_motion(dt:float,speed:float,player_distance:float)->void:
  var level:=3 if far else 2
  if near:level=0 if mode==2 else (1 if mode==1 else 2)
  elif mode==2 and not far:level=1
+ # Civilian crowd roles cap the closest index budget at the existing
+ # balanced LOD, reserving full detail for the major characters.
+ if role in ["artisan","visitor"]:level=maxi(level,1)
  _select(level)
  var clip:="Walk" if speed>.12 else "Idle"
  if animation.current_animation!=clip:
