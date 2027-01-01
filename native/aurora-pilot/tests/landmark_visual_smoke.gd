@@ -13,7 +13,7 @@ func run():
  root.add_child(m)
  for i in range(30):await physics_frame
  var ctx=m.world.get_node("OriginalWorldContext")
- check(ctx.removed_tower_faces==22 and ctx.removed_market_faces==160 and ctx.removed_planter_faces==20,"only exact source faces replaced")
+ check(ctx.removed_tower_faces==22 and ctx.removed_market_faces==160 and ctx.removed_planter_faces==20 and ctx.removed_north_canopy_faces==6,"only exact source faces replaced")
  var tower=m.world.get_node("AuroraTowerArt")
  var mesh:Mesh=tower.get_node("RecessedGlassAndStone").mesh
  var aabb:=mesh.get_aabb()

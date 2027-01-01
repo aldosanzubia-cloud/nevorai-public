@@ -6,6 +6,9 @@ const CASHIER := Vector2(9.45,24.65)
 const SCANNER_COST := 115
 const State=preload("res://scripts/synthetic_state.gd")
 const Context=preload("res://scripts/aurora_context.gd")
+const NorthCanopy=preload("res://scripts/aurora_north_canopy.gd")
+var north_canopy:Node3D
+const CANOPY_ANCHOR:=Vector2(-6.5,7.0)
 const District=preload("res://scripts/aurora_district_expansion.gd")
 const DistrictLOD=preload("res://scripts/aurora_district_lod.gd")
 var district_lod=DistrictLOD.new()
@@ -305,6 +308,40 @@ func make_market_interior()->bool:
  world.add_child(scene)
  return true
 
+func _north_canopy_usable(candidate:Node3D)->bool:
+ if not is_instance_valid(candidate.twigs) or not is_instance_valid(candidate.foliage):return false
+ if not candidate.near_mesh is ArrayMesh or not candidate.far_mesh is ArrayMesh or not candidate.twigs.mesh is ArrayMesh:return false
+ var counts:Array[int]=[]
+ for mesh in [candidate.twigs.mesh,candidate.near_mesh,candidate.far_mesh]:
+  if mesh.get_surface_count()!=1:return false
+  var arrays:Array=mesh.surface_get_arrays(0)
+  var vertices:Variant=arrays[Mesh.ARRAY_VERTEX]
+  if typeof(vertices)!=TYPE_PACKED_VECTOR3_ARRAY or vertices.is_empty():return false
+  var indices:Variant=arrays[Mesh.ARRAY_INDEX]
+  var count:int=indices.size() if typeof(indices)==TYPE_PACKED_INT32_ARRAY and not indices.is_empty() else vertices.size()
+  if count%3!=0:return false
+  counts.append(count/3)
+ if counts!=[int(candidate.twig_triangles),int(candidate.near_triangles),int(candidate.far_triangles)]:return false
+ var near_mat=candidate.near_mesh.surface_get_material(0)
+ var far_mat=candidate.far_mesh.surface_get_material(0)
+ var twig_mat=candidate.twigs.mesh.surface_get_material(0)
+ if not near_mat is StandardMaterial3D or not twig_mat is StandardMaterial3D or far_mat!=near_mat:return false
+ if near_mat.albedo_texture==null or near_mat.albedo_texture.resource_path!="res://assets/scans/branch-v28.png":return false
+ if near_mat.transparency!=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR or not is_equal_approx(near_mat.alpha_scissor_threshold,.35):return false
+ if twig_mat.transparency!=BaseMaterial3D.TRANSPARENCY_DISABLED:return false
+ if candidate.twigs.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or candidate.foliage.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:return false
+ return candidate.near_triangles>candidate.far_triangles and candidate.far_triangles>0 and candidate.near_triangles+candidate.twig_triangles<=300 and candidate.near_card_area<=22.90 and candidate.far_card_area<candidate.near_card_area
+
+# View-only LOD, using horizontal distance to the nearer of the player
+# and the camera. Hysteresis avoids toggling while close to a threshold.
+func update_north_canopy(player:Vector3,view:Vector3,mode:int)->void:
+ if not is_instance_valid(north_canopy):return
+ var distance_squared:=minf(Vector2(player.x,player.z).distance_squared_to(CANOPY_ANCHOR),Vector2(view.x,view.z).distance_squared_to(CANOPY_ANCHOR))
+ var limits:Vector2=[Vector2(10,8),Vector2(14,11),Vector2(20,16)][clampi(mode,0,2)]
+ var near:bool=north_canopy.foliage.mesh==north_canopy.near_mesh
+ if near and distance_squared>=limits.x*limits.x:north_canopy.set_near(false)
+ elif not near and distance_squared<=limits.y*limits.y:north_canopy.set_near(true)
+
 func make_market() -> void:
  var packed=load("res://assets/aurora-district.glb")
  if packed is PackedScene:
@@ -321,6 +358,15 @@ func make_market() -> void:
   ctx.replace_market_interior=market_art_loaded
   ctx.replace_tower_facade=true
   ctx.replace_planter_beds=true
+  # Build and verify the replacement off-tree first. A failed/missing
+  # mesh or nonmatching context retains the six old visible leaf cards.
+  if FileAccess.get_sha256("res://assets/context.json")==Context.MARKET_CONTEXT_SHA:
+   var candidate:=NorthCanopy.new()
+   candidate.setup()
+   if _north_canopy_usable(candidate):
+    north_canopy=candidate
+    ctx.replace_north_canopy=true
+   else:candidate.free()
   world.add_child(ctx)
   context_loaded=ctx.get_child_count()>0
  # Connected district terrain uses the existing authored street and landscape.
@@ -392,6 +438,12 @@ func make_market() -> void:
   tree.name="AuroraNorthernTree"
   world.add_child(tree)
   tree.setup(expansion,grounded_beds)
+  if is_instance_valid(north_canopy) and original_context.removed_north_canopy_faces==6:
+   north_canopy.name="AuroraNorthCanopy"
+   world.add_child(north_canopy)
+ if is_instance_valid(north_canopy) and not north_canopy.is_inside_tree():
+  north_canopy.free()
+  north_canopy=null
  var landscape=preload("res://scripts/aurora_landscape.gd").new()
  landscape.name="AuroraLandscape"
  world.add_child(landscape)
@@ -1099,6 +1151,7 @@ func _physics_process(dt:float) -> void:
   city_hall_sync_timer=0.0
  if is_instance_valid(camera) and is_instance_valid(quality):
   district_lod.update(avatar.global_position,camera.global_position,quality.current_mode)
+  update_north_canopy(avatar.global_position,camera.global_position,quality.current_mode)
  refresh_hud()
 
 func _input(event:InputEvent) -> void:
