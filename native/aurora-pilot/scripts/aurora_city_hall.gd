@@ -18,6 +18,7 @@ var terrain: Node3D
 var weather: Node
 var world_refs: Dictionary = {}
 
+var municipal_hall: Node3D
 var desk_body: StaticBody3D
 var desk_mesh: MeshInstance3D
 var desk_sign: Label3D
@@ -49,6 +50,13 @@ func setup(state, actor: CharacterBody3D, expansion: Node3D, climate: Node, refs
  weather = climate
  world_refs = refs
  name = "AuroraCityHall"
+ # The authored parcel and context cuts are pinned to the same source.
+ # Unknown context keeps the original outdoor desk instead of inserting
+ # a structure into terrain whose collision was never audited.
+ if terrain.matched_context:
+  municipal_hall=preload("res://scripts/aurora_municipal_hall.gd").new()
+  add_child(municipal_hall)
+  municipal_hall.setup(terrain)
  _build_desk()
  _build_officer()
 
@@ -318,7 +326,8 @@ func dialogue() -> String:
  officer_greetings += 1
  var civic: Dictionary = store.civic_snapshot()
  if officer_rain_active:
-  return "Elena Solís: Superviso reportes en el puesto exterior durante la lluvia. Puedes consultar el tablero."
+  var location: String = "el vestíbulo municipal" if is_instance_valid(municipal_hall) else "el puesto exterior"
+  return "Elena Solís: Superviso reportes en %s durante la lluvia. Puedes consultar el tablero." % location
  match civic.stage:
   "idle":
    return "Elena Solís: Soy delegada del Ayuntamiento. Abre el tablero municipal para revisar Aurora o solicitar la reparación del taller."

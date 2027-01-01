@@ -42,7 +42,9 @@ func run():
  await walk_x(-13.5);await walk_z(14.9)
  check(m.offer_btn.text=="Recoger recortes","wood cache action "+str(m.avatar.position)+" "+m.offer_btn.text);await click()
  check(st.state.schema_version==9 and st.fabrication_snapshot().wood==1 and not m.fabrication.wood.visible,"physical cache consumed")
- await walk_z(10);await walk_x(21);await walk_z(29);await walk_x(16.1)
+ # V37: the former z=10 straight crossing now meets the solid hall.
+ # Continue around its south edge along the physical avenue.
+ await walk_z(15.05);await walk_x(21);await walk_z(29);await walk_x(16.1)
  check(m.offer_btn.text=="Recoger fragmentos","stone cache action "+str(m.avatar.position)+" "+m.offer_btn.text);await click()
  check(st.fabrication_snapshot().stone==1 and not m.fabrication.stone.visible,"physical stone taken")
  await walk_z(41.42);await walk_x(-12);await walk_z(36.45);await walk_x(-13.05)

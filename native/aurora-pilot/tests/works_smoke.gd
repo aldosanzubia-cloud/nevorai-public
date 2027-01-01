@@ -47,7 +47,9 @@ func run():
  check(m.offer_btn.text=="Recoger madera","wood button");await click()
  check(st.state.schema_version==4 and st.work_snapshot().wood==2 and not m.works.wood.visible,"one wood gather")
  check(not st.work_action("wood",st.WOOD_POINT,true,true),"duplicate denied")
- await walk_z(10);await walk_x(17);await walk_z(8)
+ # V37: the former z=10 straight crossing now meets the solid hall.
+ # Continue around its south edge along the physical avenue.
+ await walk_z(16.0);await walk_x(17);await walk_z(8)
  check(m.offer_btn.text=="Recoger piedra","stone button");await click()
  check(st.work_snapshot().stone==2 and not m.works.stone.visible,"one stone gather")
  await walk_x(0);await walk_z(46);await walk_x(-12)

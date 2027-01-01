@@ -33,7 +33,7 @@ func run():
  for i in range(30):await physics_frame
  var ctx=m.world.get_node("OriginalWorldContext")
  check(m.avatar.is_on_floor() and FileAccess.get_sha256("res://assets/context.json")==ctx.MARKET_CONTEXT_SHA and ctx.removed_planter_faces==20,"actual world entry, exact context allowlist")
- check(ctx.meteorite_earth_start==696 and ctx.meteorite_earth_vertices==1215 and ctx.supports_meteorite(),"unchanged meteor start; exact old slab deletion")
+ check(ctx.meteorite_earth_start==714 and ctx.meteorite_earth_vertices==1233 and ctx.supports_meteorite(),"V37 earth clipping faces 71/83 adds exactly 18 vertices before crater; unchanged six crater slab corners")
  var b=m.world.get_node("AuroraPlanterBeds")
  var curb:MeshInstance3D=b.get_node("GroundedPlanterCurbs")
  var soil:MeshInstance3D=b.get_node("InsetPlanterSoil")
