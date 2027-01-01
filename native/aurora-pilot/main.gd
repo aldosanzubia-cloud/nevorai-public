@@ -9,6 +9,8 @@ const Context=preload("res://scripts/aurora_context.gd")
 const District=preload("res://scripts/aurora_district_expansion.gd")
 const DistrictLOD=preload("res://scripts/aurora_district_lod.gd")
 var district_lod=DistrictLOD.new()
+const CameraRig=preload("res://scripts/aurora_camera_rig.gd")
+var camera_rig=CameraRig.new()
 const CLINIC_FLOOR_Y:=.1858549304
 const CLINIC_DOOR_Z:=33.3
 var expansion:Node3D
@@ -88,8 +90,12 @@ var jump_btn: Button
 var touch_move := Vector2.ZERO
 var move_id := -1
 var look_id := -1
+var look_previous := Vector2.ZERO
 var touch_origin := Vector2.ZERO
 var jump_requested := false
+var jump_key_blocked := false
+var coyote_timer := 0.0
+var jump_buffer := 0.0
 var shell_loaded := false
 var market_walls: Array[StaticBody3D] = []
 var walked_inside := false
@@ -504,6 +510,9 @@ func inside_clinic()->bool:
  var p=avatar.position
  return p.x>=6.08 and p.x<=12.72 and p.z>=30.63 and p.z<=35.97
 
+func inside_interior()->bool:
+ return inside_market() or inside_clinic() or (is_instance_valid(civic_buildings) and civic_buildings.inside_building(avatar.position))
+
 func region_name()->String:
  if inside_market():return "Interior · Mercado"
  if inside_clinic():return "Interior · Clínica"
@@ -587,10 +596,10 @@ func make_avatar() -> void:
  camera.near=.08
  camera.far=90
  arm.add_child(camera)
- update_look()
+ camera_rig.reset(pivot,arm,camera,yaw,pitch,avatar.position.y,false,body_visual)
 
 func update_look() -> void:
- pivot.rotation=Vector3(pitch,yaw,0)
+ camera_rig.snap_orientation(pivot,yaw,pitch)
 
 func make_hud() -> void:
  var layer:=CanvasLayer.new()
@@ -813,8 +822,12 @@ func clear_touch() -> void:
  if is_instance_valid(civic_workers):civic_workers.reset_quote()
  move_id=-1
  look_id=-1
+ look_previous=Vector2.ZERO
  touch_move=Vector2.ZERO
  jump_requested=false
+ jump_key_blocked=Input.is_action_pressed("jump")
+ jump_buffer=0.0
+ coyote_timer=0.0
  if is_instance_valid(touch_hud):
   touch_hud.clear_actions()
   touch_hud.set_joystick(false)
@@ -863,46 +876,53 @@ func refresh_hud() -> void:
  if is_instance_valid(phone):phone.set_available(not offer_open)
  if is_instance_valid(quality) and is_instance_valid(quality.panel):
   touch_hud.look_hint.visible=not offer_open and not quality.panel.get_global_rect().intersects(touch_hud.look_hint.get_global_rect())
- offer_btn.text=("Sembrar semilla" if stage=="empty" else "Cosechar fibra") if garden_available else ("Escanear eco" if gear.has("scanner") else "Ver escáner")
- offer_btn.visible=((scan_available or garden_available) if gear.has("scanner") else trade_range()) and not offer_open
- offer_btn.disabled=not offer_btn.visible or (not gear.has("scanner") and credits<SCANNER_COST)
+ var next_offer_text:String=("Sembrar semilla" if stage=="empty" else "Cosechar fibra") if garden_available else ("Escanear eco" if gear.has("scanner") else "Ver escáner")
+ var next_offer_visible:bool=((scan_available or garden_available) if gear.has("scanner") else trade_range()) and not offer_open
+ var next_offer_disabled:bool=not next_offer_visible or (not gear.has("scanner") and credits<SCANNER_COST)
  if not work_action.is_empty():
-  offer_btn.text={"wood":"Recoger madera","stone":"Recoger piedra","build":"Restaurar refugio"}[work_action]
-  offer_btn.visible=true
-  offer_btn.disabled=false
+  next_offer_text={"wood":"Recoger madera","stone":"Recoger piedra","build":"Restaurar refugio"}[work_action]
+  next_offer_visible=true
+  next_offer_disabled=false
  if not fab_action.is_empty():
-  offer_btn.text=fabrication.action_title(fab_action)
-  offer_btn.visible=true
-  offer_btn.disabled=false
+  next_offer_text=fabrication.action_title(fab_action)
+  next_offer_visible=true
+  next_offer_disabled=false
  if not offer_open and is_instance_valid(impact_quest) and impact_quest.scan_ready():
-  offer_btn.text="Escanear impacto"
-  offer_btn.visible=true
-  offer_btn.disabled=false
+  next_offer_text="Escanear impacto"
+  next_offer_visible=true
+  next_offer_disabled=false
  if clinic_available:
-  offer_btn.text="Recibir atención"
-  offer_btn.visible=true
-  offer_btn.disabled=false
+  next_offer_text="Recibir atención"
+  next_offer_visible=true
+  next_offer_disabled=false
  if emergency_available:
-  offer_btn.text="Recibir auxilio"
-  offer_btn.visible=true
-  offer_btn.disabled=false
+  next_offer_text="Recibir auxilio"
+  next_offer_visible=true
+  next_offer_disabled=false
  if not offer_open and is_instance_valid(meteorite) and meteorite.observation_ready():
-  offer_btn.text="Observar meteorito"
-  offer_btn.visible=true
-  offer_btn.disabled=false
- confirm_btn.disabled=not trade_range() or credits<SCANNER_COST or gear.has("scanner")
+  next_offer_text="Observar meteorito"
+  next_offer_visible=true
+  next_offer_disabled=false
+ if offer_btn.text!=next_offer_text:offer_btn.text=next_offer_text
+ if offer_btn.visible!=next_offer_visible:offer_btn.visible=next_offer_visible
+ if offer_btn.disabled!=next_offer_disabled:offer_btn.disabled=next_offer_disabled
+ var next_confirm_disabled:bool=not trade_range() or credits<SCANNER_COST or gear.has("scanner")
+ if confirm_btn.disabled!=next_confirm_disabled:confirm_btn.disabled=next_confirm_disabled
  if is_instance_valid(talk_btn):
   var other=inhabitants.nearby() if is_instance_valid(inhabitants) else null
   if other==null and is_instance_valid(civic_workers):other=civic_workers.nearby()
   var near_sair:bool=is_instance_valid(resident) and resident.talk_ready()
-  talk_btn.text="Hablar con Sair" if near_sair or other==null else ("Hablar con "+other.citizen_name)
-  if not near_sair and is_instance_valid(civic_workers) and other==civic_workers.maia and civic_workers.quote_active():talk_btn.text="Confirmar 20 Vélix"
-  if not near_sair and is_instance_valid(impact_quest) and other==impact_quest.robot and impact_quest.offer_armed and impact_quest.can_dialogue():talk_btn.text="Aceptar misión"
-  talk_btn.visible=(near_sair or other!=null) and not offer_open
+  var next_talk_text:String="Hablar con Sair" if near_sair or other==null else ("Hablar con "+other.citizen_name)
+  if not near_sair and is_instance_valid(civic_workers) and other==civic_workers.maia and civic_workers.quote_active():next_talk_text="Confirmar 20 Vélix"
+  if not near_sair and is_instance_valid(impact_quest) and other==impact_quest.robot and impact_quest.offer_armed and impact_quest.can_dialogue():next_talk_text="Aceptar misión"
+  var next_talk_visible:bool=(near_sair or other!=null) and not offer_open
+  if talk_btn.text!=next_talk_text:talk_btn.text=next_talk_text
+  if talk_btn.visible!=next_talk_visible:talk_btn.visible=next_talk_visible
 
 func _physics_process(dt:float) -> void:
  if not is_instance_valid(avatar): return
  var phone_modal:bool=is_instance_valid(phone) and phone.opened
+ var offer_modal_start:bool=offer_open
  if is_instance_valid(fabrication):fabrication.update_quote(dt,phone_modal or offer_open or Input.get_vector("left","right","forward","back").length()>.1 or touch_move.length()>.1)
  if is_instance_valid(impact_quest):impact_quest.update_offer(phone_modal or offer_open or Input.get_vector("left","right","forward","back").length()>.1 or touch_move.length()>.1)
  if not phone_modal and Input.is_action_just_pressed("talk_resident"):talk_to_resident()
@@ -917,13 +937,37 @@ func _physics_process(dt:float) -> void:
  if offer_open and not trade_range():cancel_trade()
  var intent=Input.get_vector("left","right","forward","back")+touch_move
  if intent.length()>1: intent=intent.normalized()
- if offer_open or phone_modal: intent=Vector2.ZERO
- var target=Vector3(intent.x,0,intent.y).rotated(Vector3.UP,yaw)*3.9*(health.speed_multiplier() if is_instance_valid(health) else 1.0)
- avatar.velocity.x=move_toward(avatar.velocity.x,target.x,18.0*dt)
- avatar.velocity.z=move_toward(avatar.velocity.z,target.z,18.0*dt)
- if not avatar.is_on_floor(): avatar.velocity.y-=9.8*dt
- elif not offer_open and not phone_modal and (Input.is_action_just_pressed("jump") or jump_requested): avatar.velocity.y=3.6
- jump_requested=false
+ # Closing a modal and pressing jump in the same tick must not replay input.
+ var modal_blocked:bool=offer_modal_start or offer_open or phone_modal
+ var keyboard_jump_held:bool=Input.is_action_pressed("jump")
+ if not keyboard_jump_held:jump_key_blocked=false
+ if modal_blocked:
+  if keyboard_jump_held:jump_key_blocked=true
+  intent=Vector2.ZERO
+  jump_requested=false
+  jump_buffer=0.0
+  coyote_timer=0.0
+ else:
+  if (not jump_key_blocked and Input.is_action_just_pressed("jump")) or jump_requested:
+   jump_buffer=CameraRig.JUMP_BUFFER_TIME
+   jump_requested=false
+  elif jump_buffer>0.0:
+   jump_buffer=maxf(0.0,jump_buffer-dt)
+  if avatar.is_on_floor():
+   coyote_timer=CameraRig.COYOTE_TIME
+  elif coyote_timer>0.0:
+   coyote_timer=maxf(0.0,coyote_timer-dt)
+ camera_rig.step_orientation(dt,pivot,yaw,pitch)
+ var target=Vector3(intent.x,0,intent.y).rotated(Vector3.UP,camera_rig.smoothed_yaw)*3.9*(health.speed_multiplier() if is_instance_valid(health) else 1.0)
+ var accel:float=18.0 if avatar.is_on_floor() else 11.0
+ avatar.velocity.x=move_toward(avatar.velocity.x,target.x,accel*dt)
+ avatar.velocity.z=move_toward(avatar.velocity.z,target.z,accel*dt)
+ if jump_buffer>0.0 and coyote_timer>0.0:
+  avatar.velocity.y=3.6
+  jump_buffer=0.0
+  coyote_timer=0.0
+ elif not avatar.is_on_floor():
+  avatar.velocity.y-=9.8*dt
  var previous_position:=avatar.position
  avatar.move_and_slide()
  if avatar.position.y < -3.0:
@@ -931,21 +975,28 @@ func _physics_process(dt:float) -> void:
   avatar.velocity=Vector3.ZERO
   recovery_count+=1
   clear_touch()
+  camera_rig.reset(pivot,arm,camera,yaw,pitch,avatar.position.y,inside_interior(),body_visual)
  # Render locomotion from actual travelled distance, not an unfulfilled input
  # against a wall. Recovery jumps never become movement/animation speed.
  var travelled:=Vector2(avatar.position.x-previous_position.x,avatar.position.z-previous_position.z)
  body_speed=0.0 if travelled.length()>.5 else travelled.length()/maxf(dt,.001)
+ var turn_delta:=0.0
  if body_speed>.12:
   var heading:=atan2(-travelled.x,-travelled.y)
+  turn_delta=wrapf(heading-body_visual.rotation.y,-PI,PI)
   body_visual.rotation.y=lerp_angle(body_visual.rotation.y,heading,1.0-exp(-14.0*dt))
+ var grounded:=avatar.is_on_floor()
  if hero_loaded:
   # Hysteresis avoids idle/walk/jog pop near small analog adjustments.
   if body_speed<.12:locomotion_clip="Idle"
   elif locomotion_clip=="Idle" and body_speed>.20:locomotion_clip="Walk"
   if body_speed>2.9:locomotion_clip="Jog_Fwd"
   elif locomotion_clip=="Jog_Fwd" and body_speed<2.65:locomotion_clip="Walk"
-  if animation_player.current_animation!=locomotion_clip:animation_player.play(locomotion_clip,.18)
-  animation_player.speed_scale=1.0 if locomotion_clip=="Idle" else clampf(body_speed/(1.65 if locomotion_clip=="Walk" else 3.7),.55,1.25)
+  if animation_player.current_animation!=locomotion_clip:
+   animation_player.play(locomotion_clip,CameraRig.transition_blend(animation_player.current_animation,locomotion_clip))
+  animation_player.speed_scale=CameraRig.clip_speed_scale(locomotion_clip,body_speed,grounded)
+ camera_rig.update_body_feel(dt,body_visual,body_speed,turn_delta,avatar.velocity.y,grounded)
+ camera_rig.update(dt,pivot,arm,camera,yaw,pitch,avatar.position.y,body_speed,inside_interior())
  if inside_market(): walked_inside=true
  elif walked_inside and avatar.position.x<5.1: walked_exit=true
  advance_garden(dt)
@@ -980,14 +1031,16 @@ func _input(event:InputEvent) -> void:
     move_id=event.index
     touch_origin=event.position
     touch_hud.set_joystick(true,touch_origin)
-   elif event.position.x>rect.position.x+rect.size.x*.45 and look_id<0:
+   elif event.position.x>=rect.position.x+rect.size.x*.45 and look_id<0:
     look_id=event.index
+    look_previous=event.position
   elif event.index==move_id:
    move_id=-1
    touch_move=Vector2.ZERO
    touch_hud.set_joystick(false)
   elif event.index==look_id:
    look_id=-1
+   look_previous=Vector2.ZERO
  elif event is InputEventScreenDrag:
   if is_instance_valid(phone) and (phone.opened or phone.held_actions.has(event.index)):
    get_viewport().set_input_as_handled()
@@ -997,15 +1050,21 @@ func _input(event:InputEvent) -> void:
    return
   if offer_open:return
   if event.index==move_id:
-   touch_move=(event.position-touch_origin)/(65.0*touch_hud.scale_ui)
-   if touch_move.length()>1: touch_move=touch_move.normalized()
+   touch_move=CameraRig.shape_touch_move((event.position-touch_origin)/(65.0*touch_hud.scale_ui))
    touch_hud.set_joystick(true,touch_origin,touch_move)
   elif event.index==look_id:
-   var gain:float=.005/max(.2,touch_hud.scale_ui)
-   yaw-=event.relative.x*gain
-   pitch=clamp(pitch-event.relative.y*gain,-.65,.16)
-   update_look()
+   if not event.position.is_finite() or not event.relative.is_finite():return
+   var scale:float=maxf(.2,touch_hud.scale_ui)
+   var gain:float=.005/scale
+   var rel:Vector2=event.position-look_previous
+   # A genuine coalesced drag must retain its angle regardless of how many
+   # input events the device delivered. Cap only suspect/outside samples.
+   var valid_sample:bool=rect.has_point(look_previous) and rect.has_point(event.position) and rel.distance_to(event.relative)<=2.0*scale
+   look_previous=event.position
+   if not rel.is_finite():return
+   if not valid_sample:rel=rel.limit_length(140.0*scale)
+   yaw-=rel.x*gain
+   pitch=clamp(pitch-rel.y*gain,-.65,.16)
  elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and not (is_instance_valid(phone) and phone.opened):
   yaw-=event.relative.x*.005
   pitch=clamp(pitch-event.relative.y*.005,-.65,.16)
-  update_look()

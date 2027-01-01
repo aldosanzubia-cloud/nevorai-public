@@ -1,6 +1,6 @@
-# Aurora · piloto nativo V24
+# Aurora · piloto nativo V25
 
-Proyecto Godot 4.8 con renderer **Compatibility**. Contiene una zona explorable, mercado y clínica con acabados de entrada, señalización diferenciada y cruces peatonales en la avenida, habitantes con profesiones, recursos y construcción del refugio, depósito y taller con acabados arquitectónicos, fabricación y comercio, tormentas y un meteorito optativo con cráter persistente, una misión posterior al impacto y estado local. Es un piloto original de mundo abierto, no una afirmación de calidad AAA o de rendimiento de teléfono ya medido.
+Proyecto Godot 4.8 con renderer **Compatibility**. Contiene una zona explorable, mercado y clínica con acabados de entrada, señalización diferenciada y cruces peatonales en la avenida, habitantes con profesiones, recursos y construcción del refugio, depósito y taller con acabados arquitectónicos, fabricación y comercio, tormentas y un meteorito optativo con cráter persistente, una misión posterior al impacto y estado local. Integra el control táctil progresivo, cámara adaptativa en tercera persona y salto mejorado, a partir del PR #3 de Antigravity revisado y corregido. Es un piloto original de mundo abierto, no una afirmación de calidad AAA o de rendimiento de teléfono ya medido.
 
 ## Ejecutar
 
@@ -27,7 +27,7 @@ El runner requiere Python 3 y Godot en PATH (en Linux). Usa perfiles de datos te
 
 ## Exportación local Android
 
-Consulta la [guía oficial](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html). El preset conserva la configuración original ARM64 (minSDK24, target36), Compatibility, código24 y paquete `com.nevorai.aurora`, sin permiso de Internet. Se ha establecido **sin firma** deliberadamente para esta copia de código:
+Consulta la [guía oficial](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html). El preset conserva la configuración original ARM64 (minSDK24, target36), Compatibility, código25 y paquete `com.nevorai.aurora`, sin permiso de Internet. Se ha establecido **sin firma** deliberadamente para esta copia de código:
 
 ```sh
 godot --headless --path . --export-debug 'Android APK · Aurora piloto' build-local.apk
