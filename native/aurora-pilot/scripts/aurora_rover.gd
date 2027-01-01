@@ -11,6 +11,7 @@ const BOARD_RANGE:=2.15
 const EXIT_SPEED:=.25
 var riding:=false
 var speed:=0.0
+var observed_signed_speed:=0.0
 var travelled:=0.0
 var blocked:=false
 var hit_count:=0
@@ -107,6 +108,7 @@ func _turn_clear(next_rotation:float,actor:CharacterBody3D)->bool:
 func step_drive(dt:float,desired:Vector3,actor:CharacterBody3D,view:Vector3,mode:int)->void:
  if not is_instance_valid(art):return
  if not riding and _settle_time<=0:
+  observed_signed_speed=0.0
   art.update_motion(0.0,actor.global_position,view,mode)
   return
  _settle_time=maxf(0.0,_settle_time-dt)
@@ -144,6 +146,7 @@ func step_drive(dt:float,desired:Vector3,actor:CharacterBody3D,view:Vector3,mode
  speed=movement.length()/maxf(dt,.001)
  travelled+=movement.length()
  var signed_distance:=movement.dot(Vector2(forward.x,forward.z))
+ observed_signed_speed=signed_distance/maxf(dt,.001)
  art.update_motion(signed_distance,actor.global_position,view,mode)
  if riding:
   actor.global_position=rider_position()

@@ -1,0 +1,78 @@
+{
+  "archive": {
+    "sha256": "d8a1e92ca29fcf444f36eea59b9348a5bbdb4559b26409f6b81da6c4b27b14d1",
+    "bytes": 8635189
+  },
+  "source_maps": {
+    "Color": {
+      "file": "PaintedMetal005_1K-JPG_Color.jpg",
+      "size_bytes": 1722087,
+      "sha256": "bdaaee01e7fc92c7601c806fc697155d64e820cab561994f01032e3b2ab1ac0d",
+      "resolution": [
+        1024,
+        1024
+      ]
+    },
+    "NormalGL": {
+      "file": "PaintedMetal005_1K-JPG_NormalGL.jpg",
+      "size_bytes": 1445220,
+      "sha256": "08ccb34e02463f22f6c9198ae9a4ec665e60f846e19043200d530c7c34f55c19",
+      "resolution": [
+        1024,
+        1024
+      ]
+    },
+    "Roughness": {
+      "file": "PaintedMetal005_1K-JPG_Roughness.jpg",
+      "size_bytes": 551377,
+      "sha256": "80c674a95449452f132d78b6bb644de26f9925fd0bbb23411eca84b56b80507a",
+      "resolution": [
+        1024,
+        1024
+      ]
+    }
+  },
+  "outputs": {
+    "rover_paint_color.png": {
+      "sha256": "8e45fd351f4777ec6f8c71af5fea3f00cac5c9653bbf65c8997e3b778a5b2eab",
+      "bytes": 81914,
+      "resolution": [
+        512,
+        512
+      ]
+    },
+    "rover_paint_normal.png": {
+      "sha256": "39f8f7e64a5d09191080a64a9e3a51ab0477fb41514a954b5ce82d60b4543895",
+      "bytes": 167493,
+      "resolution": [
+        512,
+        512
+      ]
+    },
+    "rover_paint_rough.png": {
+      "sha256": "e48fcb4cfe4025044fbcde39d96447ed28ebb1989a80264dd6c30c7d7aa1c5e3",
+      "bytes": 102011,
+      "resolution": [
+        512,
+        512
+      ]
+    }
+  },
+  "source_luminance_p10_med_p90": [
+    0.319865882396698,
+    0.3350219428539276,
+    0.591115266084671
+  ],
+  "asset_id": "PaintedMetal005",
+  "asset_name": "Painted Metal 005",
+  "provider": "ambientCG",
+  "asset_url": "https://ambientcg.com/view?id=PaintedMetal005",
+  "download_url": "https://ambientcg.com/get?file=PaintedMetal005_1K-JPG.zip",
+  "license": "CC0 1.0 Universal",
+  "license_url": "https://docs.ambientcg.com/license/",
+  "license_full_text": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "selected_maps_only": true,
+  "archive_bundled": false,
+  "source_files_bundled": false,
+  "derivation": "asset-source/prepare_rover_material.py: verified ZIP and three JPEG hashes; 1024→384 pixel resample in 512 atlas. Color uses normalized source luminance diluted to 45% variation relative to white (actual color JPEG red; original authored vertex paint remains green), OpenGL normal Y+ normalized after resize and scaled tangent components .85; in-engine normal_scale .28. Roughness mapped .74..1.0 then diluted to 70% variation relative to white, multiplied by existing .49 material roughness. Neutral patch RGB white color/roughness, flat normal. Per-face UV separated paint vs trim. Godot VRAM compression mode2 and full mipmaps, normal import Y+ no inversion."
+}
