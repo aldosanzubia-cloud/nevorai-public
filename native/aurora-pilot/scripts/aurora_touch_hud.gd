@@ -21,9 +21,15 @@ var joystick_active:=false
 var joystick_radius:=70.0
 var knob_radius:=25.0
 var scale_ui:=1.0
+var portrait:=false
 var modal:=false
 var held_actions:Dictionary={}
 var tracked_buttons:Array[Button]=[]
+var _status_style:StyleBoxFlat
+var _trade_style:StyleBoxFlat
+var dialogue_base:=Rect2()
+var look_base:=Rect2()
+var look_layout_clear:=true
 
 static func safe_area_for_canvas(canvas:Vector2,window:Vector2,area:Rect2)->Rect2:
  # Accept only a valid safe rect in window pixels. Project stretch=canvas_items, aspect=keep.
@@ -59,6 +65,8 @@ func _ready()->void:
  cancel_btn=make_button("Cancelar",false)
  talk_btn=make_button("Hablar con Sair",true)
  tracked_buttons=[offer_btn,jump_btn,confirm_btn,cancel_btn,talk_btn]
+ _status_style=panel_style(Color(.018,.035,.048,.78),Color(.48,.76,.80,.38),14)
+ _trade_style=panel_style(Color(.018,.035,.048,.94),Color(.42,.85,.86,.72),18)
  get_viewport().size_changed.connect(update_layout)
  update_layout()
  set_modal(false)
@@ -87,6 +95,7 @@ func make_button(content:String,primary:bool)->Button:
  b.text=content
  b.focus_mode=Control.FOCUS_NONE
  b.mouse_filter=Control.MOUSE_FILTER_STOP
+ b.clip_text=true
  b.add_theme_color_override("font_color",Color(.96,1.0,1.0))
  b.add_theme_color_override("font_hover_color",Color.WHITE)
  b.add_theme_color_override("font_pressed_color",Color.WHITE)
@@ -111,6 +120,22 @@ func update_layout()->void:
 func apply_layout(v:Vector2,safe:Rect2)->void:
  size=v
  safe_rect=safe
+ portrait=safe.size.y>safe.size.x
+ if portrait:
+  _apply_portrait_layout(safe)
+ else:
+  _apply_landscape_layout(safe)
+ dialogue_base=dialogue.get_rect()
+ look_base=look_hint.get_rect()
+ for button in tracked_buttons:fit_action_text(button)
+ reflow_for_quality(Rect2())
+ if is_instance_valid(_status_style):
+  _status_style.set_corner_radius_all(maxi(8,roundi(14.0*scale_ui)))
+ if is_instance_valid(_trade_style):
+  _trade_style.set_corner_radius_all(maxi(10,roundi(18.0*scale_ui)))
+ queue_redraw()
+
+func _apply_landscape_layout(safe:Rect2)->void:
  var s:float=max(.2,min(safe.size.x/1280.0,safe.size.y/720.0))
  scale_ui=s
  var m:=18.0*s
@@ -124,7 +149,7 @@ func apply_layout(v:Vector2,safe:Rect2)->void:
  var action_w:=260.0*s
  for button in tracked_buttons:
   button.add_theme_font_size_override("font_size",maxi(8,roundi(26*s)))
- var status_w:float=min(safe.size.x*.60,770.0*s)
+ var status_w:float=min(safe.size.x*.58,740.0*s)
  status_panel=Rect2(Vector2(left,top),Vector2(status_w,106*s))
  status.add_theme_font_size_override("font_size",maxi(8,roundi(22*s)))
  rect_set(status,Rect2(status_panel.position+Vector2(14,8)*s,status_panel.size-Vector2(28,16)*s))
@@ -151,11 +176,94 @@ func apply_layout(v:Vector2,safe:Rect2)->void:
  move_hint.add_theme_font_size_override("font_size",maxi(8,roundi(16*s)))
  rect_set(look_hint,Rect2(Vector2(right-300*s,top+270*s),Vector2(300*s,36*s)))
  look_hint.add_theme_font_size_override("font_size",maxi(8,roundi(18*s)))
- queue_redraw()
+
+func _apply_portrait_layout(safe:Rect2)->void:
+ var s:float=clampf(minf(safe.size.x/430.0,safe.size.y/844.0),.55,1.0)
+ scale_ui=s
+ var m:float=clampf(12.0*s,8.0,14.0)
+ var gap:float=clampf(8.0*s,6.0,10.0)
+ var left:=safe.position.x+m
+ var top:=safe.position.y+m
+ var right:=safe.end.x-m
+ var bottom:=safe.end.y-m
+ var usable_w:float=maxf(120.0,right-left)
+ var status_h:float=clampf(78.0*s,64.0,78.0)
+ status_panel=Rect2(Vector2(left,top),Vector2(usable_w,status_h))
+ status.add_theme_font_size_override("font_size",clampi(roundi(15.0*s),11,16))
+ rect_set(status,Rect2(status_panel.position+Vector2(10.0,6.0),status_panel.size-Vector2(20.0,12.0)))
+ # Leave row 2 directly under status_panel clear for Phone (left) and Settings toggle (right).
+ var utility_h:float=clampf(50.0*s,46.0,52.0)
+ var dialogue_y:float=status_panel.end.y+gap+utility_h+gap
+ dialogue.add_theme_font_size_override("font_size",clampi(roundi(15.0*s),11,16))
+ rect_set(dialogue,Rect2(Vector2(left+4.0,dialogue_y),Vector2(usable_w-8.0,clampf(66.0*s,52.0,68.0))))
+ var action_h:float=clampf(52.0*s,45.0,52.0)
+ var right_zone_x:float=safe.position.x+safe.size.x*.45+4.0
+ var max_action_w:float=maxf(96.0,right-right_zone_x)
+ var jump_w:float=clampf(112.0*s,88.0,minf(124.0,max_action_w))
+ var action_w:float=minf(max_action_w,clampf(184.0*s,144.0,188.0))
+ for button in tracked_buttons:
+  button.add_theme_font_size_override("font_size",clampi(roundi(16.0*s),12,17))
+ rect_set(jump_btn,Rect2(Vector2(right-jump_w,bottom-action_h),Vector2(jump_w,action_h)))
+ rect_set(offer_btn,Rect2(Vector2(right-action_w,bottom-action_h*2.0-gap),Vector2(action_w,action_h)))
+ rect_set(talk_btn,Rect2(Vector2(right-action_w,bottom-action_h*3.0-gap*2.0),Vector2(action_w,action_h)))
+ var dialog_w:float=usable_w-12.0
+ var dialog_x:float=left+6.0
+ var modal_h:float=action_h+44.0+gap
+ trade_panel=Rect2(Vector2(left,bottom-modal_h),Vector2(usable_w,modal_h))
+ rect_set(trade_title,Rect2(Vector2(dialog_x,trade_panel.position.y+6.0),Vector2(dialog_w,32.0)))
+ trade_title.add_theme_font_size_override("font_size",clampi(roundi(16.0*s),12,17))
+ var dialog_btn_w:float=(dialog_w-gap)*.5
+ rect_set(confirm_btn,Rect2(Vector2(dialog_x,bottom-action_h-4.0),Vector2(dialog_btn_w,action_h)))
+ rect_set(cancel_btn,Rect2(Vector2(dialog_x+dialog_btn_w+gap,bottom-action_h-4.0),Vector2(dialog_btn_w,action_h)))
+ var max_joy_r:float=maxf(34.0,(safe.size.x*.45-m-10.0)*.5)
+ joystick_radius=minf(clampf(60.0*s,44.0,56.0),max_joy_r)
+ knob_radius=joystick_radius*.36
+ idle_center=Vector2(left+joystick_radius+6.0,bottom-joystick_radius-24.0)
+ joystick_center=clamp_center(joystick_center if joystick_active else idle_center)
+ rect_set(move_hint,Rect2(Vector2(left,bottom-20.0),Vector2(minf(usable_w*.44,164.0),20.0)))
+ move_hint.add_theme_font_size_override("font_size",clampi(roundi(12.0*s),10,13))
+ var look_w:float=minf(usable_w*.52,180.0)
+ rect_set(look_hint,Rect2(Vector2(right-look_w,dialogue_y+dialogue.size.y+8.0),Vector2(look_w,24.0)))
+ look_hint.add_theme_font_size_override("font_size",clampi(roundi(13.0*s),10,14))
+
+# Reflow the dialogue below a visible portrait readout/drawer, retaining the whole
+# message and preserving a clear corridor above the gameplay action buttons.
+# Returns false if the requested geometry cannot fit, so caller can collapse the drawer.
+func reflow_for_quality(quality_rect:Rect2)->bool:
+ var target:=dialogue_base
+ var hint:=look_base
+ if portrait and quality_rect.has_area() and quality_rect.intersects(target):
+  var gap:float=clampf(8.0*scale_ui,6.0,10.0)
+  target.position.y=quality_rect.end.y+gap
+  target.size.y=maxf(target.size.y,dialogue.get_combined_minimum_size().y)
+  var action_top:float=talk_btn.position.y
+  if target.end.y+gap>action_top:return false
+  hint.position.y=target.end.y+8.0
+ if dialogue.position!=target.position or dialogue.size!=target.size:rect_set(dialogue,target)
+ if look_hint.position!=hint.position or look_hint.size!=hint.size:rect_set(look_hint,hint)
+ look_layout_clear=not hint.intersects(talk_btn.get_rect()) and not hint.intersects(offer_btn.get_rect()) and not hint.intersects(jump_btn.get_rect())
+ return true
+
+# The right action zone is deliberately bounded. Fit complete real phase labels
+# rather than clipping their meaning, retaining the largest available readable font.
+func fit_action_text(button:Button)->void:
+ if not is_instance_valid(button):return
+ var preferred:int=clampi(roundi(16.0*scale_ui),12,17) if portrait else maxi(8,roundi(26.0*scale_ui))
+ var smallest:int=mini(preferred,11)
+ var font:Font=button.get_theme_font("font")
+ var style:StyleBox=button.get_theme_stylebox("normal")
+ var usable:float=maxf(1.0,button.size.x-style.get_content_margin(SIDE_LEFT)-style.get_content_margin(SIDE_RIGHT)-4.0)
+ var chosen:int=preferred
+ while chosen>smallest and font.get_string_size(button.text,HORIZONTAL_ALIGNMENT_LEFT,-1,chosen).x>usable:chosen-=1
+ if button.get_theme_font_size("font_size")!=chosen:button.add_theme_font_size_override("font_size",chosen)
 
 func clamp_center(c:Vector2)->Vector2:
- var r:=joystick_radius+5*scale_ui
- return Vector2(clampf(c.x,safe_rect.position.x+r,safe_rect.position.x+safe_rect.size.x*.45-r),clampf(c.y,safe_rect.position.y+r,safe_rect.end.y-r))
+ var r:=joystick_radius+5.0*scale_ui
+ var min_x:=safe_rect.position.x+r
+ var max_x:=maxf(min_x,safe_rect.position.x+safe_rect.size.x*.45-r)
+ var min_y:=safe_rect.position.y+r
+ var max_y:=maxf(min_y,safe_rect.end.y-r)
+ return Vector2(clampf(c.x,min_x,max_x),clampf(c.y,min_y,max_y))
 
 func set_joystick(active:bool,c:=Vector2.ZERO,amount:=Vector2.ZERO)->void:
  var next_vector:=amount if active else Vector2.ZERO
@@ -168,14 +276,15 @@ func set_joystick(active:bool,c:=Vector2.ZERO,amount:=Vector2.ZERO)->void:
 
 func set_modal(v:bool)->void:
  if modal!=v:
+  clear_actions()
   modal=v
+  look_hint.visible=not modal
   queue_redraw()
  confirm_btn.visible=modal
  cancel_btn.visible=modal
  trade_title.visible=modal
  jump_btn.visible=not modal
  move_hint.visible=not modal
- look_hint.visible=not modal
  if modal:
   offer_btn.visible=false
   talk_btn.visible=false
@@ -188,6 +297,8 @@ func button_at(p:Vector2)->Button:
 
 func is_ui_hit(p:Vector2)->bool:
  if button_at(p)!=null:return true
+ if status_panel.has_point(p) or (modal and trade_panel.has_point(p)):return true
+ if dialogue.visible and not dialogue.text.is_empty() and dialogue.get_global_rect().has_point(p):return true
  # Other modules can register their actual controls using this group.
  for item in get_tree().get_nodes_in_group("aurora_touch_ui"):
   if item is Control and item.is_visible_in_tree() and item.get_global_rect().has_point(p):return true
@@ -214,9 +325,11 @@ func clear_actions()->void:
 func _draw()->void:
  if safe_rect.size.x<=0:return
  var s:=scale_ui
- draw_style_box(panel_style(Color(.018,.035,.048,.76),Color(.48,.72,.76,.33),roundi(14*s)),status_panel)
+ if is_instance_valid(_status_style):
+  draw_style_box(_status_style,status_panel)
  if modal:
-  draw_style_box(panel_style(Color(.018,.035,.048,.94),Color(.42,.85,.86,.70),roundi(18*s)),trade_panel)
+  if is_instance_valid(_trade_style):
+   draw_style_box(_trade_style,trade_panel)
   return
  var c:=joystick_center
  var alpha:=.85 if joystick_active else .54

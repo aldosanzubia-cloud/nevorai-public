@@ -77,6 +77,8 @@ func run():
  expect(a.scan_events==1 and a._device.stream==a.SCAN,"scan effect dispatches own nonmusical sweep")
  var q=m.quality.audio_button
  expect(is_instance_valid(q) and q.text=="Sonido · Normal","level button")
+ tap(m.quality.menu_button.get_global_rect().get_center(),16)
+ await frames(3)
  tap(q.get_global_rect().get_center(),17)
  expect(a.mode==0 and q.text=="Sonido · Silencio","direct touch mute")
  for p in a.get_children():expect(not p.playing,"muted voices stop")

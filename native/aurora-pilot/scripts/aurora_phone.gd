@@ -91,13 +91,45 @@ func _rect(c:Control,r:Rect2)->void:
  c.position=r.position
  c.size=r.size
 
-func apply_layout(v:Vector2,safe:Rect2,scale:float)->void:
+func apply_layout(v:Vector2,safe:Rect2,scale:float,portrait:=false,anchor_y:=-1.0)->void:
  size=v
  safe_rect=safe
  scale_ui=clampf(scale,.2,1.0)
+ var is_portrait:bool=portrait or safe.size.y>safe.size.x
  var s:=scale_ui
+ if is_portrait:
+  var m:float=clampf(12.0*s,8.0,14.0)
+  var btn_w:float=clampf(114.0*s,92.0,124.0)
+  var btn_h:float=clampf(48.0*s,45.0,50.0)
+  var top_y:float=anchor_y if anchor_y>=safe.position.y else safe.position.y+m+84.0
+  open_button.text="▣  Tel." if btn_w<112.0 else "▣  Teléfono"
+  open_button.add_theme_font_size_override("font_size",clampi(roundi(16.0*s),12,17))
+  _rect(open_button,Rect2(Vector2(safe.position.x+m,top_y),Vector2(btn_w,btn_h)))
+  var width:=minf(safe.size.x-20.0,360.0)
+  var height:=minf(safe.size.y-32.0,470.0)
+  panel_rect=Rect2(safe.get_center()-Vector2(width,height)*.5,Vector2(width,height))
+  _rect(frame,panel_rect)
+  var margin:=clampf(16.0*s,12.0,18.0)
+  var inner:=width-2.0*margin
+  var modal_btn_h:=clampf(52.0*s,46.0,56.0)
+  var btn_font:=clampi(roundi(17.0*s),13,18)
+  for b in [medical_button,security_button,close_button]:
+   b.add_theme_font_size_override("font_size",btn_font)
+  heading.add_theme_font_size_override("font_size",clampi(roundi(19.0*s),14,20))
+  caption.add_theme_font_size_override("font_size",clampi(roundi(14.0*s),11,15))
+  status.add_theme_font_size_override("font_size",clampi(roundi(16.0*s),12,17))
+  _rect(heading,Rect2(margin,14.0,inner,30.0))
+  _rect(caption,Rect2(margin,44.0,inner,24.0))
+  _rect(medical_button,Rect2(margin,78.0,inner,modal_btn_h))
+  _rect(security_button,Rect2(margin,78.0+modal_btn_h+10.0,inner,modal_btn_h))
+  var status_top:float=78.0+modal_btn_h*2.0+20.0
+  var close_top:float=height-modal_btn_h-14.0
+  _rect(status,Rect2(margin,status_top,inner,maxf(60.0,close_top-status_top-10.0)))
+  _rect(close_button,Rect2(margin,close_top,inner,modal_btn_h))
+  return
  # Below the status/dialogue, above the idle joystick. The opener is the only
  # phone control shown during ordinary gameplay.
+ open_button.text="▣  Teléfono"
  open_button.add_theme_font_size_override("font_size",maxi(8,roundi(25*s)))
  _rect(open_button,Rect2(safe.position+Vector2(18,232)*s,Vector2(188,94)*s))
  var width:=minf(safe.size.x-32*s,590*s)

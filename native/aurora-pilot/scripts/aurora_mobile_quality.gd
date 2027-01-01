@@ -1,4 +1,5 @@
 extends Node
+signal menu_visibility_changed()
 ## Local presentation preferences. No resolution changes, gameplay effects,
 ## telemetry, or claims of measured performance without a graphical device.
 enum Preset { SAVING, BALANCED, HIGH }
@@ -8,6 +9,7 @@ const PREF_SECTION := "display"
 const PREF_KEY := "quality"
 var current_mode:int=Preset.BALANCED
 var diagnostics_enabled:=false
+var menu_open:=false
 var _sun:DirectionalLight3D
 var _rain:CPUParticles3D
 var _original_shadow_mode:int
@@ -41,11 +43,17 @@ var _last_sample_count:=0
 var _diag_focused:=true
 var _diag_paused:=false
 var _safe_rect:=Rect2(16,16,1248,688)
+var _ui_scale:=1.0
+var _portrait:=false
+var _anchor_top_y:=-1.0
 var panel:PanelContainer
+var menu_button:Button
 var quality_button:Button
 var diagnostics_button:Button
 var diagnostics_label:Label
+var _panel_margin:MarginContainer
 var _panel_stack:VBoxContainer
+var _drawer_box:VBoxContainer
 var audio_button:Button
 var _audio:Node
 var held_actions:Dictionary={}
@@ -125,67 +133,165 @@ func _cycle_audio()->void:
  _audio.cycle_mode()
  if is_instance_valid(audio_button):audio_button.text=_audio.level_label()
 
+func _make_style(bg:Color,edge:Color,radius:int,border:=1)->StyleBoxFlat:
+ var sb:=StyleBoxFlat.new()
+ sb.bg_color=bg
+ sb.border_color=edge
+ sb.set_border_width_all(border)
+ sb.set_corner_radius_all(radius)
+ return sb
+
+func _style_button(button:Button,accent:bool,radius:int)->void:
+ button.focus_mode=Control.FOCUS_NONE
+ button.mouse_filter=Control.MOUSE_FILTER_STOP
+ button.clip_text=true
+ button.add_theme_color_override("font_color",Color(.95,1.0,1.0))
+ button.add_theme_color_override("font_hover_color",Color.WHITE)
+ button.add_theme_color_override("font_pressed_color",Color.WHITE)
+ button.add_theme_color_override("font_disabled_color",Color(.60,.68,.70))
+ var base:=Color(.055,.20,.24,.92) if accent else Color(.035,.075,.095,.92)
+ var edge:=Color(.36,.83,.85,.86) if accent else Color(.46,.68,.74,.74)
+ button.add_theme_stylebox_override("normal",_make_style(base,edge,radius))
+ button.add_theme_stylebox_override("hover",_make_style(base.lightened(.16),edge,radius))
+ button.add_theme_stylebox_override("pressed",_make_style(base.lightened(.24),Color.WHITE,radius))
+ button.add_theme_stylebox_override("disabled",_make_style(Color(.03,.05,.06,.72),Color(.32,.40,.43,.5),radius))
+
 func build_ui(layer:CanvasLayer)->void:
  panel=PanelContainer.new()
  panel.name="MobileQualityPanel"
- panel.custom_minimum_size=Vector2(287,0)
+ panel.mouse_filter=Control.MOUSE_FILTER_STOP
+ panel.add_theme_stylebox_override("panel",_make_style(Color(.018,.038,.052,.84),Color(.42,.78,.82,.52),14))
  layer.add_child(panel)
  panel.resized.connect(_position_panel)
- var margin:=MarginContainer.new()
- for side in ["left","right","top","bottom"]:margin.add_theme_constant_override("margin_"+side,6)
- panel.add_child(margin)
+ _panel_margin=MarginContainer.new()
+ for side in ["left","right","top","bottom"]:_panel_margin.add_theme_constant_override("margin_"+side,4)
+ panel.add_child(_panel_margin)
  var stack:=VBoxContainer.new()
  _panel_stack=stack
- stack.add_theme_constant_override("separation",6)
- margin.add_child(stack)
+ stack.add_theme_constant_override("separation",4)
+ _panel_margin.add_child(stack)
+ menu_button=Button.new()
+ menu_button.name="QualityMenuToggle"
+ menu_button.text="⚙"
+ menu_button.tooltip_text="Mostrar u ocultar ajustes de gráficos, sonido y medición"
+ _style_button(menu_button,true,12)
+ menu_button.pressed.connect(toggle_menu)
+ stack.add_child(menu_button)
+ _drawer_box=VBoxContainer.new()
+ _drawer_box.name="QualityDrawer"
+ _drawer_box.add_theme_constant_override("separation",4)
+ _drawer_box.visible=false
+ stack.add_child(_drawer_box)
  quality_button=Button.new()
- quality_button.custom_minimum_size=Vector2(273,46)
- quality_button.add_theme_font_size_override("font_size",20)
+ quality_button.name="QualityModeButton"
+ _style_button(quality_button,false,10)
  quality_button.pressed.connect(cycle_mode)
- stack.add_child(quality_button)
+ _drawer_box.add_child(quality_button)
  diagnostics_button=Button.new()
- diagnostics_button.custom_minimum_size=Vector2(273,46)
- diagnostics_button.add_theme_font_size_override("font_size",18)
+ diagnostics_button.name="DiagnosticsToggleButton"
  diagnostics_button.text="Medición local · No"
  diagnostics_button.tooltip_text="Para comparar el meteorito: activa antes del aviso y mantén el mismo sitio, vista y perfil hasta 2 s después."
  diagnostics_button.toggle_mode=true
+ _style_button(diagnostics_button,false,10)
  diagnostics_button.toggled.connect(set_diagnostics)
- stack.add_child(diagnostics_button)
+ _drawer_box.add_child(diagnostics_button)
  if is_instance_valid(_audio):
   audio_button=Button.new()
-  audio_button.custom_minimum_size=Vector2(273,46)
-  audio_button.add_theme_font_size_override("font_size",18)
+  audio_button.name="AudioModeButton"
   audio_button.text=_audio.level_label()
   audio_button.tooltip_text="Volumen local: silencio, suave, normal"
+  _style_button(audio_button,false,10)
   audio_button.pressed.connect(_cycle_audio)
-  stack.add_child(audio_button)
+  _drawer_box.add_child(audio_button)
  diagnostics_label=Label.new()
- diagnostics_label.custom_minimum_size=Vector2(273,0)
+ diagnostics_label.name="DiagnosticsReadout"
  diagnostics_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
- diagnostics_label.add_theme_font_size_override("font_size",16)
+ diagnostics_label.add_theme_color_override("font_color",Color(.91,.98,.99))
  diagnostics_label.text=""
  diagnostics_label.visible=false
  diagnostics_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
  stack.add_child(diagnostics_label)
- _position_panel()
+ _apply_responsive_metrics()
  _refresh_ui()
+
+func set_menu_open(open:bool)->void:
+ if menu_open==open:return
+ # A held action belongs to the drawer that was visible at press time.
+ clear_actions()
+ menu_open=open
+ if is_instance_valid(_drawer_box):_drawer_box.visible=menu_open
+ _refresh_ui()
+ _fit_diagnostic_panel()
+ _fit_diagnostic_panel.call_deferred()
+ menu_visibility_changed.emit()
+
+func toggle_menu()->void:
+ set_menu_open(not menu_open)
 
 func set_safe_rect(rect:Rect2)->void:
  # The caller supplies viewport-logical safe bounds, already inset for device cutouts.
  if rect.size.x<=0.0 or rect.size.y<=0.0:return
  _safe_rect=rect
- _position_panel()
+ _portrait=rect.size.y>rect.size.x
+ _ui_scale=clampf(minf(rect.size.x/430.0,rect.size.y/844.0),.55,1.0) if _portrait else clampf(minf(rect.size.x/1280.0,rect.size.y/720.0),.2,1.0)
+ _anchor_top_y=-1.0
+ _apply_responsive_metrics()
+ _fit_diagnostic_panel()
+
+func set_layout(rect:Rect2,ui_scale:float,portrait:=false,anchor_top_y:=-1.0)->void:
+ if rect.size.x<=0.0 or rect.size.y<=0.0:return
+ _safe_rect=rect
+ _ui_scale=clampf(ui_scale,.2,1.0)
+ _portrait=portrait
+ _anchor_top_y=anchor_top_y
+ _apply_responsive_metrics()
+ _fit_diagnostic_panel()
+
+func _drawer_width()->float:
+ var max_w:float=maxf(150.0,_safe_rect.size.x*(.66 if _portrait else .34))
+ if not _portrait and _safe_rect.size.x<=740.0:
+  max_w=minf(max_w,206.0)
+ return clampf(256.0*_ui_scale,168.0,minf(256.0,max_w))
+
+func _apply_responsive_metrics()->void:
+ if not is_instance_valid(panel):return
+ var pad:int=3 if _safe_rect.size.y<400.0 or _portrait else 5
+ if is_instance_valid(_panel_margin):
+  for side in ["left","right","top","bottom"]:_panel_margin.add_theme_constant_override("margin_"+side,pad)
+ var compact_side:float=clampf(50.0*_ui_scale,38.0,48.0) if not _portrait else clampf(48.0*_ui_scale,42.0,46.0)
+ var compact_h:float=clampf(42.0*_ui_scale,32.0,44.0) if not _portrait else clampf(46.0*_ui_scale,42.0,46.0)
+ var drawer_w:float=_drawer_width()
+ var btn_h:float=clampf(42.0*_ui_scale,28.0,42.0) if not _portrait else clampf(44.0*_ui_scale,40.0,44.0)
+ var toggle_font:int=clampi(roundi(22.0*_ui_scale),16,22)
+ var btn_font:int=clampi(roundi(17.0*_ui_scale),11,18)
+ var diag_font:int=clampi(roundi(15.0*_ui_scale),10,15)
+ if is_instance_valid(menu_button):
+  menu_button.add_theme_font_size_override("font_size",toggle_font if not menu_open else clampi(btn_font+1,12,17))
+  menu_button.custom_minimum_size=Vector2(drawer_w,compact_h) if menu_open else Vector2(compact_side,compact_h)
+ for b in [quality_button,diagnostics_button,audio_button]:
+  if is_instance_valid(b):
+   b.custom_minimum_size=Vector2(drawer_w,btn_h)
+   b.add_theme_font_size_override("font_size",btn_font)
+ if is_instance_valid(diagnostics_label):
+  diagnostics_label.custom_minimum_size=Vector2(drawer_w if menu_open else minf(drawer_w,200.0),0)
+  diagnostics_label.add_theme_font_size_override("font_size",diag_font)
+ var target_w:float=drawer_w+float(pad*2) if (menu_open or diagnostics_enabled) else compact_side+float(pad*2)
+ panel.custom_minimum_size=Vector2(target_w,0)
 
 func _position_panel()->void:
  if not is_instance_valid(panel):return
  var width:=maxf(panel.size.x,panel.get_combined_minimum_size().x)
- panel.position=Vector2(maxf(_safe_rect.position.x,_safe_rect.end.x-width),_safe_rect.position.y)
+ var height:=maxf(panel.size.y,panel.get_combined_minimum_size().y)
+ var top_y:float=_anchor_top_y if _anchor_top_y>=_safe_rect.position.y else _safe_rect.position.y
+ var x:float=clampf(_safe_rect.end.x-width,_safe_rect.position.x,maxf(_safe_rect.position.x,_safe_rect.end.x-width))
+ var y:float=clampf(top_y,_safe_rect.position.y,maxf(_safe_rect.position.y,_safe_rect.end.y-height))
+ panel.position=Vector2(x,y)
 
 func blocks_touch(pos:Vector2)->bool:
  return is_instance_valid(panel) and panel.visible and panel.get_global_rect().has_point(pos)
 
 func button_at(pos:Vector2)->Button:
- for b in [quality_button,diagnostics_button,audio_button]:
+ for b in [menu_button,quality_button,diagnostics_button,audio_button]:
   if is_instance_valid(b) and b.is_visible_in_tree() and b.get_global_rect().has_point(pos):return b
  return null
 
@@ -200,7 +306,8 @@ func handle_touch_button(event:InputEventScreenTouch)->bool:
  var button:Button=held_actions[event.index]
  held_actions.erase(event.index)
  if not event.canceled and is_instance_valid(button) and not button.disabled and button.is_visible_in_tree() and button.get_global_rect().has_point(event.position):
-  if button==diagnostics_button:set_diagnostics(not diagnostics_enabled)
+  if button==menu_button:toggle_menu()
+  elif button==diagnostics_button:set_diagnostics(not diagnostics_enabled)
   elif button==audio_button:_cycle_audio()
   else:cycle_mode()
  return true
@@ -209,18 +316,24 @@ func clear_actions()->void:
  held_actions.clear()
 
 func _refresh_ui()->void:
+ if is_instance_valid(menu_button):
+  menu_button.text="✕  Ajustes" if menu_open else "⚙"
+ if is_instance_valid(_drawer_box):
+  _drawer_box.visible=menu_open
  if not is_instance_valid(quality_button):return
- quality_button.text="Gráficos · "+NAMES[current_mode]
+ quality_button.text="◈ Gráficos · "+NAMES[current_mode]
  quality_button.tooltip_text="Cambia entre Ahorro, Equilibrado y Alto"
  if is_instance_valid(diagnostics_label) and diagnostics_enabled:
   diagnostics_label.text=diagnostic_text()
 
 func set_diagnostics(enabled:bool)->void:
+ # Toggling the readout changes button geometry; revoke earlier held actions.
+ clear_actions()
  diagnostics_enabled=enabled
  _reset_measurement()
  if not is_instance_valid(diagnostics_label):return
  diagnostics_button.set_pressed_no_signal(enabled)
- diagnostics_button.text="Medición local · "+("Sí" if enabled else "No")
+ diagnostics_button.text="◎ Medición · "+("Sí" if enabled else "No")
  diagnostics_label.visible=enabled
  diagnostics_label.text=diagnostic_text() if enabled else ""
  # The collapsed panel must not leave an invisible enlarged touch shield.
@@ -229,7 +342,10 @@ func set_diagnostics(enabled:bool)->void:
 
 func _fit_diagnostic_panel()->void:
  if not is_instance_valid(panel):return
- if is_instance_valid(_panel_stack):_panel_stack.add_theme_constant_override("separation",3 if diagnostics_enabled else 6)
+ _apply_responsive_metrics()
+ var sep:int=2 if (diagnostics_enabled or _safe_rect.size.y<400.0) else 4
+ if is_instance_valid(_panel_stack):_panel_stack.add_theme_constant_override("separation",sep)
+ if is_instance_valid(_drawer_box):_drawer_box.add_theme_constant_override("separation",sep)
  panel.reset_size()
  _position_panel()
 
@@ -402,4 +518,3 @@ func format_impact()->String:
 
 func _impact_row(row:Dictionary)->String:
  return "%.1f/ %s/ %.1f/ %d/ %d" % [row.fps,"%.1f" % row.p95 if row.p95>=0 else "—",row.worst,row.over,row.n]
-
