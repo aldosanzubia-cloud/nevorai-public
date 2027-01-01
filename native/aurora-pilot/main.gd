@@ -30,6 +30,7 @@ const PoliceFoundation=preload("res://scripts/aurora_police_foundation.gd")
 var police_foundation:Node3D
 var police_station:Node3D
 var police_officer:Node3D
+var observatory:Node3D
 var rover:CharacterBody3D
 var rover_input_suspended:=false
 const Resident=preload("res://scripts/market_resident.gd")
@@ -139,6 +140,11 @@ func _ready() -> void:
    world.add_child(police_foundation)
    police_station=police_foundation.station
   else:candidate.free()
+ var observation_candidate:=preload("res://scripts/aurora_observatory.gd").new()
+ if observation_candidate.setup(expansion):
+  observatory=observation_candidate
+  world.add_child(observatory)
+ else:observation_candidate.free()
  civic_buildings=CivicBuildings.new()
  world.add_child(civic_buildings)
  civic_buildings.setup(expansion)
@@ -663,13 +669,14 @@ func police_compact_room()->bool:
 # Weather, audio and health use the same position-based physical shelter predicates.
 # Preserve all existing shelters; entering the hall is not treatment.
 func covered_civic_space(feet:Vector3)->bool:
- return (is_instance_valid(civic_workers) and civic_workers.covered(feet)) or (is_instance_valid(bank) and bank.inside_bank(feet)) or (is_instance_valid(city_hall) and is_instance_valid(city_hall.municipal_hall) and city_hall.municipal_hall.covered(feet)) or (is_instance_valid(police_station) and police_station.covered(feet))
+ return (is_instance_valid(civic_workers) and civic_workers.covered(feet)) or (is_instance_valid(bank) and bank.inside_bank(feet)) or (is_instance_valid(city_hall) and is_instance_valid(city_hall.municipal_hall) and city_hall.municipal_hall.covered(feet)) or (is_instance_valid(police_station) and police_station.covered(feet)) or (is_instance_valid(observatory) and observatory.covered(feet))
 
 func inside_interior()->bool:
- return inside_market() or inside_clinic() or inside_bank() or inside_city_hall() or inside_police_station() or (is_instance_valid(civic_buildings) and civic_buildings.inside_building(avatar.position))
+ return inside_market() or inside_clinic() or inside_bank() or inside_city_hall() or inside_police_station() or (is_instance_valid(observatory) and observatory.inside(avatar.position)) or (is_instance_valid(civic_buildings) and civic_buildings.inside_building(avatar.position))
 
 func region_name()->String:
  if is_instance_valid(rover) and rover.riding:return "Aurora · Rover civil"
+ if is_instance_valid(observatory) and observatory.inside(avatar.position):return "Interior · Observatorio"
  if inside_market():return "Interior · Mercado"
  if inside_clinic():return "Interior · Clínica"
  if inside_bank():return "Interior · Banco"
@@ -989,6 +996,10 @@ func interact_primary()->bool:
    clear_touch();jump_buffer=0.0;jump_requested=false;coyote_timer=0.0
    dialogue_label.text="Circuito civil de Aurora · joystick para conducir.";talk_timer=5.0
    refresh_hud();return true
+ if not offer_open and is_instance_valid(observatory) and observatory.interaction_ready(avatar):
+  var report:String=observatory.read_status(weather,meteorite)
+  if not report.is_empty():
+   dialogue_label.text=report;talk_timer=6.0;refresh_hud();return true
  if not offer_open and is_instance_valid(meteorite) and meteorite.start():
   refresh_hud()
   return true
@@ -1187,6 +1198,8 @@ func refresh_hud() -> void:
   next_offer_text="Observar meteorito"
   next_offer_visible=true
   next_offer_disabled=false
+ if not offer_open and not civic_modal and is_instance_valid(observatory) and observatory.interaction_ready(avatar):
+  next_offer_text="Consultar clima";next_offer_visible=true;next_offer_disabled=false
  if not offer_open and not civic_modal and is_instance_valid(rover):
   if rover.riding:
    next_offer_text="Bajar del rover" if rover.speed<=rover.EXIT_SPEED else "Detén el rover"
