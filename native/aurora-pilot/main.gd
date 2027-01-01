@@ -57,6 +57,11 @@ const Inhabitants=preload("res://scripts/aurora_inhabitants.gd")
 var inhabitants:Node3D
 const CivicWorkers=preload("res://scripts/aurora_civic_workers.gd")
 var civic_workers:Node3D
+const CityHall=preload("res://scripts/aurora_city_hall.gd")
+var city_hall:Node3D
+const CityHallUI=preload("res://scripts/aurora_city_hall_ui.gd")
+var city_hall_ui:Control
+var city_hall_sync_timer:=0.0
 var talk_btn:Button
 var dialogue_label:Label
 var talk_timer:=0.0
@@ -152,6 +157,9 @@ func _ready() -> void:
  civic_workers.name="CivicWorkers"
  world.add_child(civic_workers)
  civic_workers.setup(pilot_state,avatar,expansion,civic_buildings)
+ city_hall=CityHall.new()
+ world.add_child(city_hall)
+ city_hall.setup(pilot_state,avatar,expansion,weather,{"weather":weather,"emergency":emergency,"civic_workers":civic_workers})
  weather.civic_shelter=Callable(civic_workers,"covered")
  audio=SpatialAudio.new()
  audio.name="SpatialFoley"
@@ -628,6 +636,11 @@ func make_hud() -> void:
  phone.opened_changed.connect(_on_phone_opened)
  phone.aid_requested.connect(_request_emergency)
  phone.aid_cancel_requested.connect(_cancel_emergency)
+ city_hall_ui=CityHallUI.new()
+ city_hall_ui.name="AuroraCityHallUI"
+ layer.add_child(city_hall_ui)
+ city_hall_ui.opened_changed.connect(_on_city_hall_opened)
+ city_hall_ui.work_requested.connect(_on_city_hall_work_requested)
  sync_quality_layout()
  get_viewport().size_changed.connect(clear_touch)
  get_viewport().size_changed.connect(sync_quality_layout)
@@ -636,6 +649,7 @@ func _on_quality_menu_changed()->void:
  # Old gameplay button presses must not survive a utility layout transition.
  if is_instance_valid(touch_hud):touch_hud.clear_actions()
  if is_instance_valid(phone):phone.clear_actions()
+ if is_instance_valid(city_hall_ui):city_hall_ui.clear_actions()
 
 func sync_quality_layout()->void:
  if not is_instance_valid(touch_hud):return
@@ -647,6 +661,8 @@ func sync_quality_layout()->void:
   quality.set_layout(touch_hud.safe_rect.grow(-inset),touch_hud.scale_ui,is_portrait,top_anchor)
  if is_instance_valid(phone):
   phone.apply_layout(touch_hud.size,touch_hud.safe_rect,touch_hud.scale_ui,is_portrait,top_anchor)
+ if is_instance_valid(city_hall_ui):
+  city_hall_ui.apply_layout(touch_hud.size,touch_hud.safe_rect,touch_hud.scale_ui,is_portrait)
 
 func _update_phone_response(message:String)->void:
  if not is_instance_valid(phone) or not is_instance_valid(emergency):return
@@ -675,11 +691,29 @@ func _on_phone_opened(value:bool)->void:
  quality.panel.visible=not value
  refresh_hud()
 
+func _on_city_hall_opened(value:bool)->void:
+ clear_touch()
+ if value and is_instance_valid(quality):quality.set_menu_open(false)
+ touch_hud.visible=not value
+ if is_instance_valid(quality) and is_instance_valid(quality.panel):quality.panel.visible=not value
+ if is_instance_valid(phone):phone.set_available(not value and not offer_open)
+ refresh_hud()
+
+func _on_city_hall_work_requested()->void:
+ if not is_instance_valid(city_hall) or not is_instance_valid(city_hall_ui) or not city_hall_ui.opened:return
+ if offer_open or (is_instance_valid(phone) and phone.opened):return
+ var res:Dictionary=city_hall.request_municipal_workshop_repair()
+ city_hall_ui.sync_snapshot(city_hall.snapshot(),String(res.get("message","")))
+ dialogue_label.text=String(res.get("message",""))
+ talk_timer=5.0
+ refresh_hud()
+
 func talk_to_resident()->bool:
  if is_instance_valid(fabrication):fabrication.reset_quote()
- if offer_open or (is_instance_valid(phone) and phone.opened) or not is_instance_valid(resident):return false
+ if offer_open or (is_instance_valid(phone) and phone.opened) or (is_instance_valid(city_hall_ui) and city_hall_ui.opened) or not is_instance_valid(resident):return false
  var target=inhabitants.nearby() if is_instance_valid(inhabitants) and not resident.talk_ready() else resident
  if target==null and is_instance_valid(civic_workers):target=civic_workers.nearby()
+ if target==null and is_instance_valid(city_hall) and city_hall.talk_ready():target=city_hall
  if is_instance_valid(civic_workers) and target!=civic_workers.maia:civic_workers.reset_quote()
  if is_instance_valid(impact_quest) and target!=impact_quest.robot:impact_quest.reset_offer()
  if target==null:return false
@@ -756,7 +790,7 @@ func advance_garden(dt:float)->void:
 
 func interact_primary()->bool:
  if is_instance_valid(impact_quest):impact_quest.reset_offer()
- if is_instance_valid(phone) and phone.opened:return false
+ if (is_instance_valid(phone) and phone.opened) or (is_instance_valid(city_hall_ui) and city_hall_ui.opened):return false
  if not offer_open and is_instance_valid(meteorite) and meteorite.start():
   refresh_hud()
   return true
@@ -794,6 +828,9 @@ func interact_primary()->bool:
   talk_timer=6.0
   refresh_hud()
   return true
+ if not offer_open and is_instance_valid(city_hall) and is_instance_valid(city_hall_ui) and (city_hall.desk_ready() or city_hall.talk_ready()):
+  city_hall_ui.open(city_hall.snapshot())
+  return true
  if not gear.has("scanner"):return open_trade()
  if garden_ready():return interact_garden()
  if not scan_ready():return false
@@ -806,7 +843,7 @@ func interact_primary()->bool:
  return true
 
 func open_trade() -> bool:
- if (is_instance_valid(phone) and phone.opened) or not trade_range() or credits<SCANNER_COST or gear.has("scanner"):
+ if (is_instance_valid(phone) and phone.opened) or (is_instance_valid(city_hall_ui) and city_hall_ui.opened) or not trade_range() or credits<SCANNER_COST or gear.has("scanner"):
   return false
  offer_open=true
  if is_instance_valid(quality):quality.set_menu_open(false)
@@ -847,12 +884,14 @@ func clear_touch() -> void:
   touch_hud.set_joystick(false)
  if is_instance_valid(quality):quality.clear_actions()
  if is_instance_valid(phone):phone.clear_actions()
+ if is_instance_valid(city_hall_ui):city_hall_ui.clear_actions()
 
 func _notification(what:int) -> void:
  if what==NOTIFICATION_APPLICATION_FOCUS_OUT or what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_WM_WINDOW_FOCUS_OUT:
   clear_touch()
   if is_instance_valid(quality):quality.set_menu_open(false)
   if is_instance_valid(phone):phone.close()
+  if is_instance_valid(city_hall_ui):city_hall_ui.close()
 
 func refresh_hud() -> void:
  if not is_instance_valid(hud): return
@@ -887,10 +926,11 @@ func refresh_hud() -> void:
  if is_instance_valid(meteorite) and not meteorite.hint().is_empty() and (meteorite.phase!="complete" or not is_instance_valid(impact_quest) or pilot_state.impact_quest_snapshot().stage=="idle"):task=meteorite.hint()
  var status_text="%d Vélix · %s · %s\n%s\n%s" % [credits,loc,weather.weather_name if is_instance_valid(weather) else "Despejado",task,pilot_state.save_status]
  if hud.text!=status_text:hud.text=status_text
+ var hall_modal:bool=is_instance_valid(city_hall_ui) and city_hall_ui.opened
  touch_hud.set_modal(offer_open)
- if is_instance_valid(phone):phone.set_available(not offer_open)
+ if is_instance_valid(phone):phone.set_available(not offer_open and not hall_modal)
  if is_instance_valid(quality) and is_instance_valid(quality.panel):
-  var show_quality:bool=not offer_open and not (is_instance_valid(phone) and phone.opened)
+  var show_quality:bool=not offer_open and not (is_instance_valid(phone) and phone.opened) and not hall_modal
   if quality.panel.visible!=show_quality:
    quality.clear_actions()
    quality.panel.visible=show_quality
@@ -901,11 +941,15 @@ func refresh_hud() -> void:
    quality.set_menu_open(false)
    quality_rect=quality.panel.get_global_rect() if show_quality else Rect2()
    touch_hud.reflow_for_quality(quality_rect)
-  var next_look_hint:bool=not offer_open and touch_hud.look_layout_clear and not quality_rect.intersects(touch_hud.look_hint.get_global_rect())
+  var next_look_hint:bool=not offer_open and not hall_modal and touch_hud.look_layout_clear and not quality_rect.intersects(touch_hud.look_hint.get_global_rect())
   if touch_hud.look_hint.visible!=next_look_hint:touch_hud.look_hint.visible=next_look_hint
  var next_offer_text:String=("Sembrar semilla" if stage=="empty" else "Cosechar fibra") if garden_available else ("Escanear eco" if gear.has("scanner") else "Ver escáner")
  var next_offer_visible:bool=((scan_available or garden_available) if gear.has("scanner") else trade_range()) and not offer_open
  var next_offer_disabled:bool=not next_offer_visible or (not gear.has("scanner") and credits<SCANNER_COST)
+ if not offer_open and not hall_modal and is_instance_valid(city_hall) and (city_hall.desk_ready() or city_hall.talk_ready()):
+  next_offer_text="Abrir Ayuntamiento"
+  next_offer_visible=true
+  next_offer_disabled=false
  if not work_action.is_empty():
   next_offer_text={"wood":"Recoger madera","stone":"Recoger piedra","build":"Restaurar refugio"}[work_action]
   next_offer_visible=true
@@ -940,11 +984,12 @@ func refresh_hud() -> void:
  if is_instance_valid(talk_btn):
   var other=inhabitants.nearby() if is_instance_valid(inhabitants) else null
   if other==null and is_instance_valid(civic_workers):other=civic_workers.nearby()
+  if other==null and is_instance_valid(city_hall) and city_hall.talk_ready():other=city_hall
   var near_sair:bool=is_instance_valid(resident) and resident.talk_ready()
   var next_talk_text:String="Hablar con Sair" if near_sair or other==null else ("Hablar con "+other.citizen_name)
   if not near_sair and is_instance_valid(civic_workers) and other==civic_workers.maia and civic_workers.quote_active():next_talk_text="Confirmar 20 Vélix"
   if not near_sair and is_instance_valid(impact_quest) and other==impact_quest.robot and impact_quest.offer_armed and impact_quest.can_dialogue():next_talk_text="Aceptar misión"
-  var next_talk_visible:bool=(near_sair or other!=null) and not offer_open
+  var next_talk_visible:bool=(near_sair or other!=null) and not offer_open and not hall_modal
   if talk_btn.text!=next_talk_text:
    talk_btn.text=next_talk_text
    touch_hud.fit_action_text(talk_btn)
@@ -953,23 +998,28 @@ func refresh_hud() -> void:
 func _physics_process(dt:float) -> void:
  if not is_instance_valid(avatar): return
  var phone_modal:bool=is_instance_valid(phone) and phone.opened
+ var hall_modal:bool=is_instance_valid(city_hall_ui) and city_hall_ui.opened
+ var ui_modal:bool=phone_modal or hall_modal
  var offer_modal_start:bool=offer_open
- if is_instance_valid(fabrication):fabrication.update_quote(dt,phone_modal or offer_open or Input.get_vector("left","right","forward","back").length()>.1 or touch_move.length()>.1)
- if is_instance_valid(impact_quest):impact_quest.update_offer(phone_modal or offer_open or Input.get_vector("left","right","forward","back").length()>.1 or touch_move.length()>.1)
- if not phone_modal and Input.is_action_just_pressed("talk_resident"):talk_to_resident()
+ if is_instance_valid(fabrication):fabrication.update_quote(dt,ui_modal or offer_open or Input.get_vector("left","right","forward","back").length()>.1 or touch_move.length()>.1)
+ if is_instance_valid(impact_quest):impact_quest.update_offer(ui_modal or offer_open or Input.get_vector("left","right","forward","back").length()>.1 or touch_move.length()>.1)
+ if not ui_modal and Input.is_action_just_pressed("talk_resident"):talk_to_resident()
  if talk_timer>0:
   talk_timer-=dt
   if talk_timer<=0:dialogue_label.text=""
- if not phone_modal:
+ if not ui_modal:
   if Input.is_action_just_pressed("interact"): interact_primary()
   if Input.is_action_just_pressed("confirm_trade"): confirm_trade()
   if Input.is_action_just_pressed("cancel_trade"): cancel_trade()
- elif Input.is_action_just_pressed("cancel_trade"):phone.close()
+ elif Input.is_action_just_pressed("cancel_trade"):
+  if phone_modal:phone.close()
+  if hall_modal:city_hall_ui.close()
  if offer_open and not trade_range():cancel_trade()
+ if hall_modal and is_instance_valid(city_hall) and not city_hall.desk_ready() and not city_hall.talk_ready():city_hall_ui.close()
  var intent=Input.get_vector("left","right","forward","back")+touch_move
  if intent.length()>1: intent=intent.normalized()
  # Closing a modal and pressing jump in the same tick must not replay input.
- var modal_blocked:bool=offer_modal_start or offer_open or phone_modal
+ var modal_blocked:bool=offer_modal_start or offer_open or ui_modal or (is_instance_valid(city_hall_ui) and city_hall_ui.opened)
  var keyboard_jump_held:bool=Input.is_action_pressed("jump")
  if not keyboard_jump_held:jump_key_blocked=false
  if modal_blocked:
@@ -1033,6 +1083,13 @@ func _physics_process(dt:float) -> void:
  advance_garden(dt)
  if is_instance_valid(health):health.sample(dt,body_speed,inside_market() or inside_clinic() or (is_instance_valid(civic_workers) and civic_workers.covered(avatar.position)))
  _sync_emergency_status()
+ if is_instance_valid(city_hall_ui) and city_hall_ui.opened and is_instance_valid(city_hall):
+  city_hall_sync_timer+=dt
+  if city_hall_sync_timer>=0.25:
+   city_hall_sync_timer=0.0
+   city_hall_ui.sync_snapshot(city_hall.snapshot())
+ else:
+  city_hall_sync_timer=0.0
  if is_instance_valid(camera) and is_instance_valid(quality):
   district_lod.update(avatar.global_position,camera.global_position,quality.current_mode)
  refresh_hud()
@@ -1041,12 +1098,15 @@ func _input(event:InputEvent) -> void:
  if not is_instance_valid(touch_hud):return
  var rect:Rect2=touch_hud.safe_rect
  # Prevent mouse emulation from firing a direct multi-touch action twice.
- if event is InputEventMouseButton and event.device==InputEvent.DEVICE_ID_EMULATION and ((is_instance_valid(phone) and (phone.opened or phone.button_at(event.position)!=null)) or touch_hud.button_at(event.position)!=null or (is_instance_valid(quality) and quality.button_at(event.position)!=null)):
+ if event is InputEventMouseButton and event.device==InputEvent.DEVICE_ID_EMULATION and ((is_instance_valid(city_hall_ui) and (city_hall_ui.opened or city_hall_ui.button_at(event.position)!=null)) or (is_instance_valid(phone) and (phone.opened or phone.button_at(event.position)!=null)) or touch_hud.button_at(event.position)!=null or (is_instance_valid(quality) and quality.button_at(event.position)!=null)):
   get_viewport().set_input_as_handled()
   return
  if event is InputEventScreenTouch:
   if event.canceled:
    clear_touch()
+   return
+  if is_instance_valid(city_hall_ui) and city_hall_ui.handle_touch(event):
+   get_viewport().set_input_as_handled()
    return
   if is_instance_valid(phone) and phone.handle_touch(event):
    get_viewport().set_input_as_handled()
@@ -1073,6 +1133,9 @@ func _input(event:InputEvent) -> void:
    look_id=-1
    look_previous=Vector2.ZERO
  elif event is InputEventScreenDrag:
+  if is_instance_valid(city_hall_ui) and city_hall_ui.handle_drag(event):
+   get_viewport().set_input_as_handled()
+   return
   if is_instance_valid(phone) and (phone.opened or phone.held_actions.has(event.index)):
    get_viewport().set_input_as_handled()
    return
@@ -1096,6 +1159,6 @@ func _input(event:InputEvent) -> void:
    if not valid_sample:rel=rel.limit_length(140.0*scale)
    yaw-=rel.x*gain
    pitch=clamp(pitch-rel.y*gain,-.65,.16)
- elif event is InputEventMouseMotion and (event.button_mask&MOUSE_BUTTON_MASK_RIGHT)!=0 and not offer_open and not (is_instance_valid(phone) and phone.opened) and not touch_hud.is_ui_hit(event.position):
+ elif event is InputEventMouseMotion and (event.button_mask&MOUSE_BUTTON_MASK_RIGHT)!=0 and not offer_open and not (is_instance_valid(phone) and phone.opened) and not (is_instance_valid(city_hall_ui) and city_hall_ui.opened) and not touch_hud.is_ui_hit(event.position):
   yaw-=event.relative.x*.005
   pitch=clamp(pitch-event.relative.y*.005,-.65,.16)
