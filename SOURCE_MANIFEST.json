@@ -15,6 +15,22 @@
     "bytes": 3118,
     "sha256": "0829ec7c8c80f3c10d9b2155fdbcc825a0ef57c5854b4a777c0a1afa0bcf1135"
   },
+  "docs/screenshots/police_station_exterior_front.png": {
+    "bytes": 1196057,
+    "sha256": "ca4a6021a823cbdd16c56ffd49361de46b1edcc94ff95d2bedfe802fd2917626"
+  },
+  "docs/screenshots/police_station_interior_lobby.png": {
+    "bytes": 955250,
+    "sha256": "01ac3abe593cf26f66001f51ca1ace167fd44685fef418af2b690c6a90ac78c3"
+  },
+  "docs/screenshots/police_station_interior_office.png": {
+    "bytes": 1029044,
+    "sha256": "8ed00753ab6b408563c126c757acd7cc59d1ffc9298202be8d8cd37e01308663"
+  },
+  "docs/screenshots/police_station_patrol_bays.png": {
+    "bytes": 1284605,
+    "sha256": "a24940618726135559ec62ada5c32961be2eb8e0cf3c1175ae9c427704fccb33"
+  },
   "native/aurora-pilot/README.md": {
     "bytes": 6105,
     "sha256": "2da9df399b0b5a7007b6b8c2025722f2d8c38440750002b01be4c269ff873527"
@@ -583,6 +599,14 @@
     "bytes": 545,
     "sha256": "a22684941e941956a9bf9fe186e599ab6df32cfc89ed52efe68e1c5c45e803a5"
   },
+  "native/aurora-pilot/scenes/aurora_police_station.tscn": {
+    "bytes": 191,
+    "sha256": "eb8c8c914bb94922a91bf548d2d98e698ce5eb85550de92876cfeea5beb8d11d"
+  },
+  "native/aurora-pilot/scenes/police_station_demo.tscn": {
+    "bytes": 187,
+    "sha256": "057a8861b87226e46020e980ab0068678233401409834086d27d1503d3a5ca57"
+  },
   "native/aurora-pilot/scripts/aurora_ambulance.gd": {
     "bytes": 6270,
     "sha256": "7bb9e6974958ee09e3f1393cc488a3af07f8f19d1323f1be31e479057247408a"
@@ -919,6 +943,22 @@
     "bytes": 20,
     "sha256": "f662373ee1e9fb1a46837a23eed9f9a47acca6855f04f89970a14a4adeb58283"
   },
+  "native/aurora-pilot/scripts/aurora_police_door.gd": {
+    "bytes": 12396,
+    "sha256": "e7760b23a9d0c50513c81ffcd05a3038e717ca8d831682520be22cecb94e3c3e"
+  },
+  "native/aurora-pilot/scripts/aurora_police_door.gd.uid": {
+    "bytes": 19,
+    "sha256": "2d54f18eace6910f367dead9b623eac18be5d6e79d53411eb095ebfbbfe855e7"
+  },
+  "native/aurora-pilot/scripts/aurora_police_station.gd": {
+    "bytes": 57736,
+    "sha256": "6650d1de957c53dabd9a502f7c8a502354bcd9a68f51fb25aab73d0fd0042536"
+  },
+  "native/aurora-pilot/scripts/aurora_police_station.gd.uid": {
+    "bytes": 20,
+    "sha256": "d36fad1ad287ea8fbbcc602a8722620f06c678b70ffb7803bb7cff3d08d0bb56"
+  },
   "native/aurora-pilot/scripts/aurora_spatial_audio.gd": {
     "bytes": 7522,
     "sha256": "32add9e7516d818f40774490e32ab503c0c546a2ce578272604b39c6db49685c"
@@ -966,6 +1006,14 @@
   "native/aurora-pilot/scripts/market_resident.gd.uid": {
     "bytes": 20,
     "sha256": "7ab2e3d5713ca7b07bee66d215f6fe85d2d46b3afbf77285c3facfec8b5e4dd8"
+  },
+  "native/aurora-pilot/scripts/police_station_demo.gd": {
+    "bytes": 15117,
+    "sha256": "b171e2110a33f2fed9ec54ffcfe814b4c040460efe9041687f2629313f5035bd"
+  },
+  "native/aurora-pilot/scripts/police_station_demo.gd.uid": {
+    "bytes": 20,
+    "sha256": "fd7b14eb56c1fe4c227139af701b2712dd575a424971cfcc14266bd858a13ba7"
   },
   "native/aurora-pilot/scripts/synthetic_state.gd": {
     "bytes": 40985,
@@ -1450,6 +1498,14 @@
   "native/aurora-pilot/tests/planter_beds_smoke.gd.uid": {
     "bytes": 20,
     "sha256": "ff4ca3c97363caf71398ed6a86d03d7c81cda353045ae9b71c2edd13718c3f8b"
+  },
+  "native/aurora-pilot/tests/police_station_smoke.gd": {
+    "bytes": 16551,
+    "sha256": "b452a488ae6900357d5dcd1a65df49468deb3924a871aa1491939d7e39eede3f"
+  },
+  "native/aurora-pilot/tests/police_station_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "810ded6c60010189aa8caad39e58f5b649dba6a2d58d5f78cb132167fd1aea13"
   },
   "native/aurora-pilot/tests/resident_animation_cadence_smoke.gd": {
     "bytes": 3857,
