@@ -24,6 +24,7 @@ var impact_quest:Node3D
 const CivicBuildings=preload("res://scripts/aurora_civic_buildings.gd")
 var civic_buildings:Node3D
 var clinic_loaded:=false
+var clinic_door:Node3D
 const Resident=preload("res://scripts/market_resident.gd")
 const Weather=preload("res://scripts/aurora_weather.gd")
 const Echo=preload("res://scripts/aurora_echo.gd")
@@ -127,6 +128,9 @@ func _ready() -> void:
  world.add_child(civic_buildings)
  civic_buildings.setup(expansion)
  make_avatar()
+ clinic_door=preload("res://scripts/aurora_municipal_door.gd").new()
+ world.add_child(clinic_door)
+ clinic_door.setup(avatar,true)
  echo=Echo.new()
  world.add_child(echo)
  echo.set_recorded(pilot_state.state.discovery_receipt!=null)
