@@ -773,6 +773,12 @@ func rebuild() -> void:
 	_quad(matte, Vector3(B_E - WALL - 0.066, FLOOR_Y + 1.31, -2.52), Vector3(0, 0, 0.22), Vector3(0, 0.11, 0), Vector3.LEFT, Color("#1f5a75"))
 	_quad(matte, Vector3(B_E - WALL - 0.066, FLOOR_Y + 1.66, -2.56), Vector3(0, 0, 0.14), Vector3(0, 0.12, 0), Vector3.LEFT, Color("#24748f"))
 
+	# V50: a distinct Alba-inspired architectural crown, mounted on the
+	# original solid atrium parapet. It reuses both existing LOD batches,
+	# not new surfaces, lights, colliders or textures.
+	_build_alba_crown(det_near_metal, det_near_accent, false)
+	_build_alba_crown(det_far_metal, det_far_accent, true)
+
 	# ---------------------------------------------------------
 	# 8. Commit Shared Meshes & Explicit 2-Level Detail LOD
 	# ---------------------------------------------------------
@@ -835,6 +841,78 @@ func rebuild() -> void:
 
 	_built = true
 	_update_lod(true)
+
+
+# Original Alba motif: two climbing faceted metal wings, a recessed
+# blue-green seed of light, and a roof-mounted structural foot.
+# The actual parapet ends at y=4.52; all new material intersects it at
+# y=4.38..4.52, above and behind the existing canopy signs.
+func _build_alba_crown(metal: SurfaceTool, accent: SurfaceTool, far: bool) -> void:
+	var graphite := Color("#263d48")
+	var steel := Color("#587780")
+	var facet := Color("#376369")
+	var edge := Color("#82a6a5")
+	var light := Color(0.72, 1.0, 0.77)
+	# One continuous foot attaches the assembly across the solid roof/crest.
+	_box(metal, Vector3(-3.39,4.38,4.07),Vector3(1.79,4.64,4.52),graphite,false)
+	var left: Array[Vector2] = [Vector2(-3.25,4.57),Vector2(-1.39,4.57),Vector2(-1.15,5.12),Vector2(-1.75,5.54),Vector2(-3.25,4.86)]
+	var right: Array[Vector2] = []
+	for i in range(left.size()-1,-1,-1):
+		right.append(Vector2(-1.60-left[i].x,left[i].y))
+	for wing: Array[Vector2] in [left,right]:
+		_crown_prism(metal,wing,4.10,4.56 if far else 4.62,0.0 if far else 0.12,steel,graphite,edge)
+	# A compact solid mount holds the luminous seed between the two wings.
+	_box(metal,Vector3(-1.00,4.49,4.18),Vector3(-0.60,4.77,4.57),graphite,false)
+	var jewel: Array[Vector2] = [Vector2(-0.8,4.65),Vector2(-0.43,5.05),Vector2(-0.8,5.49),Vector2(-1.17,5.05)]
+	_crown_prism(metal,jewel,4.16,4.61,0.0 if far else 0.09,facet,graphite,edge)
+	var core: Array[Vector2] = [Vector2(-0.8,4.77),Vector2(-0.56,5.05),Vector2(-0.8,5.37),Vector2(-1.04,5.05)]
+	# The small glass-like accent is physically seated in the front housing.
+	# It is unshaded like the existing architectural trim; no light emitted.
+	_crown_prism(accent,core,4.605,4.665,0.0,light,Color(0.50,.70,.60),light)
+	if not far:
+		# A second shallow raised facet on each wing gives architectural depth
+		# at close range, rather than adding a flat decal/logo.
+		var left_panel: Array[Vector2] = [Vector2(-2.98,4.83),Vector2(-1.80,5.35),Vector2(-1.42,5.09),Vector2(-1.64,4.77)]
+		var right_panel: Array[Vector2] = []
+		for i in range(left_panel.size()-1,-1,-1):
+			right_panel.append(Vector2(-1.60-left_panel[i].x,left_panel[i].y))
+		for panel: Array[Vector2] in [left_panel,right_panel]:
+			_crown_prism(metal,panel,4.605,4.70,.055,facet,graphite,edge)
+		# Two shallow seat brackets and two tiny cyan inlays, physically
+		# interlocked into the foot, away from the support paths and signage.
+		for x: float in [-2.70,1.10]:
+			_box(metal,Vector3(x-.12,4.38,4.00),Vector3(x+.12,4.72,4.45),steel,false)
+			_box(accent,Vector3(x-.08,4.53,4.510),Vector3(x+.08,4.58,4.536),light,false)
+
+# Convex polygon extrusion with finite front/back/side normals and an
+# optional shallow bevel in the existing metal material. All surfaces use
+# the same batched vertex attributes and clockwise Godot face convention.
+func _crown_prism(st: SurfaceTool, poly: Array[Vector2], back: float, front: float, bevel: float, color: Color, side_color: Color, edge_color: Color) -> void:
+	var center:=Vector2.ZERO
+	for p: Vector2 in poly:center+=p
+	center/=float(poly.size())
+	var inner: Array[Vector2]=[]
+	for p: Vector2 in poly:inner.append(p.lerp(center,bevel))
+	var outer_z:=front if bevel<=0.0 else front-0.055
+	for i in range(1,poly.size()-1):
+		_tri_list(st,[Vector3(poly[0].x,poly[0].y,back),Vector3(poly[i].x,poly[i].y,back),Vector3(poly[i+1].x,poly[i+1].y,back)],Vector3.FORWARD,side_color,1.0)
+		_tri_list(st,[Vector3(inner[0].x,inner[0].y,front),Vector3(inner[i].x,inner[i].y,front),Vector3(inner[i+1].x,inner[i+1].y,front)],Vector3.BACK,color,1.0)
+	for i in range(poly.size()):
+		var j:=(i+1)%poly.size()
+		var a:=Vector3(poly[i].x,poly[i].y,back)
+		var b:=Vector3(poly[j].x,poly[j].y,back)
+		var c:=Vector3(poly[j].x,poly[j].y,outer_z)
+		var d:=Vector3(poly[i].x,poly[i].y,outer_z)
+		var side_n:=(b-a).cross(c-a).normalized()
+		var xy_out:=(poly[i]+poly[j])*.5-center
+		if side_n.dot(Vector3(xy_out.x,xy_out.y,0))<0:side_n=-side_n
+		_tri_list(st,[a,b,c,a,c,d],side_n,side_color,1.0)
+		if bevel>0.0:
+			var e:=Vector3(inner[j].x,inner[j].y,front)
+			var f:=Vector3(inner[i].x,inner[i].y,front)
+			var edge_n:=(c-d).cross(f-d).normalized()
+			if edge_n.z<0:edge_n=-edge_n
+			_tri_list(st,[d,c,e,d,e,f],edge_n,edge_color,1.0)
 
 
 func _build_bench(wood_st: SurfaceTool, metal_st: SurfaceTool, _matte_st: SurfaceTool, center: Vector3, along_x: bool, length_: float, wood_col: Color, frame_col: Color) -> void:

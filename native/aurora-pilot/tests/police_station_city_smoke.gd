@@ -60,10 +60,10 @@ func run():
  var prior_quality:int=m.quality.current_mode
  check(m.quality.set_mode(0,false),"Ahorro selectable")
  await frames(ceili(hz*.3))
- check(m.police_station.quality_mode==0 and m.police_station.selected_triangles==2498,"Ahorro actual far mesh at spawn")
+ check(m.police_station.quality_mode==0 and m.police_station.selected_triangles==2578,"Ahorro actual far mesh at spawn")
  check(m.quality.set_mode(2,false),"Alto selectable")
  await frames(ceili(hz*.3))
- check(m.police_station.quality_mode==2 and m.police_station.selected_triangles==3158,"Alto exact near mesh even from spawn")
+ check(m.police_station.quality_mode==2 and m.police_station.selected_triangles==3354,"Alto exact near mesh even from spawn")
  m.quality.set_mode(prior_quality,false)
  var credits:int=m.credits
  await walk(Vector2(0,m.avatar.position.z))

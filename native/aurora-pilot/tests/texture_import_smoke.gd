@@ -48,7 +48,7 @@ func run():
  require(is_instance_valid(lamps) and lamps.triangles==864 and lamps.surfaces==2 and m.world.get_node("OriginalWorldContext").removed_street_lamp_faces==84,"V41 original four lamps replaced by two batched surfaces")
  var station=m.police_station
  var foundation=m.police_foundation
- require(is_instance_valid(station) and station.triangles_near==3158 and station.triangles_far==2498 and station.selected_triangles in [3158,2498] and station.surface_count==9,"V44 verified reduced station geometry")
+ require(is_instance_valid(station) and station.triangles_near==3354 and station.triangles_far==2578 and station.selected_triangles in [3354,2578] and station.surface_count==9,"V50 original station plus bounded Alba crown")
  require(is_instance_valid(foundation) and foundation.triangles==312 and foundation.surfaces==2 and foundation.collider_count==9,"V44 exact foundation geometry")
  var guard=m.police_officer
  require(is_instance_valid(guard) and guard.officer_art.loaded and guard.officer_art.triangle_levels==[10554,5670,2834,1360] and guard.officer_triangles==1360 and guard.officer_art.surfaces==2,"V45 officer far selected resource budget")
