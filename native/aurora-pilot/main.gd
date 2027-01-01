@@ -30,6 +30,8 @@ const PoliceFoundation=preload("res://scripts/aurora_police_foundation.gd")
 var police_foundation:Node3D
 var police_station:Node3D
 var police_officer:Node3D
+var rover:CharacterBody3D
+var rover_input_suspended:=false
 const Resident=preload("res://scripts/market_resident.gd")
 const Weather=preload("res://scripts/aurora_weather.gd")
 const Echo=preload("res://scripts/aurora_echo.gd")
@@ -233,6 +235,12 @@ func _ready() -> void:
   else:
    world.remove_child(guard)
    guard.free()
+ if expansion.east_pocket_enabled and is_instance_valid(police_station):
+  var civil_rover:=preload("res://scripts/aurora_rover.gd").new()
+  if civil_rover.setup(expansion):
+   world.add_child(civil_rover)
+   rover=civil_rover
+  else:civil_rover.free()
  impact_quest=ImpactQuest.new()
  world.add_child(impact_quest)
  impact_quest.setup(pilot_state,avatar,inhabitants.members[0],expansion,meteorite)
@@ -660,6 +668,7 @@ func inside_interior()->bool:
  return inside_market() or inside_clinic() or inside_bank() or inside_city_hall() or inside_police_station() or (is_instance_valid(civic_buildings) and civic_buildings.inside_building(avatar.position))
 
 func region_name()->String:
+ if is_instance_valid(rover) and rover.riding:return "Aurora · Rover civil"
  if inside_market():return "Interior · Mercado"
  if inside_clinic():return "Interior · Clínica"
  if inside_bank():return "Interior · Banco"
@@ -879,6 +888,7 @@ func _on_bank_transfer_requested(kind:String,amount:int,expected_seq:int,expecte
  refresh_hud()
 
 func talk_to_resident()->bool:
+ if is_instance_valid(rover) and rover.riding:return false
  if is_instance_valid(fabrication):fabrication.reset_quote()
  if offer_open or (is_instance_valid(phone) and phone.opened) or (is_instance_valid(city_hall_ui) and city_hall_ui.opened) or (is_instance_valid(bank_ui) and bank_ui.opened) or not is_instance_valid(resident):return false
  var target=inhabitants.nearby() if is_instance_valid(inhabitants) and not resident.talk_ready() else resident
@@ -961,8 +971,23 @@ func advance_garden(dt:float)->void:
   if pilot_state.advance_garden(rain):garden.update_state(pilot_state.state.garden,pilot_state.garden_stage())
 
 func interact_primary()->bool:
+ if rover_input_suspended and is_instance_valid(rover) and rover.riding:return false
  if is_instance_valid(impact_quest):impact_quest.reset_offer()
  if (is_instance_valid(phone) and phone.opened) or (is_instance_valid(city_hall_ui) and city_hall_ui.opened) or (is_instance_valid(bank_ui) and bank_ui.opened):return false
+ if not offer_open and is_instance_valid(rover) and not rover_input_suspended:
+  if rover.riding:
+   if not rover.exit_vehicle(avatar,body_visual):
+    dialogue_label.text="Detén el rover y busca espacio libre para bajar.";talk_timer=4.0
+    return false
+   if is_instance_valid(audio):audio.set_player_driving(false)
+   clear_touch();jump_buffer=0.0;jump_requested=false;coyote_timer=0.0
+   dialogue_label.text="Rover estacionado.";talk_timer=3.0
+   refresh_hud();return true
+  if rover.can_board(avatar) and rover.board(avatar,body_visual):
+   if is_instance_valid(audio):audio.set_player_driving(true)
+   clear_touch();jump_buffer=0.0;jump_requested=false;coyote_timer=0.0
+   dialogue_label.text="Circuito civil de Aurora · joystick para conducir.";talk_timer=5.0
+   refresh_hud();return true
  if not offer_open and is_instance_valid(meteorite) and meteorite.start():
   refresh_hud()
   return true
@@ -1069,6 +1094,9 @@ func _notification(what:int) -> void:
   if is_instance_valid(phone):phone.close()
   if is_instance_valid(city_hall_ui):city_hall_ui.close()
   if is_instance_valid(bank_ui):bank_ui.close()
+  rover_input_suspended=true
+ elif what in [NOTIFICATION_APPLICATION_FOCUS_IN,NOTIFICATION_APPLICATION_RESUMED,NOTIFICATION_WM_WINDOW_FOCUS_IN]:
+  rover_input_suspended=false
 
 func refresh_hud() -> void:
  if not is_instance_valid(hud): return
@@ -1101,13 +1129,14 @@ func refresh_hud() -> void:
   if not health_hint.is_empty():task=health_hint
  if is_instance_valid(emergency) and emergency.phase!="idle":task=emergency.status_text()
  if is_instance_valid(meteorite) and not meteorite.hint().is_empty() and (meteorite.phase!="complete" or not is_instance_valid(impact_quest) or pilot_state.impact_quest_snapshot().stage=="idle"):task=meteorite.hint()
+ if is_instance_valid(rover) and rover.riding:task="Circuito este · %.0f km/h%s" % [rover.speed*3.6," · Límite / obstáculo" if rover.blocked else ""]
  var status_text="%d Vélix · %s · %s\n%s\n%s" % [credits,loc,weather.weather_name if is_instance_valid(weather) else "Despejado",task,pilot_state.save_status]
  if hud.text!=status_text:hud.text=status_text
  var hall_modal:bool=is_instance_valid(city_hall_ui) and city_hall_ui.opened
  var bank_modal:bool=is_instance_valid(bank_ui) and bank_ui.opened
  var civic_modal:bool=hall_modal or bank_modal
  touch_hud.set_modal(offer_open)
- if is_instance_valid(phone):phone.set_available(not offer_open and not civic_modal)
+ if is_instance_valid(phone):phone.set_available(not offer_open and not civic_modal and not (is_instance_valid(rover) and rover.riding))
  if is_instance_valid(quality) and is_instance_valid(quality.panel):
   var show_quality:bool=not offer_open and not (is_instance_valid(phone) and phone.opened) and not civic_modal
   if quality.panel.visible!=show_quality:
@@ -1157,6 +1186,14 @@ func refresh_hud() -> void:
   next_offer_text="Observar meteorito"
   next_offer_visible=true
   next_offer_disabled=false
+ if not offer_open and not civic_modal and is_instance_valid(rover):
+  if rover.riding:
+   next_offer_text="Bajar del rover" if rover.speed<=rover.EXIT_SPEED else "Detén el rover"
+   next_offer_visible=true
+   next_offer_disabled=rover.speed>rover.EXIT_SPEED
+   jump_btn.visible=false
+  elif rover.can_board(avatar):
+   next_offer_text="Subir al rover";next_offer_visible=true;next_offer_disabled=false
  if offer_btn.text!=next_offer_text:
   offer_btn.text=next_offer_text
   touch_hud.fit_action_text(offer_btn)
@@ -1174,7 +1211,7 @@ func refresh_hud() -> void:
   var next_talk_text:String="Hablar con Sair" if near_sair or other==null else ("Hablar con "+other.citizen_name)
   if not near_sair and is_instance_valid(civic_workers) and other==civic_workers.maia and civic_workers.quote_active():next_talk_text="Confirmar 20 Vélix"
   if not near_sair and is_instance_valid(impact_quest) and other==impact_quest.robot and impact_quest.offer_armed and impact_quest.can_dialogue():next_talk_text="Aceptar misión"
-  var next_talk_visible:bool=(near_sair or other!=null) and not offer_open and not civic_modal
+  var next_talk_visible:bool=(near_sair or other!=null) and not offer_open and not civic_modal and not (is_instance_valid(rover) and rover.riding)
   if talk_btn.text!=next_talk_text:
    talk_btn.text=next_talk_text
    touch_hud.fit_action_text(talk_btn)
@@ -1195,7 +1232,7 @@ func _physics_process(dt:float) -> void:
   if talk_timer<=0:dialogue_label.text=""
  if not ui_modal:
   if Input.is_action_just_pressed("interact"): interact_primary()
-  if Input.is_action_just_pressed("confirm_trade"): confirm_trade()
+  if Input.is_action_just_pressed("confirm_trade") and not (is_instance_valid(rover) and rover.riding): confirm_trade()
   if Input.is_action_just_pressed("cancel_trade"): cancel_trade()
  elif Input.is_action_just_pressed("cancel_trade"):
   if phone_modal:phone.close()
@@ -1212,9 +1249,9 @@ func _physics_process(dt:float) -> void:
  var modal_blocked:bool=offer_modal_start or offer_open or ui_modal or (is_instance_valid(city_hall_ui) and city_hall_ui.opened) or (is_instance_valid(bank_ui) and bank_ui.opened)
  var keyboard_jump_held:bool=Input.is_action_pressed("jump")
  if not keyboard_jump_held:jump_key_blocked=false
- if modal_blocked:
+ if modal_blocked or (is_instance_valid(rover) and rover.riding):
   if keyboard_jump_held:jump_key_blocked=true
-  intent=Vector2.ZERO
+  if modal_blocked:intent=Vector2.ZERO
   jump_requested=false
   jump_buffer=0.0
   coyote_timer=0.0
@@ -1229,45 +1266,54 @@ func _physics_process(dt:float) -> void:
   elif coyote_timer>0.0:
    coyote_timer=maxf(0.0,coyote_timer-dt)
  camera_rig.step_orientation(dt,pivot,yaw,pitch)
- var target=Vector3(intent.x,0,intent.y).rotated(Vector3.UP,camera_rig.smoothed_yaw)*3.9*(health.speed_multiplier() if is_instance_valid(health) else 1.0)
- var accel:float=18.0 if avatar.is_on_floor() else 11.0
- avatar.velocity.x=move_toward(avatar.velocity.x,target.x,accel*dt)
- avatar.velocity.z=move_toward(avatar.velocity.z,target.z,accel*dt)
- if jump_buffer>0.0 and coyote_timer>0.0:
-  avatar.velocity.y=3.6
-  jump_buffer=0.0
-  coyote_timer=0.0
- elif not avatar.is_on_floor():
-  avatar.velocity.y-=9.8*dt
- var previous_position:=avatar.position
- avatar.move_and_slide()
- if avatar.position.y < -3.0:
-  avatar.position=Vector3(3.8,STREET_Y+.03,DOOR_Z)
-  avatar.velocity=Vector3.ZERO
-  recovery_count+=1
-  clear_touch()
-  camera_rig.reset(pivot,arm,camera,yaw,pitch,avatar.position.y,inside_interior(),body_visual,inside_bank() or inside_city_hall() or police_compact_room())
- # Render locomotion from actual travelled distance, not an unfulfilled input
- # against a wall. Recovery jumps never become movement/animation speed.
- var travelled:=Vector2(avatar.position.x-previous_position.x,avatar.position.z-previous_position.z)
- body_speed=0.0 if travelled.length()>.5 else travelled.length()/maxf(dt,.001)
- var turn_delta:=0.0
- if body_speed>.12:
-  var heading:=atan2(-travelled.x,-travelled.y)
-  turn_delta=wrapf(heading-body_visual.rotation.y,-PI,PI)
-  body_visual.rotation.y=lerp_angle(body_visual.rotation.y,heading,1.0-exp(-14.0*dt))
- var grounded:=avatar.is_on_floor()
- if hero_loaded:
-  # Hysteresis avoids idle/walk/jog pop near small analog adjustments.
-  if body_speed<.12:locomotion_clip="Idle"
-  elif locomotion_clip=="Idle" and body_speed>.20:locomotion_clip="Walk"
-  if body_speed>2.9:locomotion_clip="Jog_Fwd"
-  elif locomotion_clip=="Jog_Fwd" and body_speed<2.65:locomotion_clip="Walk"
-  if animation_player.current_animation!=locomotion_clip:
-   animation_player.play(locomotion_clip,CameraRig.transition_blend(animation_player.current_animation,locomotion_clip))
-  animation_player.speed_scale=CameraRig.clip_speed_scale(locomotion_clip,body_speed,grounded)
- camera_rig.update_body_feel(dt,body_visual,body_speed,turn_delta,avatar.velocity.y,grounded)
- camera_rig.update(dt,pivot,arm,camera,yaw,pitch,avatar.position.y,body_speed,inside_interior(),inside_bank() or inside_city_hall() or police_compact_room())
+ var driving:bool=is_instance_valid(rover) and rover.riding
+ if is_instance_valid(rover):
+  var rover_intent:=Vector3.ZERO if rover_input_suspended else Vector3(intent.x,0,intent.y).rotated(Vector3.UP,camera_rig.smoothed_yaw)
+  rover.step_drive(dt,rover_intent,avatar,camera.global_position,quality.current_mode)
+ if driving:
+  body_speed=0.0
+  if hero_loaded and animation_player.current_animation!="Idle":animation_player.play("Idle")
+  camera_rig.update(dt,pivot,arm,camera,yaw,pitch,avatar.position.y,0.0,false,false,true)
+ else:
+  var target=Vector3(intent.x,0,intent.y).rotated(Vector3.UP,camera_rig.smoothed_yaw)*3.9*(health.speed_multiplier() if is_instance_valid(health) else 1.0)
+  var accel:float=18.0 if avatar.is_on_floor() else 11.0
+  avatar.velocity.x=move_toward(avatar.velocity.x,target.x,accel*dt)
+  avatar.velocity.z=move_toward(avatar.velocity.z,target.z,accel*dt)
+  if jump_buffer>0.0 and coyote_timer>0.0:
+   avatar.velocity.y=3.6
+   jump_buffer=0.0
+   coyote_timer=0.0
+  elif not avatar.is_on_floor():
+   avatar.velocity.y-=9.8*dt
+  var previous_position:=avatar.position
+  avatar.move_and_slide()
+  if avatar.position.y < -3.0:
+   avatar.position=Vector3(3.8,STREET_Y+.03,DOOR_Z)
+   avatar.velocity=Vector3.ZERO
+   recovery_count+=1
+   clear_touch()
+   camera_rig.reset(pivot,arm,camera,yaw,pitch,avatar.position.y,inside_interior(),body_visual,inside_bank() or inside_city_hall() or police_compact_room())
+  # Render locomotion from actual travelled distance, not an unfulfilled input
+  # against a wall. Recovery jumps never become movement/animation speed.
+  var travelled:=Vector2(avatar.position.x-previous_position.x,avatar.position.z-previous_position.z)
+  body_speed=0.0 if travelled.length()>.5 else travelled.length()/maxf(dt,.001)
+  var turn_delta:=0.0
+  if body_speed>.12:
+   var heading:=atan2(-travelled.x,-travelled.y)
+   turn_delta=wrapf(heading-body_visual.rotation.y,-PI,PI)
+   body_visual.rotation.y=lerp_angle(body_visual.rotation.y,heading,1.0-exp(-14.0*dt))
+  var grounded:=avatar.is_on_floor()
+  if hero_loaded:
+   # Hysteresis avoids idle/walk/jog pop near small analog adjustments.
+   if body_speed<.12:locomotion_clip="Idle"
+   elif locomotion_clip=="Idle" and body_speed>.20:locomotion_clip="Walk"
+   if body_speed>2.9:locomotion_clip="Jog_Fwd"
+   elif locomotion_clip=="Jog_Fwd" and body_speed<2.65:locomotion_clip="Walk"
+   if animation_player.current_animation!=locomotion_clip:
+    animation_player.play(locomotion_clip,CameraRig.transition_blend(animation_player.current_animation,locomotion_clip))
+   animation_player.speed_scale=CameraRig.clip_speed_scale(locomotion_clip,body_speed,grounded)
+  camera_rig.update_body_feel(dt,body_visual,body_speed,turn_delta,avatar.velocity.y,grounded)
+  camera_rig.update(dt,pivot,arm,camera,yaw,pitch,avatar.position.y,body_speed,inside_interior(),inside_bank() or inside_city_hall() or police_compact_room())
  if inside_market(): walked_inside=true
  elif walked_inside and avatar.position.x<5.1: walked_exit=true
  advance_garden(dt)
