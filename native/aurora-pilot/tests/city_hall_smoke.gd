@@ -87,7 +87,8 @@ func check_institutions_catalog():
  for id in expected_ids:
   check(seen.has(id), "missing institution in catalog: " + id)
  check(seen["city_hall"] == "active" and seen["clinic"] == "active", "active institutions mismatch")
- check(seen["bank"] == "planned" and seen["spaceport"] == "planned", "planned institutions mismatch")
+ check(Institutions.get_institution("bank").officer=="Mateo Vidal","bank officer registry")
+ check(seen["bank"] == "active" and seen["spaceport"] == "planned", "bank active, spaceport planned")
 
 func check_anti_forgery_and_legacy():
  var s = State.new()
@@ -233,7 +234,7 @@ func run():
  var report: String = m.city_hall_ui.report_label.text
  check(str(m.pilot_state.state.credits) in report, "live credits in report")
  check(m.weather.weather_name in report, "live weather in report")
- check("Vélix del jugador" in report, "balance explicitly belongs to player")
+ check("Vélix en cartera" in report, "wallet explicitly distinct from deposited account")
  var next_page:Vector2=m.city_hall_ui.next_button.get_global_rect().get_center()
  touch(33,next_page,true);touch(33,next_page,false)
  await frames(2)
