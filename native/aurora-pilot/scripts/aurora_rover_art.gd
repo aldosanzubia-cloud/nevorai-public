@@ -25,10 +25,23 @@ var far_wheel_mesh:ArrayMesh
 var far_active:=false
 var lod_mode:=-1
 var wheel_angle:=0.0
+var _body_uv_active:=false
+const PAINT_COLOR=preload("res://assets/rover/rover_paint_color.png")
+const PAINT_NORMAL=preload("res://assets/rover/rover_paint_normal.png")
+const PAINT_ROUGH=preload("res://assets/rover/rover_paint_rough.png")
 
 func _ready()->void:
  name="AuroraRoverArt"
  var body_mat:=_material(.49,.12)
+ # One shared atlas: photographic modulation only on paint/upper coat;
+ # trim, glass and lamps sample neutral patches. Same surface and LOD.
+ body_mat.albedo_texture=PAINT_COLOR
+ body_mat.normal_enabled=true
+ body_mat.normal_texture=PAINT_NORMAL
+ body_mat.normal_scale=.28
+ body_mat.roughness_texture=PAINT_ROUGH
+ body_mat.roughness_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_RED
+ body_mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
  var wheel_mat:=_material(.82,.04)
  near_body_mesh=_body(body_mat,false)
  far_body_mesh=_body(body_mat,true)
@@ -67,7 +80,27 @@ func _tri(s:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,out:Vector3,col:Color)->vo
  for p in ps:
   s.set_normal(n)
   s.set_color(col)
+  if _body_uv_active:s.set_uv(_body_uv(p,n,col))
   s.add_vertex(p)
+
+# Face-local planar coordinates using the dominant outward normal, in
+# body metres. Each triangle has a non-zero projected UV area and shares
+# its face orientation with its neighbour; SurfaceTool computes tangents.
+func _body_uv(p:Vector3,n:Vector3,col:Color)->Vector2:
+ var an:=n.abs()
+ var uv:Vector2
+ if an.x>=an.y and an.x>=an.z:
+  uv=Vector2((p.z+1.28)/2.56,1.0-p.y/1.48)
+  if n.x<0:uv.x=1.0-uv.x
+ elif an.y>=an.z:
+  uv=Vector2((p.x+.77)/1.54,(p.z+1.28)/2.56)
+  if n.y<0:uv.y=1.0-uv.y
+ else:
+  uv=Vector2((p.x+.77)/1.54,1.0-p.y/1.48)
+  if n.z>0:uv.x=1.0-uv.x
+ if col==PAINT or col==UPPER:
+  return Vector2(.03,.03)+uv*.69
+ return Vector2(.84,.84)+uv*.12
 
 func _quad(s:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,d:Vector3,out:Vector3,col:Color)->void:
  _tri(s,a,b,c,out,col)
@@ -99,6 +132,7 @@ func _ring(z:float,w:float,h:float)->Array[Vector3]:
  ]
 
 func _body(m:StandardMaterial3D,far:bool)->ArrayMesh:
+ _body_uv_active=true
  var s:=_batch(m)
  # Low bonnet, broadened mid-body and distinct rising rear deck.
  var rings:Array=[_ring(-1.18,.47,.62),_ring(-.96,.52,.69),_ring(-.48,.54,.77),_ring(.65,.54,.77),_ring(1.16,.49,.72)]
@@ -162,6 +196,8 @@ func _body(m:StandardMaterial3D,far:bool)->ArrayMesh:
   for z in [-.045,.50]:
    _box(s,Vector3(0,1.39,z),Vector3(.68,.028,.055),DARK)
   _box(s,Vector3(0,.775,.98),Vector3(.23,.025,.07),SHADE)
+ s.generate_tangents()
+ _body_uv_active=false
  return s.commit()
 
 func _side_corner(side:float,u:float,v:float)->Vector3:

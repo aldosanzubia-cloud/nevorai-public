@@ -37,3 +37,14 @@ Clips derivados de la edición Standard gratuita, acreditados a Quaternius. No s
 Los modelos de edificios, el diseño de escenarios e interfaz, las composiciones de materiales propios, los efectos de sonido no musicales generados y las adaptaciones de personajes se documentan en [assets/market-interior-manifest.json](native/aurora-pilot/assets/market-interior-manifest.json), [assets/audio/audio_manifest.json](native/aurora-pilot/assets/audio/audio_manifest.json) y las fuentes de autoría.
 
 Godot Engine, Blender y otras herramientas de desarrollo se instalan por separado y conservan sus propias licencias; no se distribuyen ejecutables de esos programas en esta copia. No se incluyen música comercial, personajes de terceros o recursos copiados de otros videojuegos.
+
+## ambientCG — Painted Metal 005, CC0 1.0
+
+Texturas derivadas de Painted Metal 005 de ambientCG.com (CC0 1.0 Universal),
+utilizadas en la pintura del rover civil. Solo se incorporan tres atlas
+derivados a 512 px; el archivo de distribución, sus escenas y sus demás
+mapas no se incluyen. El color original del rover permanece propio del juego.
+
+- [Activo original](https://ambientcg.com/view?id=PaintedMetal005)
+- [Licencia oficial](https://docs.ambientcg.com/license/) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+- [Archivos, hashes y transformación local](native/aurora-pilot/docs/provenance/ambientcg-rover-v49.json)

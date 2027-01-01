@@ -240,6 +240,7 @@ func _ready() -> void:
   if civil_rover.setup(expansion):
    world.add_child(civil_rover)
    rover=civil_rover
+   audio.attach_rover(rover)
   else:civil_rover.free()
  impact_quest=ImpactQuest.new()
  world.add_child(impact_quest)

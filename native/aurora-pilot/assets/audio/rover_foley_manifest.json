@@ -1,0 +1,28 @@
+{
+  "origin": "Original procedural nonmusical mechanical foley. Seed 49019; no external assets/samples/music/training data.",
+  "generator": "asset-source/create_rover_foley.py",
+  "files": [
+    {
+      "name": "rover_motor_v49.wav",
+      "duration_seconds": 2,
+      "sample_rate": 24000,
+      "channels": 1,
+      "peak_dbfs": -9.897630003167105,
+      "rms_dbfs": -21.57368353179086,
+      "loop_seam_difference": 0.000244140625,
+      "loop_seam_curvature": 0.001373291015625,
+      "sha256": "a8f9a44371126bf75c39dc4b773b6156f1070f806b57c3a52fdb831d06efb28d"
+    },
+    {
+      "name": "rover_rolling_v49.wav",
+      "duration_seconds": 2,
+      "sample_rate": 24000,
+      "channels": 1,
+      "peak_dbfs": -11.05687724071182,
+      "rms_dbfs": -23.037083672713948,
+      "loop_seam_difference": 0.00018310546875,
+      "loop_seam_curvature": 0.00067138671875,
+      "sha256": "803fb85d9e6b4e925b7a3e6dd35eb8e6a274590ba1ddd33a6bd3a9696138dad2"
+    }
+  ]
+}

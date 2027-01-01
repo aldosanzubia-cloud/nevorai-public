@@ -9,15 +9,15 @@
   },
   "README.md": {
     "bytes": 1526,
-    "sha256": "c10bdc3d80bad27e55ae4428020513da41f108c7d094a1b2a74365114d8cc5f2"
+    "sha256": "7f95e001c6aa4893cf57648e750ed92516ee117161aa89b83ae983d3bd59c53c"
   },
   "THIRD_PARTY_NOTICES.md": {
-    "bytes": 3118,
-    "sha256": "0829ec7c8c80f3c10d9b2155fdbcc825a0ef57c5854b4a777c0a1afa0bcf1135"
+    "bytes": 3764,
+    "sha256": "67534814281acb82a850bd10d175330d7df2da28fb646b4d90b71e4c1768b023"
   },
   "native/aurora-pilot/README.md": {
-    "bytes": 9217,
-    "sha256": "65fb0180d2a5921b383f31122e70bdd158bd306a6a6a85f777c622957dff6f6b"
+    "bytes": 9629,
+    "sha256": "408352f3b4366ef62cfe45f0723387639f0a60f7251a3576f3261b6316acef31"
   },
   "native/aurora-pilot/asset-source/.gdignore": {
     "bytes": 0,
@@ -30,6 +30,10 @@
   "native/aurora-pilot/asset-source/check_aurora_foley.py": {
     "bytes": 1317,
     "sha256": "6fa6cde4014c8e1c098743084adf5529db0205a869760d90a6234872ecadeaf4"
+  },
+  "native/aurora-pilot/asset-source/check_rover_foley.py": {
+    "bytes": 1333,
+    "sha256": "dc900a186e39c2ebc5693b2dfc9bd09276a4150164b4948f1b4e386a75214582"
   },
   "native/aurora-pilot/asset-source/create_aurora_app_icon.py": {
     "bytes": 1030,
@@ -46,6 +50,10 @@
   "native/aurora-pilot/asset-source/create_market_atlas.py": {
     "bytes": 2130,
     "sha256": "0f128dd5369c1f185f6c6bc5411e7c3fb3e74e741fa258714d2b7771b2a548ac"
+  },
+  "native/aurora-pilot/asset-source/create_rover_foley.py": {
+    "bytes": 2595,
+    "sha256": "1d26ec1c5ede021c7e2321d2fc552268cd9615df1dc450e0fb1f1a16189f6a28"
   },
   "native/aurora-pilot/asset-source/create_terrain_detail.py": {
     "bytes": 1283,
@@ -70,6 +78,10 @@
   "native/aurora-pilot/asset-source/market-interior.blend": {
     "bytes": 1308196,
     "sha256": "0bc70ccca6d9ebcfb1158749cfc48aeebc7f57d2256a7952a3407703ed94d02e"
+  },
+  "native/aurora-pilot/asset-source/prepare_rover_material.py": {
+    "bytes": 3838,
+    "sha256": "16042f1d7901ebada5d7f4a7d2743207cdbce5682372f34ab3d9f214adff3637"
   },
   "native/aurora-pilot/asset-source/render_market_comparison.py": {
     "bytes": 4364,
@@ -122,6 +134,26 @@
   "native/aurora-pilot/assets/audio/rain_shelter.wav.import": {
     "bytes": 507,
     "sha256": "273e8f70890889cd550e726e0d331a1dc72cbad3f937da942db4d50411d4e0f3"
+  },
+  "native/aurora-pilot/assets/audio/rover_foley_manifest.json": {
+    "bytes": 965,
+    "sha256": "52181b8a9f4115bc6f3ac63c2bced357c5438a7827a3fd3169a07d9a0a031d7f"
+  },
+  "native/aurora-pilot/assets/audio/rover_motor_v49.wav": {
+    "bytes": 96044,
+    "sha256": "a8f9a44371126bf75c39dc4b773b6156f1070f806b57c3a52fdb831d06efb28d"
+  },
+  "native/aurora-pilot/assets/audio/rover_motor_v49.wav.import": {
+    "bytes": 515,
+    "sha256": "7e15b6381c417694ac7e701849c1f51f8f9ce579a2fbe07a85ca7ed86a81da53"
+  },
+  "native/aurora-pilot/assets/audio/rover_rolling_v49.wav": {
+    "bytes": 96044,
+    "sha256": "803fb85d9e6b4e925b7a3e6dd35eb8e6a274590ba1ddd33a6bd3a9696138dad2"
+  },
+  "native/aurora-pilot/assets/audio/rover_rolling_v49.wav.import": {
+    "bytes": 522,
+    "sha256": "3ea1d4c1a8f3f3ec3c1bc393b35bb19ff1df40a52cb3e1d2042be57d9da904db"
   },
   "native/aurora-pilot/assets/audio/scanner_confirm.wav": {
     "bytes": 13484,
@@ -315,6 +347,30 @@
     "bytes": 1091,
     "sha256": "27049ef1a528bb9ebfe22211d208714079267735a1a614e663269554cbd620c5"
   },
+  "native/aurora-pilot/assets/rover/rover_paint_color.png": {
+    "bytes": 81914,
+    "sha256": "8e45fd351f4777ec6f8c71af5fea3f00cac5c9653bbf65c8997e3b778a5b2eab"
+  },
+  "native/aurora-pilot/assets/rover/rover_paint_color.png.import": {
+    "bytes": 1323,
+    "sha256": "1aa13dcc682cc11c53eedf848bb68fe18c8e2d816e622412355246514f3e363a"
+  },
+  "native/aurora-pilot/assets/rover/rover_paint_normal.png": {
+    "bytes": 167493,
+    "sha256": "39f8f7e64a5d09191080a64a9e3a51ab0477fb41514a954b5ce82d60b4543895"
+  },
+  "native/aurora-pilot/assets/rover/rover_paint_normal.png.import": {
+    "bytes": 1328,
+    "sha256": "4f5efd5932b288a81069cf0d320f3a1a07ff83747b47b515c1099cfdefa402e4"
+  },
+  "native/aurora-pilot/assets/rover/rover_paint_rough.png": {
+    "bytes": 102011,
+    "sha256": "e48fcb4cfe4025044fbcde39d96447ed28ebb1989a80264dd6c30c7d7aa1c5e3"
+  },
+  "native/aurora-pilot/assets/rover/rover_paint_rough.png.import": {
+    "bytes": 1323,
+    "sha256": "25c6355f280a271837478ec5d3fbd1305dda8abf59bcdf1f49acf19508771fe1"
+  },
   "native/aurora-pilot/assets/sair-vey.glb": {
     "bytes": 667596,
     "sha256": "53b8ba46d7570074ecaf99dd94a6402cbbea940f5e65fa1e657eefb635e38310"
@@ -475,6 +531,10 @@
     "bytes": 2239,
     "sha256": "ab743dd2220c21ad7a2aa60a1bf628b3d12cf5b29a2c6158941babb7a7e0c2e0"
   },
+  "native/aurora-pilot/docs/EXTERNAL_RESOURCE_REVIEW.md": {
+    "bytes": 6182,
+    "sha256": "4f1f15c26d4a7f78774f2974153cf6c1025b7fae3098d9a33ed8d84da1040bc6"
+  },
   "native/aurora-pilot/docs/V23_ANDROID_ENTRY_IDENTITY.md": {
     "bytes": 1529,
     "sha256": "6cdfb51eee1a28090ba414fed4b1f8f66ee937cdf638c0f31d462abea17e346f"
@@ -579,6 +639,14 @@
     "bytes": 2433,
     "sha256": "4e4effb1fd054ed20565499985f89a204e20eb2df35ad4e6c210691c8fc64638"
   },
+  "native/aurora-pilot/docs/V49_ROVER_PAINT.md": {
+    "bytes": 2297,
+    "sha256": "d726a2902eb04acd809b36bef8e4a53003b9cdeb624eaa421d24ba0b806585e6"
+  },
+  "native/aurora-pilot/docs/provenance/ambientcg-rover-v49.json": {
+    "bytes": 2798,
+    "sha256": "0136a4414d6b33c48e8537471f984c62b04b9e5ef48f3ccb5a2104e5de05d267"
+  },
   "native/aurora-pilot/docs/provenance/market-lab.json": {
     "bytes": 11061,
     "sha256": "544b60d15b8a674e861cfcff0d4ebe65b0ed992b719f9a173bf7b3697fafa695"
@@ -596,12 +664,12 @@
     "sha256": "3bdef3d651539ba3690abaa0aad23598bbb0b37abc69802549f153ecf8f2f2e7"
   },
   "native/aurora-pilot/export_presets.cfg": {
-    "bytes": 1749,
-    "sha256": "1468441268d095ea2351c262bc6aa7ce3c3940b7960ffb1a095df5364a5d0a7d"
+    "bytes": 1827,
+    "sha256": "2237ce707fc44875f833aeb9af9b8e321f7301a0da33274be1820cf8ed6a8de5"
   },
   "native/aurora-pilot/main.gd": {
-    "bytes": 70026,
-    "sha256": "96d3bc780fa891c67f0ba8d4477009a9cd380b32d5df91135518123c83a41e3e"
+    "bytes": 70055,
+    "sha256": "5c1cdc30072f2379272c79842e854e9b674ed3b5be96886389399403a629515e"
   },
   "native/aurora-pilot/main.gd.uid": {
     "bytes": 20,
@@ -996,24 +1064,32 @@
     "sha256": "21b1943d1dbf0f6b661dfe666205523b9301c0ea565533ab36a4769f6821f646"
   },
   "native/aurora-pilot/scripts/aurora_rover.gd": {
-    "bytes": 6724,
-    "sha256": "e50c5e2b7902f80a2e491aec6b2b2469c456997496e906064c4630e25383b243"
+    "bytes": 6836,
+    "sha256": "40effb0f108b8bf7ef78c255dd1deb804063f8c9b8d54cfc9d13b67365c5ca9f"
   },
   "native/aurora-pilot/scripts/aurora_rover.gd.uid": {
     "bytes": 20,
     "sha256": "488a719752f15da829bf241bb5480a4c8f5a38ad39987a02e6b931a124ba3338"
   },
   "native/aurora-pilot/scripts/aurora_rover_art.gd": {
-    "bytes": 10457,
-    "sha256": "24ad72cf09c581f919ce3745455e3fb786f880d506a122e8880b91eb5638b8da"
+    "bytes": 11947,
+    "sha256": "ee9bb53c7508b46dab50f509fd05ab71264655a22cd1d4b70fdbb6012ec98943"
   },
   "native/aurora-pilot/scripts/aurora_rover_art.gd.uid": {
     "bytes": 20,
     "sha256": "e2de7427f11a5d00c77dde8061b0cc012dc17e324e834f26bb92929b54e3b972"
   },
+  "native/aurora-pilot/scripts/aurora_rover_audio.gd": {
+    "bytes": 2944,
+    "sha256": "30db9aea88f2f56ec921f90786ccd2d66624826ed72e82df93ce1f19b8ea6dc9"
+  },
+  "native/aurora-pilot/scripts/aurora_rover_audio.gd.uid": {
+    "bytes": 19,
+    "sha256": "b3c70d2808ba4e7dac8ade9e120cc683d85fa6e9d77fec0f86ba1411c5f38459"
+  },
   "native/aurora-pilot/scripts/aurora_spatial_audio.gd": {
-    "bytes": 7770,
-    "sha256": "1ef12d718d76878c984536665dfd347b294bf2b329b76b916ea70f479afaea0a"
+    "bytes": 8486,
+    "sha256": "57cff9ef440ca8c6e04ca596dd1b6a531a2c1b8905b8a4ae8dfff8e7c9fc9cf4"
   },
   "native/aurora-pilot/scripts/aurora_spatial_audio.gd.uid": {
     "bytes": 19,
@@ -1643,6 +1719,14 @@
     "bytes": 19,
     "sha256": "36568b0405a6c5e60fb00524b445d212702ddfd683e17042cb02f6b86602495e"
   },
+  "native/aurora-pilot/tests/rover_audio_smoke.gd": {
+    "bytes": 11892,
+    "sha256": "9736f0597ed1842651d2eabaccc174512335b68047cfa1bf718cd930d7b995a4"
+  },
+  "native/aurora-pilot/tests/rover_audio_smoke.gd.uid": {
+    "bytes": 19,
+    "sha256": "e7fb19c06bb697037025f48d2d357b6335a85980164d045e671b1acbbac777ca"
+  },
   "native/aurora-pilot/tests/rover_independent_extended.gd": {
     "bytes": 15557,
     "sha256": "424a7a2889a28ace1f14e87f7c386a2bad6c0c4145e39da0e009a83fe04771d4"
@@ -1650,6 +1734,14 @@
   "native/aurora-pilot/tests/rover_independent_extended.gd.uid": {
     "bytes": 20,
     "sha256": "4a0b4c92f432492363cdcb7d77426c5353a298da5666c724c99317e619f60718"
+  },
+  "native/aurora-pilot/tests/rover_material_smoke.gd": {
+    "bytes": 3495,
+    "sha256": "8c18e198211ac8e6561c606a860f2fb65f9112e893da617db505c411cc97ec7a"
+  },
+  "native/aurora-pilot/tests/rover_material_smoke.gd.uid": {
+    "bytes": 19,
+    "sha256": "c6b7115a42de2c8a86df774422dc46c376f79bfa200f83227d50c764db8be6f3"
   },
   "native/aurora-pilot/tests/rover_touch_smoke.gd": {
     "bytes": 6872,
