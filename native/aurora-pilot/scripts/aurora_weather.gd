@@ -19,6 +19,7 @@ var civic_shelter:=Callable()
 var _shade_update:=0.0
 var _rain_material:StandardMaterial3D
 var _last_gloom:=-1.0
+var street_lamps:Node3D
 const CLEAR_SUN_ENERGY:=1.35
 const OVERCAST_SUN_ENERGY:=.39
 var _last_wet:=-1.0
@@ -171,6 +172,7 @@ func apply_phase(t:float)->void:
  if not _environment:return
  if not is_equal_approx(gloom,_last_gloom):
   _last_gloom=gloom
+  if is_instance_valid(street_lamps):street_lamps.set_gloom(gloom)
   _sky.sky_top_color=Color(.19,.36,.55).lerp(Color(.22,.28,.34),gloom)
   _sky.sky_horizon_color=Color(.72,.83,.82).lerp(Color(.48,.55,.61),gloom)
   _sky.ground_horizon_color=Color(.67,.72,.64).lerp(Color(.34,.39,.43),gloom)
