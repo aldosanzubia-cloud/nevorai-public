@@ -27,6 +27,8 @@ var _soil_surface:Dictionary={}
 var _puddles:MeshInstance3D
 var _puddle_material:StandardMaterial3D
 var puddle_count:=0
+var ripples:MultiMeshInstance3D
+var ripples_suspended:=false
 
 func setup(env:Environment,sun:DirectionalLight3D,context:Node,avatar:Node3D)->void:
  _environment=env
@@ -118,10 +120,15 @@ func create_puddles()->void:
  _puddle_material.metallic=0.0
  _puddle_material.metallic_specular=.50
  st.set_material(_puddle_material)
+ var ripple_sites:Array[Dictionary]=[]
  var sites:=[[-1.2,14.1,.83,.60,178],[2.7,18.2,.92,.72,183],[-1.2,22.0,.83,.78,188],[2.7,26.3,.80,.65,193],[-1.2,30.0,.75,.67,198],[2.6,34.0,.85,.70,203]]
  for site in sites:
   var face:Array=faces[int(site[4])].p
   var center:=Vector2(float(site[0]),float(site[1]))
+  var corner_a:Vector3=Vector3(face[0][0],face[0][1],face[0][2])
+  var corner_b:Vector3=Vector3(face[3][0],face[3][1],face[3][2])
+  var slope:float=(corner_b.y-corner_a.y)/(corner_b.z-corner_a.z)
+  ripple_sites.append({"center":center,"rx":float(site[2]),"rz":float(site[3]),"y":corner_a.y+slope*(center.y-corner_a.z),"slope":slope})
   for i in range(12):
    var a:=TAU*i/12.0
    var b:=TAU*(i+1)/12.0
@@ -134,6 +141,9 @@ func create_puddles()->void:
  _puddles=MeshInstance3D.new();_puddles.name="AuroraRoadPuddles";_puddles.mesh=st.commit();_puddles.visible=false
  _puddles.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(_puddles)
+ ripples=preload("res://scripts/aurora_rain_ripples.gd").new()
+ ripples.setup(ripple_sites)
+ add_child(ripples)
 
 func puddle_triangle(st:SurfaceTool,face:Array,rows:Array)->void:
  var a:Vector3=Vector3(face[0][0],face[0][1],face[0][2])
@@ -154,9 +164,14 @@ func _process(delta:float)->void:
   apply_phase(elapsed)
  var p:=_avatar.global_position
  _rain.global_position=Vector3(p.x,7.2,p.z)
- _inside_market=(p.x>=5.64 and p.x<=11.76 and p.z>=22.54 and p.z<=27.86) or (p.x>=6.08 and p.x<=12.72 and p.z>=30.63 and p.z<=35.97) or (civic_shelter.is_valid() and bool(civic_shelter.call(p)))
+ _inside_market=inside_shelter_at(p)
  update_emitter()
+ if is_instance_valid(ripples) and not ripples_suspended:
+  ripples.update_ripples(delta,rain_strength,wetness,p,_inside_market,_thunder_quality.current_mode if is_instance_valid(_thunder_quality) else 1,Callable(self,"inside_shelter_at"))
  _update_thunder(delta)
+
+func inside_shelter_at(p:Vector3)->bool:
+ return (p.x>=5.64 and p.x<=11.76 and p.z>=22.54 and p.z<=27.86) or (p.x>=6.08 and p.x<=12.72 and p.z>=30.63 and p.z<=35.97) or (civic_shelter.is_valid() and bool(civic_shelter.call(p)))
 
 func smooth_range(t:float,lo:float,hi:float)->float:
  return smoothstep(lo,hi,t)
@@ -207,6 +222,7 @@ func apply_phase(t:float)->void:
    _puddles.visible=puddle_alpha>.008
    var sky_tint:Color=_sky.sky_horizon_color
    _puddle_material.albedo_color=Color(sky_tint.r*.66,sky_tint.g*.72,sky_tint.b*.78,puddle_alpha)
+ if is_instance_valid(ripples) and (rain_strength<=ripples.RAIN_THRESHOLD or wetness<=ripples.WET_THRESHOLD):ripples.clear()
  update_emitter()
 
 func update_emitter()->void:
@@ -399,6 +415,9 @@ func _notification(what:int)->void:
  if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
   # Stop the voice immediately, even if the render loop is suspended.
   if is_instance_valid(_bolt):_cancel_thunder()
+  ripples_suspended=true
+  if is_instance_valid(ripples):ripples.clear()
   _last_storm_time=-1.0
  elif what in [NOTIFICATION_APPLICATION_FOCUS_IN,NOTIFICATION_APPLICATION_RESUMED,NOTIFICATION_WM_WINDOW_FOCUS_IN]:
+  ripples_suspended=false
   _last_storm_time=-1.0
