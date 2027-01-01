@@ -51,16 +51,17 @@ func _has_exact_keys(d:Dictionary,keys:Array)->bool:
 func validate_snapshot(d:Dictionary)->bool:
  var keys:Array=["schema_version","kind","revision","city","credits","xp","gear","log","local_market_stock","residents"]
  var version:Variant=d.get("schema_version")
- if typeof(version)!=TYPE_INT or (version!=1 and version!=2 and version!=3 and version!=4 and version!=5 and version!=6 and version!=7 and version!=8 and version!=9 and version!=10):return false
+ if typeof(version)!=TYPE_INT or version<1 or version>11:return false
  if version>=2:keys.append_array(["discovery_receipt","resources"])
  if version>=3:keys.append("garden")
  if version>=4:keys.append("works")
  if version>=5:keys.append("health")
- if version==6 or (version==7 and d.has("civic")) or version==8 or (version>=9 and d.has("civic")):keys.append("civic")
+ if version==6 or (version==7 and d.has("civic")) or version==8 or ((version==9 or version==10) and d.has("civic")) or version==11:keys.append("civic")
  if version==7 or (version>=8 and d.has("meteorite")):keys.append("meteorite")
  if version==8 or (version>=9 and d.has("commission")):keys.append("commission")
- if version==9 or (version==10 and d.has("fabrication")):keys.append("fabrication")
- if version==10:keys.append("impact_quest")
+ if version==9 or (version>=10 and d.has("fabrication")):keys.append("fabrication")
+ if version==10 or (version>=11 and d.has("impact_quest")):keys.append("impact_quest")
+ if version==11:keys.append("city_hall")
  if not _has_exact_keys(d,keys) or d.get("kind")!="native.synthetic" or d.get("city")!="0-0":return false
  if typeof(d.get("credits"))!=TYPE_INT or typeof(d.get("revision"))!=TYPE_INT or typeof(d.get("xp"))!=TYPE_INT:return false
  var owned:Variant=d.get("gear")
@@ -125,7 +126,7 @@ func validate_snapshot(d:Dictionary)->bool:
    if record.condition!=("fatigued" if fatigued else "well") or record.vitality!=((72 if person=="player" else 75) if fatigued else 100):return false
    any_episode=any_episode or record.episodes>0
   if version==5 and not any_episode:return false
- if (version==6 or (version==7 and d.has("civic")) or version==8 or (version>=9 and d.has("civic"))) and not civic_valid(d.get("civic")):return false
+ if (version==6 or (version==7 and d.has("civic")) or version==8 or ((version==9 or version==10) and d.has("civic")) or version==11) and not civic_valid(d.get("civic")):return false
  if (version==7 or (version>=8 and d.has("meteorite"))) and not meteorite_valid(d.get("meteorite")):return false
  if version>=8 and d.has("commission"):
   if not d.has("civic") or d.civic.stage!="complete" or not commission_valid(d.get("commission")):return false
@@ -137,12 +138,15 @@ func validate_snapshot(d:Dictionary)->bool:
   expected_credits+=FAB_SALE if f.sold else 0
   expected_revision+=int(f.wood_taken)+int(f.stone_taken)+int(f.crafted)+int(f.sold)
  var expected_xp:int=ECHO_XP if scanned else 0
- if version==10:
+ if version==10 or (version>=11 and d.has("impact_quest")):
   if not d.has("meteorite") or not impact_quest_valid(d.get("impact_quest")):return false
   var recorded:bool=d.impact_quest.stage=="recorded"
   if recorded and owned!=["scanner"]:return false
   expected_revision+=1+int(recorded)
   expected_xp+=IMPACT_QUEST_XP if recorded else 0
+ if version==11:
+  if not d.has("civic") or not city_hall_valid(d.get("city_hall")):return false
+  expected_revision+=1
  if d.credits!=expected_credits or d.revision!=expected_revision or d.xp!=expected_xp:return false
  var logs:Variant=d.get("log")
  if typeof(logs)!=TYPE_ARRAY or logs.size()!=d.revision+1:return false
@@ -563,7 +567,7 @@ func impact_quest_accept(worker:String,player_pos:Vector2,worker_pos:Vector2,bot
  if worker!="t07" or not state.has("meteorite") or state.has("impact_quest") or not confirmed or not both_grounded or not visible_line:return false
  if not player_pos.is_finite() or not worker_pos.is_finite() or not T07_PATROL.has_point(worker_pos) or player_pos.distance_to(worker_pos)>1.9:return false
  var next:=state.duplicate(true)
- next.schema_version=10
+ next.schema_version=maxi(state.schema_version,10)
  next.impact_quest=impact_quest_row("accepted")
  next.revision+=1
  next.log.push_front({"text":"Aceptaste la investigación Ecos del impacto de T-07.","year":1})
@@ -577,4 +581,36 @@ func impact_quest_scan(id:String,pos:Vector2,grounded:bool,visible_line:bool)->b
  next.xp+=IMPACT_QUEST_XP
  next.revision+=1
  next.log.push_front({"text":"Ecos del impacto · firma mineral local registrada · +10 XP.","year":1})
+ return validate_snapshot(next) and apply_change(next)
+
+# Schema 11 is opt-in only when the player explicitly submits a municipal work
+# request through Ayuntamiento de Aurora. Reuses the exact finite civic ledger
+# without duplicating credits, resources, XP, or allowing double activation.
+const CITY_HALL_POINT:=Vector2(-3.8,12.2)
+const CITY_HALL_RADIUS:=2.35
+const CITY_HALL_OFFICER:="elena"
+const CITY_HALL_WORK_ID:="civic_workshop_repair"
+const CITY_HALL_OFFICER_BOUNDS:=Rect2(-4.8,10.6,2.0,3.8)
+func city_hall_row(requested:bool)->Dictionary:
+ if not requested:return {"work_id":"","requested_via":"","officer":""}
+ return {"work_id":CITY_HALL_WORK_ID,"requested_via":"city_hall","officer":CITY_HALL_OFFICER}
+func city_hall_snapshot()->Dictionary:
+ return state.get("city_hall",city_hall_row(false)).duplicate(true)
+func city_hall_valid(data:Variant)->bool:
+ if typeof(data)!=TYPE_DICTIONARY or not _has_exact_keys(data,["work_id","requested_via","officer"]):return false
+ return data==city_hall_row(true)
+func city_hall_position_valid(pos:Vector2)->bool:
+ return pos.is_finite() and pos.distance_to(CITY_HALL_POINT)<=CITY_HALL_RADIUS
+func city_hall_request_civic_work(player_pos:Vector2,officer_pos:Vector2,grounded:bool,visible_line:bool,confirmed:bool)->bool:
+ if not grounded or not visible_line or not confirmed or state.has("civic") or state.has("city_hall"):return false
+ if not player_pos.is_finite() or not officer_pos.is_finite():return false
+ if not (city_hall_position_valid(player_pos) or (player_pos.distance_to(officer_pos)<=2.0 and CITY_HALL_OFFICER_BOUNDS.has_point(officer_pos))):return false
+ var next:=state.duplicate(true)
+ next.schema_version=maxi(state.schema_version,11)
+ if not next.has("works"):next.works=empty_works()
+ if not next.has("health"):next.health={"player":empty_health(),"sair":empty_health()}
+ next.civic=civic_row("requested")
+ next.city_hall=city_hall_row(true)
+ next.revision+=1
+ next.log.push_front({"text":"Ayuntamiento: obra municipal del taller solicitada con Elena Solís.","year":1})
  return validate_snapshot(next) and apply_change(next)
