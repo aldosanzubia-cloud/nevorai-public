@@ -1,8 +1,8 @@
 extends Node3D
 ## Banco de Aurora: physically accessible futuristic civic bank pavilion and
 ## banker NPC (Mateo Vidal) with Spanish contextual dialogue and conserved
-## wallet/account Vélix transfers. Reuses existing scan textures with zero new
-## textures, lights, or shadow casters for Android Compatibility budgets.
+## wallet/account Vélix transfers. Reuses existing scan textures and keeps
+## one original structure shadow caster, with no added textures or lights.
 const CivicHumanoid = preload("res://scripts/aurora_civic_humanoid.gd")
 const State = preload("res://scripts/synthetic_state.gd")
 
@@ -51,6 +51,26 @@ func setup(state, actor: CharacterBody3D, expansion: Node3D) -> void:
  name = "AuroraBank"
  _build_branch()
  _build_banker()
+
+## Only the enclosed visitor/service floor under the physical roof is an
+## interior: the exterior ramp, overhang, solid walls and roof top are not.
+## World positions refer to the feet of an actor (Explorer height 1.65m).
+func inside_bank(feet: Vector3) -> bool:
+ if not is_instance_valid(branch_host) or not branch_host.is_inside_tree() or not feet.is_finite():
+  return false
+ var p := branch_host.to_local(feet)
+ if not p.is_finite():
+  return false
+ # West entry post front x=-1.48; rear wall inner x=1.24.
+ # The side walls begin at |z|=1.35; floor extends beyond, but is not interior.
+ # Allow small floor-contact tolerance; top of actor stays under the roof's
+ # underside (floor + 2.64). No shelter while standing on the roof.
+ if p.x < -1.48 or p.x >= 1.24 or absf(p.z) >= 1.35:
+  return false
+ # The two west entrance posts overlap the side-wall interior by 5cm.
+ if p.x <= -1.20 and absf(p.z) >= 1.30:
+  return false
+ return p.y >= floor_top_y - 0.04 and p.y + 1.65 <= floor_top_y + 2.64 + 0.005
 
 func _append_box(st: SurfaceTool, center: Vector3, size_: Vector3, tint: Color, textured := false) -> int:
  var h := size_ * 0.5
@@ -181,7 +201,10 @@ func _build_branch() -> void:
  structure_mesh = MeshInstance3D.new()
  structure_mesh.name = "BankStructureMesh"
  structure_mesh.mesh = st.commit()
- structure_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ # One existing 108-triangle solid structural batch casts the actual
+ # roof/wall shadow in presets that enable sun shadows. Savings mode
+ # still disables dynamic sun shadows; no extra light or decorative caster.
+ structure_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
  branch_host.add_child(structure_mesh)
 
  # Futuristic accent batch: slate teller desk, brushed gold top, cyan fascia bar,
@@ -264,6 +287,9 @@ func _build_branch() -> void:
  branch_sign.billboard = BaseMaterial3D.BILLBOARD_DISABLED
  branch_sign.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  branch_host.add_child(branch_sign)
+ var finish:=preload("res://scripts/aurora_bank_art.gd").new()
+ branch_host.add_child(finish)
+ finish.setup(floor_top_y)
 
 func _build_banker() -> void:
  banker = CharacterBody3D.new()

@@ -175,13 +175,13 @@ func _ready() -> void:
  bank=Bank.new()
  world.add_child(bank)
  bank.setup(pilot_state,avatar,expansion)
- weather.civic_shelter=Callable(civic_workers,"covered")
+ weather.civic_shelter=Callable(self,"covered_civic_space")
  audio=SpatialAudio.new()
  audio.name="SpatialFoley"
  add_child(audio)
  audio.setup(avatar,resident,weather)
  ambulance.art.configure_audio(audio)
- audio.civic_shelter=Callable(civic_workers,"covered")
+ audio.civic_shelter=Callable(self,"covered_civic_space")
  quality=MobileQuality.new()
  quality.name="MobileQuality"
  add_child(quality)
@@ -592,12 +592,21 @@ func inside_clinic()->bool:
  var p=avatar.position
  return p.x>=6.08 and p.x<=12.72 and p.z>=30.63 and p.z<=35.97
 
+func inside_bank()->bool:
+ return is_instance_valid(bank) and is_instance_valid(avatar) and bank.inside_bank(avatar.global_position)
+
+# Keep all previous civic/commission shelters and add the same bank predicate
+# to weather, audio surface/attenuation, and health exposure. No extra heal.
+func covered_civic_space(feet:Vector3)->bool:
+ return (is_instance_valid(civic_workers) and civic_workers.covered(feet)) or (is_instance_valid(bank) and bank.inside_bank(feet))
+
 func inside_interior()->bool:
- return inside_market() or inside_clinic() or (is_instance_valid(civic_buildings) and civic_buildings.inside_building(avatar.position))
+ return inside_market() or inside_clinic() or inside_bank() or (is_instance_valid(civic_buildings) and civic_buildings.inside_building(avatar.position))
 
 func region_name()->String:
  if inside_market():return "Interior · Mercado"
  if inside_clinic():return "Interior · Clínica"
+ if inside_bank():return "Interior · Banco"
  if is_instance_valid(civic_buildings):
   var civic_id:String=civic_buildings.inside_id(avatar.position)
   if civic_id=="depot":return "Interior · Depósito"
@@ -1175,7 +1184,7 @@ func _physics_process(dt:float) -> void:
   avatar.velocity=Vector3.ZERO
   recovery_count+=1
   clear_touch()
-  camera_rig.reset(pivot,arm,camera,yaw,pitch,avatar.position.y,inside_interior(),body_visual)
+  camera_rig.reset(pivot,arm,camera,yaw,pitch,avatar.position.y,inside_interior(),body_visual,inside_bank())
  # Render locomotion from actual travelled distance, not an unfulfilled input
  # against a wall. Recovery jumps never become movement/animation speed.
  var travelled:=Vector2(avatar.position.x-previous_position.x,avatar.position.z-previous_position.z)
@@ -1196,11 +1205,11 @@ func _physics_process(dt:float) -> void:
    animation_player.play(locomotion_clip,CameraRig.transition_blend(animation_player.current_animation,locomotion_clip))
   animation_player.speed_scale=CameraRig.clip_speed_scale(locomotion_clip,body_speed,grounded)
  camera_rig.update_body_feel(dt,body_visual,body_speed,turn_delta,avatar.velocity.y,grounded)
- camera_rig.update(dt,pivot,arm,camera,yaw,pitch,avatar.position.y,body_speed,inside_interior())
+ camera_rig.update(dt,pivot,arm,camera,yaw,pitch,avatar.position.y,body_speed,inside_interior(),inside_bank())
  if inside_market(): walked_inside=true
  elif walked_inside and avatar.position.x<5.1: walked_exit=true
  advance_garden(dt)
- if is_instance_valid(health):health.sample(dt,body_speed,inside_market() or inside_clinic() or (is_instance_valid(civic_workers) and civic_workers.covered(avatar.position)))
+ if is_instance_valid(health):health.sample(dt,body_speed,inside_market() or inside_clinic() or covered_civic_space(avatar.global_position))
  _sync_emergency_status()
  if is_instance_valid(city_hall_ui) and city_hall_ui.opened and is_instance_valid(city_hall):
   city_hall_sync_timer+=dt
