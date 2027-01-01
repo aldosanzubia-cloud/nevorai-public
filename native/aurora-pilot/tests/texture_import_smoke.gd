@@ -34,7 +34,10 @@ func run():
  var selected:int=m.emergency.selected_triangles
  require(m.emergency.art_loaded and m.emergency.mid_valid and m.emergency.model_triangles==10698 and m.emergency.mid_triangles==5348 and m.emergency.model_surfaces==3,"Nara exact authored close/mid resource budgets")
  require(selected in [10698,5348],"Nara selected rig index list")
- require(visible_triangles==34204+104+visible_discs*36+(selected-332)+1000+124+144+772+588+96+48+288+110+288+1168+72+168+220 and visible_surfaces==156+6+visible_discs-13+5+9+34+1+1+4+2+3+1+1+3+2,"V17 exact base, V18 stone surface split, four V20 cache meshes two V22 facade batches two V23 entrance batches, V24 crossing layer, V26 horizon 1168 triangles, and City Hall desk (72 tris/1 surf) + Elena Solis (168 tris/3 surfs), V29 planter/root net220/2 surfaces; grass separate")
+ var crown=m.north_canopy
+ require(is_instance_valid(crown) and crown.twig_triangles==192 and crown.near_triangles==96 and crown.far_triangles==48,"bounded north canopy authored LOD")
+ var leaf_selected:int=crown.near_triangles if crown.foliage.mesh==crown.near_mesh else crown.far_triangles
+ require(visible_triangles==34204+104+visible_discs*36+(selected-332)+1000+124+144+772+588+96+48+288+110+288+1168+72+168+220-12+192+leaf_selected and visible_surfaces==156+6+visible_discs-13+5+9+34+1+1+4+2+3+1+1+3+2+2,"V17 exact base, V18 stone surface split, four V20 cache meshes two V22 facade batches two V23 entrance batches, V24 crossing layer, V26 horizon 1168 triangles, and City Hall desk (72 tris/1 surf) + Elena Solis (168 tris/3 surfs), V29 planter/root net220/2 surfaces, V30 replaces twelve old card triangles with 192 twigs and selected leaf LOD/2 surfaces; grass separate")
  var event_triangles:=0
  var event_surfaces:=0
  var event_visible_nodes:=0
@@ -52,7 +55,7 @@ func run():
  for b in grasses.batches:grass_instances+=b.multimesh.visible_instance_count
  require(grasses.batches.size()==5 and grass_instances>=40 and grass_instances<=140 and grasses.triangle_count==4,"Equilibrado grass bounded instancing cap (not actual on-screen culling)")
  require(m.get_node("LuminaSlice/AuroraClinicArt").triangles==410 and m.emergency.marker_triangles==144,"V12 unchanged clinic and rendezvous geometry")
- print("V29 selected base MeshInstance geometry ",visible_triangles," triangles / ",visible_surfaces," surfaces; grass cap ",grass_instances*grasses.triangle_count," instanced base triangles; no GPU raster claim")
+ print("V30 selected base MeshInstance geometry ",visible_triangles," triangles / ",visible_surfaces," surfaces; grass cap ",grass_instances*grasses.triangle_count," instanced base triangles; no GPU raster claim")
  var ctx:Node=m.get_node("LuminaSlice/OriginalWorldContext")
  require(ctx.get_child_count()==15,"all original material batches retained")
  var earth=ctx.get_node("Context_earth_1_0")

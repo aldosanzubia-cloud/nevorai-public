@@ -11,6 +11,8 @@ var replace_tower_facade:=false
 var removed_tower_faces:=0
 var replace_planter_beds:=false
 var removed_planter_faces:=0
+var replace_north_canopy:=false
+var removed_north_canopy_faces:=0
 const MAPS={"asphalt":["asphalt_02",4.2,"normal.png","rough.jpg"],"marketpaving":["concrete_pavement_02",1.8,"normal.webp","arm.jpg"],"concretewall":["concrete_wall_009",1.8,"normal.png","rough.jpg"],"woodfloor":["wood_floor",1.7,"normal.png","rough.jpg"]}
 func _ready():
  var src=JSON.parse_string(FileAccess.get_file_as_string("res://assets/context.json"))
@@ -27,6 +29,12 @@ func _ready():
   # stays unchanged; skip their visual quads for matching grounded beds.
   if replace_planter_beds and exact_context and ((face_index>=1234 and face_index<=1238) or (face_index>=1246 and face_index<=1260)):
    removed_planter_faces+=1
+   continue
+  # Replace only the six old north broadleaf cards, preserving the
+  # intervening bark face and every other plant. The pinned asset and
+  # fallback remain unchanged if the new canopy does not validate.
+  if replace_north_canopy and exact_context and (face_index==1239 or (face_index>=1241 and face_index<=1245)):
+   removed_north_canopy_faces+=1
    continue
   if replace and face_index>=485 and face_index<=644:
    removed_market_faces+=1
