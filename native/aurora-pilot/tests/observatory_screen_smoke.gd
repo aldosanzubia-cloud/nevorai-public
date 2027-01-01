@@ -53,7 +53,7 @@ func run():
  await frames(hz)
  var o=m.observatory
  check(is_instance_valid(o) and o.enabled,"observatory built in pinned context")
- check(o.triangles==1168 and o.surfaces==3 and o.collider_count==11 and o.ramp_max_grade<=.23 and absf(o.world_terrain_max-.41187195)<.0001,"budget")
+ check(o.triangles==1168+70 and o.surfaces==3 and o.collider_count==11 and o.ramp_max_grade<=.23 and absf(o.world_terrain_max-.41187195)<.0001,"budget")
  check(not o.interaction_ready(m.avatar),"distant console unavailable")
  check(is_instance_valid(o.readout) and not o.readout.visible and o.readout_updates==0,"screen has zero text updates at distant spawn")
  check(o.get_node("ConsoleRefresh").wait_time==.25 and o.get_node("ConsoleRefresh").process_callback==Timer.TIMER_PROCESS_PHYSICS,"bounded 4 Hz timer")

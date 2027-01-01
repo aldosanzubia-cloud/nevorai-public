@@ -126,7 +126,7 @@ func geometry_probe():
  for col:CollisionShape3D in o.find_children("*","CollisionShape3D",true,false):
   cols+=1
   check(not col.disabled and (col.shape is BoxShape3D or col.shape is ConcavePolygonShape3D),"valid static support")
- check(tris>=1168 and tris<=1400 and tris==o.triangles and surfaces_==3 and cols==11,"actual 1168 triangles, 3 surfaces, 11 shapes")
+ check(tris==1168+70 and tris<=1400 and tris==o.triangles and surfaces_==3 and cols==11,"actual 1168 original +70 V55 triangles, 3 surfaces, 11 shapes")
  check(o.find_children("*","Light3D",true,false).is_empty() and o.find_children("*","RigidBody3D",true,false).is_empty(),"no dynamic lights or bodies")
  print("OBSERVATORY ",tris," tris / ",surfaces_," surfaces / ",cols," shapes")
  # Independent dense access ray and capsule probe over five tracks.
@@ -198,6 +198,16 @@ func verify_old_observatory():
   check(OLD_MESHES.has(str(mi.name)),"only three original mesh batches")
   var arr:Array=mi.mesh.surface_get_arrays(0)
   if mi.name=="CivicInstrument":
+   # V55 appends exactly 210 vertices: retain the entire previous stream
+   # fingerprints by slicing the original prefix; still verify all new
+   # vertices for finite UV/normals/tangents/winding in geometry_probe().
+   var old_count:=2970
+   check(arr[Mesh.ARRAY_VERTEX].size()==old_count+210,"exact V55 appended triangle delta")
+   for channel in range(arr.size()):
+    if arr[channel]==null:continue
+    var stride:=4 if channel in [Mesh.ARRAY_TANGENT,Mesh.ARRAY_BONES,Mesh.ARRAY_WEIGHTS] else 1
+    check(arr[channel].size()==(old_count+210)*stride,"exact full stream length")
+    arr[channel]=arr[channel].slice(0,old_count*stride)
    var vertices:PackedVector3Array=arr[Mesh.ARRAY_VERTEX]
    var all_colors:PackedColorArray=arr[Mesh.ARRAY_COLOR]
    arr[Mesh.ARRAY_COLOR]=null
