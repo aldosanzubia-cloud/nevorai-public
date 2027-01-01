@@ -96,10 +96,10 @@ func geometry():
     for tex in [mat.albedo_texture,mat.normal_texture,mat.roughness_texture,mat.metallic_texture]:
      if tex!=null:
       check(tex.resource_path.begins_with("res://assets/scans/"),"only existing CC0 scan material "+tex.resource_path)
- check(mesh_total==3158 and mesh_total==st.triangles_near and surfaces==9 and surfaces==st.surface_count and labels.size()==5,"exact near geometry and labels equals mesh arrays")
+ check(mesh_total==3354 and mesh_total==st.triangles_near and surfaces==9 and surfaces==st.surface_count and labels.size()==5,"exact near geometry and labels equals mesh arrays")
  check(colliders.size()==98 and colliders.size()==st.collider_count,"exact actual collision shape children")
  var far_count:int=count_mesh(st.main_mesh_inst.mesh)+count_mesh(st.detail_far_mesh)
- check(far_count==2498 and far_count==st.triangles_far and mesh_total>far_count,"exact far geometry equals actual arrays and reduces geometry")
+ check(far_count==2578 and far_count==st.triangles_far and mesh_total>far_count,"exact far geometry equals actual arrays and reduces geometry")
  print("STATION GEOMETRY near=",mesh_total," far=",far_count," surfaces=",surfaces," labels=",labels.size()," shapes=",colliders.size()," bodies=",statics.size())
 
 func visual_portals():
@@ -266,6 +266,11 @@ func mesh_fp(mesh:Mesh)->String:
  var arr:Array=[]
  for i in range(mesh.get_surface_count()):arr.append(mesh.surface_get_arrays(i))
  return fp(arr)
+func old_detail_prefix(mesh:Mesh,surface:int,vertex_count:int)->Array:
+ var arr:Array=mesh.surface_get_arrays(surface)
+ for i in range(arr.size()):
+  if arr[i]!=null:arr[i]=arr[i].slice(0,vertex_count*4 if i==Mesh.ARRAY_TANGENT else vertex_count)
+ return arr
 func ground_and_context():
  check(m.expansion.east_pocket_enabled and m.expansion.ground_faces==15844,"V43 exact physical area remains")
  for n:String in TERRAIN:
@@ -288,8 +293,8 @@ func ground_and_context():
  check(h.triangles==2316 and h.get_child_count()==4,"V43 horizon retained")
  st.set_quality_mode(2)
  check(mesh_fp(st.main_mesh_inst.mesh)=="d3e06078a3fa4d88132d7235f1e197a64ccaf9f334e64639e660090f2b10374b","unchanged station core mesh")
- check(mesh_fp(st.detail_near_mesh)=="b0562ebdf794583087cfa555c1033430159b886679aef68000f94d8671a20262","unchanged near detail geometry")
- check(fp(st.detail_far_mesh.surface_get_arrays(0))=="8ff2175748082bcf17d7bac056d1dd57c300589df5d15594889c6eaec5c91571","unchanged far detail geometry")
+ check(fp([old_detail_prefix(st.detail_near_mesh,0,1728),old_detail_prefix(st.detail_near_mesh,1,360)])=="b0562ebdf794583087cfa555c1033430159b886679aef68000f94d8671a20262","all original near detail arrays byte exact before appended crown")
+ check(fp(old_detail_prefix(st.detail_far_mesh,0,72))=="8ff2175748082bcf17d7bac056d1dd57c300589df5d15594889c6eaec5c91571" and fp(old_detail_prefix(st.detail_far_mesh,1,36))=="cddf1bbc63dd565644df77f8e02fc18de39fc5f926a28c98b80ac04ebb7872ff","all original far detail arrays byte exact before appended crown")
  var cols:Array=[]
  for col:CollisionShape3D in st.find_children("*","CollisionShape3D",true,false):
   var info:Array=[col.position,col.rotation,col.scale,col.shape.get_class()]

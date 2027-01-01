@@ -98,10 +98,10 @@ func geometry():
     for tex in [mat.albedo_texture,mat.normal_texture,mat.roughness_texture,mat.metallic_texture]:
      if tex!=null:
       check(tex.resource_path.begins_with("res://assets/scans/"),"only existing CC0 scan material "+tex.resource_path)
- check(mesh_total==3158 and mesh_total==st.triangles_near and surfaces==9 and surfaces==st.surface_count and labels.size()==5,"exact near geometry and labels equals mesh arrays")
+ check(mesh_total==3354 and mesh_total==st.triangles_near and surfaces==9 and surfaces==st.surface_count and labels.size()==5,"exact near geometry and labels equals mesh arrays")
  check(colliders.size()==98 and colliders.size()==st.collider_count,"exact actual collision shape children")
  var far_count:int=count_mesh(st.main_mesh_inst.mesh)+count_mesh(st.detail_far_mesh)
- check(far_count==2498 and far_count==st.triangles_far and mesh_total>far_count,"exact far geometry equals actual arrays and reduces geometry")
+ check(far_count==2578 and far_count==st.triangles_far and mesh_total>far_count,"exact far geometry equals actual arrays and reduces geometry")
  print("STATION GEOMETRY near=",mesh_total," far=",far_count," surfaces=",surfaces," labels=",labels.size()," shapes=",colliders.size()," bodies=",statics.size())
 
 func visual_portals():
