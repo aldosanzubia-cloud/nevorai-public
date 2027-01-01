@@ -14,6 +14,14 @@ const CREAM:=Color("#f2d9a3")
 var triangle_count:=0
 var surface_count:=0
 var wheels:Array[MeshInstance3D]=[]
+# Both immutable wheel meshes are authored once. Only their resource reference
+# changes with distance; the body, wheel transforms and dispatch stay intact.
+var near_wheel_mesh:ArrayMesh
+var far_wheel_mesh:ArrayMesh
+var far_active:=false
+var far_triangles:=0
+var selected_triangles:=0
+var lod_mode:=-1
 var beacon_materials:Array[StandardMaterial3D]=[]
 var active:=false
 var beacon_phase:=0.0
@@ -176,20 +184,41 @@ func build()->void:
   # Small repeaters on rear door, same material / single draw per side.
   box(s,Vector3(side*.35,1.005,1.265),Vector3(.11,.05,.025),col)
   finish(s,"AmbulanceBeacon%d"%i)
+ # Near geometry is the original exact V39 model. Far only replaces wheels.
+ far_triangles=triangle_count+4*(mesh_triangles(far_wheel_mesh)-mesh_triangles(near_wheel_mesh))
+ selected_triangles=triangle_count
  set_emergency_active(false)
 
-func wheel_ring(s:SurfaceTool,x0:float,x1:float,r0:float,r1:float,col:Color)->void:
- const SEGMENTS:=12
- for i in range(SEGMENTS):
-  var u:=TAU*float(i)/SEGMENTS
-  var v:=TAU*float(i+1)/SEGMENTS
+func mesh_triangles(mesh:ArrayMesh)->int:
+ # Both wheel meshes have one explicit triangle stream.
+ return int(mesh.surface_get_array_len(0)/3)
+
+func update_lod(player:Vector3,view:Vector3,mode:int)->void:
+ var use_far:=false
+ # Invalid or missing observer data must not force simplified detail.
+ if player.is_finite() and view.is_finite() and (mode==0 or mode==1):
+  var distance_squared:=minf(global_position.distance_squared_to(player),global_position.distance_squared_to(view))
+  var enter_m:=13.0 if mode==0 else 18.0
+  var exit_m:=10.5 if mode==0 else 15.0
+  # Changing quality recomputes using the new entry threshold.
+  use_far=distance_squared>exit_m*exit_m if far_active and lod_mode==mode else distance_squared>=enter_m*enter_m
+ lod_mode=mode
+ if use_far==far_active:return
+ far_active=use_far
+ for wheel in wheels:
+  wheel.mesh=far_wheel_mesh if far_active else near_wheel_mesh
+ selected_triangles=far_triangles if far_active else triangle_count
+
+func wheel_ring(s:SurfaceTool,x0:float,x1:float,r0:float,r1:float,col:Color,segments:=12)->void:
+ for i in range(segments):
+  var u:=TAU*float(i)/segments
+  var v:=TAU*float(i+1)/segments
   quad(s,Vector3(x0,cos(u)*r0,sin(u)*r0),Vector3(x0,cos(v)*r0,sin(v)*r0),Vector3(x1,cos(v)*r1,sin(v)*r1),Vector3(x1,cos(u)*r1,sin(u)*r1),Vector3(0,cos((u+v)*.5),sin((u+v)*.5)),col)
 
-func tyre_cap(s:SurfaceTool,x:float,sign_:float,r0:float,r1:float,col:Color)->void:
- const SEGMENTS:=12
- for i in range(SEGMENTS):
-  var u:=TAU*float(i)/SEGMENTS
-  var v:=TAU*float(i+1)/SEGMENTS
+func tyre_cap(s:SurfaceTool,x:float,sign_:float,r0:float,r1:float,col:Color,segments:=12)->void:
+ for i in range(segments):
+  var u:=TAU*float(i)/segments
+  var v:=TAU*float(i+1)/segments
   if r0==0.0:
    tri(s,Vector3(x,0,0),Vector3(x,cos(u)*r1,sin(u)*r1),Vector3(x,cos(v)*r1,sin(v)*r1),Vector3(sign_,0,0),col)
   else:
@@ -198,7 +227,8 @@ func tyre_cap(s:SurfaceTool,x:float,sign_:float,r0:float,r1:float,col:Color)->vo
 func build_wheels()->void:
  # Shared mesh. Four instances rotate around local X, real travel distance
  # determines revolutions, with no contact physics or additional body.
- var s:=batch(material(.83,.02))
+ var wheel_material:=material(.83,.02)
+ var s:=batch(wheel_material)
  wheel_ring(s,-.075,-.055,.201,WHEEL_RADIUS,DARK)
  wheel_ring(s,-.055,.055,WHEEL_RADIUS,WHEEL_RADIUS,Color("#20282d"))
  wheel_ring(s,.055,.075,WHEEL_RADIUS,.201,DARK)
@@ -213,10 +243,23 @@ func build_wheels()->void:
    var d:=Vector3(0,cos(angle),sin(angle))
    var t:=Vector3(0,-sin(angle),cos(angle))*.016
    quad(s,c-d*.042-t,c+d*.042-t,c+d*.042+t,c-d*.042+t,Vector3(side,0,0),DARK)
- var mesh:=s.commit()
+ near_wheel_mesh=s.commit()
+ # Eight segments preserve cardinal silhouette and radius. The tiny spokes
+ # are below useful pixel detail at the entry distances; retain hubcap and
+ # tyre sidewall colors, bevels, width and material all unchanged.
+ var far:=batch(wheel_material)
+ wheel_ring(far,-.075,-.055,.201,WHEEL_RADIUS,DARK,8)
+ wheel_ring(far,-.055,.055,WHEEL_RADIUS,WHEEL_RADIUS,Color("#20282d"),8)
+ wheel_ring(far,.055,.075,WHEEL_RADIUS,.201,DARK,8)
+ for side in [-1.0,1.0]:
+  var x:float=side*.075
+  tyre_cap(far,x,side,.115,.201,Color("#303f45"),8)
+  tyre_cap(far,x+side*.002,side,0.0,.115,Color("#70888a"),8)
+  tyre_cap(far,x+side*.003,side,0.0,.041,TRIM,8)
+ far_wheel_mesh=far.commit()
  for side in [-1.0,1.0]:
   for z in [-.84,.84]:
-   var wheel:=attach_mesh(mesh,"Wheel%d"%wheels.size(),Vector3(side*.52,WHEEL_RADIUS,z))
+   var wheel:=attach_mesh(near_wheel_mesh,"Wheel%d"%wheels.size(),Vector3(side*.52,WHEEL_RADIUS,z))
    wheels.append(wheel)
 
 func set_emergency_active(value:bool)->void:

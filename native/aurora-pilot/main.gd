@@ -1229,6 +1229,8 @@ func _physics_process(dt:float) -> void:
  if is_instance_valid(camera) and is_instance_valid(quality):
   district_lod.update(avatar.global_position,camera.global_position,quality.current_mode)
   update_north_canopy(avatar.global_position,camera.global_position,quality.current_mode)
+  if is_instance_valid(emergency.ambulance) and is_instance_valid(emergency.ambulance.art):
+   emergency.ambulance.art.update_lod(avatar.global_position,camera.global_position,quality.current_mode)
  refresh_hud()
 
 func _input(event:InputEvent) -> void:
