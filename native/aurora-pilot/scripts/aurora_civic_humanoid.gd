@@ -33,11 +33,11 @@ var animation_updates := 0
 func setup(role_:String, player_:CharacterBody3D)->bool:
  role=role_
  actor=player_
- if role not in ["banker","officer"]:return false
+ if role not in ["banker","officer","police"]:return false
  rig=SOURCE.instantiate() as Node3D
  if not rig:return false
  add_child(rig)
- rig.scale=Vector3.ONE*(.96 if role=="banker" else .92)
+ rig.scale=Vector3.ONE*(.96 if role=="banker" else (.97 if role=="police" else .92))
  animation=_find_anim(rig)
  if not animation or not animation.has_animation("Idle") or not animation.has_animation("Walk"):return false
  var source_meshes:=rig.find_children("*","MeshInstance3D",true,false)
@@ -105,7 +105,7 @@ func _prepare(mesh:MeshInstance3D)->bool:
   if head:
    # Tiny head-only variation, within the original skin/rig envelope. No
    # scale change to weighted limbs or original skeletal joint transforms.
-   var factor:=Vector3(1.025,1.0,.99) if role=="banker" else Vector3(.945,1.015,.965)
+   var factor:=Vector3(1.025,1.0,.99) if role=="banker" else (Vector3(1.035,.99,1.02) if role=="police" else Vector3(.945,1.015,.965))
    var pivot:=Vector3(0,1.585,0)
    positions[i]=(p-pivot)*factor+pivot
    normals[i]=(normals[i]/factor).normalized()
@@ -152,12 +152,15 @@ func _uniform_color(c:Color,p:Vector3)->Color:
  var tone:=clampf(maxf(c.r,maxf(c.g,c.b))/.52,.55,1.2)
  if coat:
   var fabric:=Color(.075,.14,.205) if role=="banker" else Color(.095,.27,.28)
+  if role=="police":
+   fabric=Color(.055,.105,.23)
+   if p.y>1.20 and absf(p.x)>.13:fabric=Color(.12,.36,.50)
   # Subtle ivory inset collar and narrow bronze civic identifier, not a
   # new texture/overlay. Exact vertices continue to use original shading.
   if p.y>1.23 and absf(p.x)<.105 and p.z<-.075:
-   fabric=Color(.76,.79,.74)
+   fabric=Color(.34,.53,.65) if role=="police" else Color(.76,.79,.74)
   elif p.y>1.105 and p.y<1.21 and p.x>.055 and p.x<.125 and p.z<-.075:
-   fabric=Color(.77,.51,.17)
+   fabric=Color(.96,.75,.24) if role=="police" else Color(.77,.51,.17)
   return Color(fabric.r*tone,fabric.g*tone,fabric.b*tone,c.a)
  if pants:
   tone=clampf(maxf(c.r,maxf(c.g,c.b))/.287,.78,1.25)
@@ -171,10 +174,10 @@ func _face_color(c:Color,p:Vector3)->Color:
  var hair:=p.y>1.59 and c.r<.42 and c.g<.35 and c.b<.30 and c.r>c.g*1.07
  if hair:
   var tone:=clampf((c.r+c.g+c.b)/.57,.6,1.5)
-  var h:=Color(.22,.215,.20) if role=="banker" else Color(.13,.062,.035)
+  var h:=Color(.22,.215,.20) if role=="banker" else (Color(.065,.046,.035) if role=="police" else Color(.13,.062,.035))
   return Color(h.r*tone,h.g*tone,h.b*tone,c.a)
  if c.r>.60 and c.r>c.g*1.10 and c.g>c.b*1.07:
-  var tint:=Color(.79,.77,.74) if role=="banker" else Color(.93,.88,.83)
+  var tint:=Color(.79,.77,.74) if role=="banker" else (Color(.83,.71,.62) if role=="police" else Color(.93,.88,.83))
   return Color(c.r*tint.r,c.g*tint.g,c.b*tint.b,c.a)
  return c
 
