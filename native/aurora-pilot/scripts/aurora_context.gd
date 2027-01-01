@@ -14,6 +14,8 @@ var replace_planter_beds:=false
 var removed_planter_faces:=0
 var replace_north_canopy:=false
 var removed_north_canopy_faces:=0
+var replace_street_lamps:=false
+var removed_street_lamp_faces:=0
 # Extend the existing scanned avenue material batches over the three flat
 # end sections of the exact authored street. No vertex, collision or asset
 # changes. Repair patches and the rest of the stone/paving batches are not
@@ -51,6 +53,10 @@ func _ready():
   # fallback remain unchanged if the new canopy does not validate.
   if replace_north_canopy and exact_context and (face_index==1239 or (face_index>=1241 and face_index<=1245)):
    removed_north_canopy_faces+=1
+   continue
+  # Four exact original fixtures. Keep every face in unpinned/fallback context.
+  if replace_street_lamps and exact_context and face_index>=781 and face_index<=864:
+   removed_street_lamp_faces+=1
    continue
   if replace and face_index>=485 and face_index<=644:
    removed_market_faces+=1

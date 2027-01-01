@@ -91,6 +91,7 @@ var body_speed:=0.0
 var locomotion_clip:="Idle"
 var hero_loaded:=false
 var context_loaded:=false
+var street_lamps:Node3D
 var market_art_loaded:=false
 var yaw := -PI/2.0
 var pitch := -0.19
@@ -149,6 +150,7 @@ func _ready() -> void:
  weather=Weather.new()
  weather.name="DistrictWeather"
  add_child(weather)
+ weather.street_lamps=street_lamps
  weather.setup(district_environment,district_sun,world.get_node_or_null("OriginalWorldContext"),avatar)
  var crosswalks=preload("res://scripts/aurora_crosswalks.gd").new()
  world.add_child(crosswalks)
@@ -386,8 +388,19 @@ func make_market() -> void:
     north_canopy=candidate
     ctx.replace_north_canopy=true
    else:candidate.free()
+  if FileAccess.get_sha256("res://assets/context.json")==Context.MARKET_CONTEXT_SHA:
+   var lamps:=preload("res://scripts/aurora_street_lamps.gd").new()
+   if lamps.setup():
+    street_lamps=lamps
+    ctx.replace_street_lamps=true
+   else:lamps.free()
   world.add_child(ctx)
   context_loaded=ctx.get_child_count()>0
+  if is_instance_valid(street_lamps):
+   if ctx.removed_street_lamp_faces==84:world.add_child(street_lamps)
+   else:
+    street_lamps.free()
+    street_lamps=null
  # Connected district terrain uses the existing authored street and landscape.
  expansion=District.new()
  expansion.name="LuminaDistrictExpansion"

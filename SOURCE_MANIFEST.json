@@ -9,15 +9,15 @@
   },
   "README.md": {
     "bytes": 1526,
-    "sha256": "dbb16fbed8cea0d5f103bb1fc10f09e314193797d2675ca8fdfbf755ea48d3b3"
+    "sha256": "926f53122089358feee1ffef2e8df27fe8f6b448c7c747e06bf124cc3cc87ef0"
   },
   "THIRD_PARTY_NOTICES.md": {
     "bytes": 3118,
     "sha256": "0829ec7c8c80f3c10d9b2155fdbcc825a0ef57c5854b4a777c0a1afa0bcf1135"
   },
   "native/aurora-pilot/README.md": {
-    "bytes": 6105,
-    "sha256": "2da9df399b0b5a7007b6b8c2025722f2d8c38440750002b01be4c269ff873527"
+    "bytes": 6280,
+    "sha256": "0cb283fa537abfcbcf16baa8214d260e06655c4dd36a006a13a3bb5323252ac5"
   },
   "native/aurora-pilot/asset-source/.gdignore": {
     "bytes": 0,
@@ -547,6 +547,10 @@
     "bytes": 2285,
     "sha256": "27855bb135079cdbdac72f76cfb5b6f82c1e0e6b74be0a25bab08d01078d887a"
   },
+  "native/aurora-pilot/docs/V41_STREET_LAMPS.md": {
+    "bytes": 2246,
+    "sha256": "c67e250afc4da047e62aeee78394a16e370c2f3bb501f8efab1dc9213e7e85f4"
+  },
   "native/aurora-pilot/docs/provenance/market-lab.json": {
     "bytes": 11061,
     "sha256": "544b60d15b8a674e861cfcff0d4ebe65b0ed992b719f9a173bf7b3697fafa695"
@@ -565,11 +569,11 @@
   },
   "native/aurora-pilot/export_presets.cfg": {
     "bytes": 1749,
-    "sha256": "3a550e55c0a29eab7b0528134901ed57e94bc2b4116804aeeaf6e0fc18b8f1fe"
+    "sha256": "5797c147d3dbb12cbe7a5394783e350f2c511d762df1622f51ef1488e79f9898"
   },
   "native/aurora-pilot/main.gd": {
-    "bytes": 63809,
-    "sha256": "a364cae7a9feb5b03ca84ca9cda8b4592f613b4597b60f39805862d13876ebf0"
+    "bytes": 64283,
+    "sha256": "285e5196eac48ce9bc00cbd0437de57e1e140a5b830e92c6949d3b924e0b6600"
   },
   "native/aurora-pilot/main.gd.uid": {
     "bytes": 20,
@@ -728,8 +732,8 @@
     "sha256": "11578aabf2d50de4db856c0747370dce3821dfa28171f783e26a1d5b18dfc12b"
   },
   "native/aurora-pilot/scripts/aurora_context.gd": {
-    "bytes": 14232,
-    "sha256": "4563a10420aaf814165db82aefa7a635833333c695228cdb9bb925592160e07f"
+    "bytes": 14506,
+    "sha256": "00179b68a3d26d425bdf3acd9b6a989e6474f60486e016e1161dc40c6f244b7d"
   },
   "native/aurora-pilot/scripts/aurora_context.gd.uid": {
     "bytes": 20,
@@ -927,6 +931,10 @@
     "bytes": 19,
     "sha256": "c26a446573dbf7e5e35df8b45814eb640cd3be19f0225dd09dda2e69d81f7daf"
   },
+  "native/aurora-pilot/scripts/aurora_street_lamps.gd": {
+    "bytes": 6377,
+    "sha256": "eeec537ab753c188c9e2a75dead5792e4a2d9a2033b371ad72ef36b1701fddaf"
+  },
   "native/aurora-pilot/scripts/aurora_touch_hud.gd": {
     "bytes": 15791,
     "sha256": "03902783e88f65bba2726fdbbcf5b8f566741936193c71bc89f26355db7c0701"
@@ -944,8 +952,8 @@
     "sha256": "2cc69e9116d97331402e6ad1cbc0eb49e1a22b51670d4cd21dfc13d2d9c972e7"
   },
   "native/aurora-pilot/scripts/aurora_weather.gd": {
-    "bytes": 17154,
-    "sha256": "3bd6b96de73dc2571edc877ba388a44e197aadfa8bf39b96372f6884fb60640a"
+    "bytes": 17245,
+    "sha256": "08f1461d10bfb444edf82f0eaed6d683b58ad9ad7e02a01ee5d5bf4aa0d9a1fa"
   },
   "native/aurora-pilot/scripts/aurora_weather.gd.uid": {
     "bytes": 19,
@@ -1511,9 +1519,17 @@
     "bytes": 20,
     "sha256": "59692fa36bac4469746b502e2cb5c47df6ab85befc25db4cafacbe0289740c9f"
   },
+  "native/aurora-pilot/tests/street_lamp_review_smoke.gd": {
+    "bytes": 13140,
+    "sha256": "1d2f75e6a51eca6f4784fd2b238a4d4e76c3a6ff39aab9feaa435424a5efbdcb"
+  },
+  "native/aurora-pilot/tests/street_lamps_smoke.gd": {
+    "bytes": 4628,
+    "sha256": "d176277bb0bff966f96a79409c5e0b9ad1faf8acb2129d2a91082798f3df16bc"
+  },
   "native/aurora-pilot/tests/texture_import_smoke.gd": {
-    "bytes": 9253,
-    "sha256": "d7da9e7b125ec40bc71a75845d2df93c384fb5b961762ba9e4b217c0553681f2"
+    "bytes": 9546,
+    "sha256": "6623de367b1abad6492337be9d4e475e0bcb610fbafc903ea0558f9a3c27c60b"
   },
   "native/aurora-pilot/tests/texture_import_smoke.gd.uid": {
     "bytes": 20,
