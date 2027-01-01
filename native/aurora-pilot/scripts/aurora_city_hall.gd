@@ -3,6 +3,7 @@ extends Node3D
 ## (Elena Solís) with her own physical routine and live city-state dialogue.
 ## Lightweight Compatibility geometry (single batched desk mesh, shared officer palette,
 ## no new lights, textures, or shadow casters).
+const CivicHumanoid = preload("res://scripts/aurora_civic_humanoid.gd")
 const State = preload("res://scripts/synthetic_state.gd")
 const Institutions = preload("res://scripts/aurora_institutions.gd")
 
@@ -24,6 +25,7 @@ var desk_triangles := 0
 
 var officer: CharacterBody3D
 var officer_visual: Node3D
+var officer_art: Node3D
 var officer_label: Label3D
 var officer_legs: Array[Node3D] = []
 var officer_gait := 0.0
@@ -188,6 +190,29 @@ func _build_officer() -> void:
 
  officer_visual = Node3D.new()
  officer.add_child(officer_visual)
+ officer_art = CivicHumanoid.new()
+ officer_visual.add_child(officer_art)
+ if officer_art.setup("officer",player):
+  officer_triangles=officer_art.selected_triangles
+  officer_materials=officer_art.surfaces
+ else:
+  officer_visual.remove_child(officer_art)
+  officer_art.free();officer_art=null
+  _build_officer_fallback()
+
+
+ officer_label = Label3D.new()
+ officer_label.position.y = 1.94
+ officer_label.pixel_size = 0.0033
+ officer_label.font_size = 30
+ officer_label.outline_size = 6
+ officer_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+ officer_label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ officer_label.visible = false
+ officer.add_child(officer_label)
+ _update_officer_label()
+
+func _build_officer_fallback()->void:
  # Single shared vertex-colored material across 3 batched meshes (upper body + 2 legs)
  # keeps GLES3 draw calls minimal on mid-range Android (168 triangles, 3 surfaces).
  var shared_mat := StandardMaterial3D.new()
@@ -236,16 +261,6 @@ func _build_officer() -> void:
   leg_mesh.mesh = leg_st.commit()
   leg_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   leg.add_child(leg_mesh)
-
- officer_label = Label3D.new()
- officer_label.position.y = 1.94
- officer_label.pixel_size = 0.0033
- officer_label.font_size = 30
- officer_label.outline_size = 6
- officer_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
- officer_label.visible = false
- officer.add_child(officer_label)
- _update_officer_label()
 
 func officer_horizontal() -> Vector2:
  return Vector2(officer.position.x, officer.position.z) if is_instance_valid(officer) else DESK_POS
@@ -381,6 +396,9 @@ func _physics_process(dt: float) -> void:
   var to_player := player_horizontal() - officer_horizontal()
   if to_player.length() > 0.05:
    officer_visual.rotation.y = lerp_angle(officer_visual.rotation.y, atan2(-to_player.x, -to_player.y), minf(1.0, dt * 8.0))
+ if is_instance_valid(officer_art):
+  officer_art.update_motion(dt,moved.length()/maxf(dt,.001),dist)
+  officer_triangles=officer_art.selected_triangles
  var amp := 0.34 if moved.length() > 0.002 else 0.0
  for i in range(officer_legs.size()):
   officer_legs[i].rotation.x = lerpf(officer_legs[i].rotation.x, sin(officer_gait + float(i) * PI) * amp, minf(1.0, dt * 12.0))

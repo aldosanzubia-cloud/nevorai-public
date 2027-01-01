@@ -3,6 +3,7 @@ extends Node3D
 ## banker NPC (Mateo Vidal) with Spanish contextual dialogue and conserved
 ## wallet/account Vélix transfers. Reuses existing scan textures with zero new
 ## textures, lights, or shadow casters for Android Compatibility budgets.
+const CivicHumanoid = preload("res://scripts/aurora_civic_humanoid.gd")
 const State = preload("res://scripts/synthetic_state.gd")
 
 const BRANCH_POS := State.BANK_POINT
@@ -28,6 +29,7 @@ var collider_count := 0
 
 var banker: CharacterBody3D
 var banker_visual: Node3D
+var banker_art: Node3D
 var banker_label: Label3D
 var banker_legs: Array[Node3D] = []
 var banker_gait := 0.0
@@ -284,6 +286,31 @@ func _build_banker() -> void:
 
  banker_visual = Node3D.new()
  banker.add_child(banker_visual)
+ banker_art = CivicHumanoid.new()
+ banker_visual.add_child(banker_art)
+ if banker_art.setup("banker",player):
+  banker_triangles=banker_art.selected_triangles
+  banker_materials=banker_art.surfaces
+ else:
+  banker_visual.remove_child(banker_art)
+  banker_art.free();banker_art=null
+  _build_banker_fallback()
+
+ # Face west toward incoming citizens by default.
+ banker_visual.rotation.y = PI * 0.5
+
+ banker_label = Label3D.new()
+ banker_label.position.y = 1.94
+ banker_label.pixel_size = 0.0033
+ banker_label.font_size = 30
+ banker_label.outline_size = 6
+ banker_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+ banker_label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ banker_label.visible = false
+ banker.add_child(banker_label)
+ _update_banker_label()
+
+func _build_banker_fallback()->void:
  # 3 batched meshes (upper body + 2 animated legs), 1 shared material (168 triangles).
  var shared_mat := StandardMaterial3D.new()
  shared_mat.albedo_color = Color.WHITE
@@ -332,19 +359,6 @@ func _build_banker() -> void:
   leg_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   leg.add_child(leg_mesh)
 
- # Face west toward incoming citizens by default.
- banker_visual.rotation.y = PI * 0.5
-
- banker_label = Label3D.new()
- banker_label.position.y = 1.94
- banker_label.pixel_size = 0.0033
- banker_label.font_size = 30
- banker_label.outline_size = 6
- banker_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
- banker_label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- banker_label.visible = false
- banker.add_child(banker_label)
- _update_banker_label()
 
 func banker_horizontal() -> Vector2:
  return Vector2(banker.position.x, banker.position.z) if is_instance_valid(banker) else BANKER_STATIONS[0]
@@ -473,6 +487,9 @@ func _physics_process(dt: float) -> void:
   var look_vec := (player_horizontal() - banker_horizontal()) if banker_paused else Vector2(-1.0, 0.0)
   if look_vec.length() > 0.05:
    banker_visual.rotation.y = lerp_angle(banker_visual.rotation.y, atan2(-look_vec.x, -look_vec.y), minf(1.0, dt * 8.0))
+ if is_instance_valid(banker_art):
+  banker_art.update_motion(dt,moved.length()/maxf(dt,.001),dist)
+  banker_triangles=banker_art.selected_triangles
  var amp := 0.30 if moved.length() > 0.002 else 0.0
  for i in range(banker_legs.size()):
   banker_legs[i].rotation.x = lerpf(banker_legs[i].rotation.x, sin(banker_gait + float(i) * PI) * amp, minf(1.0, dt * 12.0))

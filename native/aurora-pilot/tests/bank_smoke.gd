@@ -205,7 +205,7 @@ func run():
 
  # Geometry, grounding, and Compatibility budget checks.
  check(m.bank.structure_triangles == 108 and m.bank.accent_triangles == 108, "branch tri budget: %d + %d" % [m.bank.structure_triangles, m.bank.accent_triangles])
- check(m.bank.banker_triangles == 168 and m.bank.banker_materials == 1, "banker budget: %d tris / %d mat" % [m.bank.banker_triangles, m.bank.banker_materials])
+ check(is_instance_valid(m.bank.banker_art) and m.bank.banker_art.triangle_levels == [10554,5670,2834,1360] and m.bank.banker_triangles in m.bank.banker_art.triangle_levels and m.bank.banker_materials == 2, "banker budget: %d tris / %d mat" % [m.bank.banker_triangles, m.bank.banker_materials])
  check(m.bank.collider_count == 10, "exact branch collider count")
  check(m.bank.branch_sign.billboard == BaseMaterial3D.BILLBOARD_DISABLED, "non-billboard bank sign")
  for ix in range(5):
@@ -336,7 +336,7 @@ func run():
  check(FileAccess.get_file_as_bytes(path) == saved_bytes, "reloaded bank bytes exact match")
  check(m.pilot_state.state.credits == 130 and m.pilot_state.bank_snapshot().balance == 50 and m.pilot_state.state.credits + m.pilot_state.bank_snapshot().balance == 180, "conserved across reload")
 
- print("PASS bank_smoke: walked %.2fm, branch %d+%d tris, Mateo %d tris/1 mat, conserved 130+50=180 across reload" % [walked, m.bank.structure_triangles, m.bank.accent_triangles, m.bank.banker_triangles])
+ print("PASS bank_smoke: walked %.2fm, branch %d+%d tris, Mateo %d selected tris/2 mats, conserved 130+50=180 across reload" % [walked, m.bank.structure_triangles, m.bank.accent_triangles, m.bank.banker_triangles])
  root.remove_child(m)
  m.free()
  for suffix in ["", ".bak"]:
