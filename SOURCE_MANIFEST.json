@@ -9,15 +9,15 @@
   },
   "README.md": {
     "bytes": 1526,
-    "sha256": "e6025d7e27dbbf278297692c7215a79f220c12ad4d03b8557a824d3a681c80d9"
+    "sha256": "d51aa10e105eed19ff493bf2b2c529f06857728ad992943c6d8b9d36964b429d"
   },
   "THIRD_PARTY_NOTICES.md": {
     "bytes": 3118,
     "sha256": "0829ec7c8c80f3c10d9b2155fdbcc825a0ef57c5854b4a777c0a1afa0bcf1135"
   },
   "native/aurora-pilot/README.md": {
-    "bytes": 5567,
-    "sha256": "538f1f9e97340575172e87bbb6293ceaffef589474e162ce74bc13a54b923180"
+    "bytes": 5734,
+    "sha256": "53a8a9da6471e8a0a40a8b648f7fc4a7124856a82aed02083bfcff83811d64ce"
   },
   "native/aurora-pilot/asset-source/.gdignore": {
     "bytes": 0,
@@ -535,6 +535,10 @@
     "bytes": 2567,
     "sha256": "b2a6c96cfbc44d232498b6918d02ca0c63525fa43e083c3067787d9c69df2c51"
   },
+  "native/aurora-pilot/docs/V38_AUTOMATIC_MUNICIPAL_DOOR.md": {
+    "bytes": 2824,
+    "sha256": "7a4933e0cd2a553b81175dae0acf2d418a7322395d9360be46e912d5b2f9cfb7"
+  },
   "native/aurora-pilot/docs/provenance/market-lab.json": {
     "bytes": 11061,
     "sha256": "544b60d15b8a674e861cfcff0d4ebe65b0ed992b719f9a173bf7b3697fafa695"
@@ -553,7 +557,7 @@
   },
   "native/aurora-pilot/export_presets.cfg": {
     "bytes": 1749,
-    "sha256": "d13d27f8e9e8c2e348faa705906ee1ba1ea7db51a6ed239d6f4be7cfad49d550"
+    "sha256": "93f52e4da18795d14819bfc16015681b6c3aff1abe385be41f2674f035a4f418"
   },
   "native/aurora-pilot/main.gd": {
     "bytes": 63457,
@@ -628,8 +632,8 @@
     "sha256": "cada10e7be2981f8115131e4ddd0e56cb2bb854dc603cf88651c5c5cdca689ce"
   },
   "native/aurora-pilot/scripts/aurora_city_hall.gd": {
-    "bytes": 17262,
-    "sha256": "1af4455af21f4c91a6263493929a8c41c547e922ca84d91d0395346355bf4074"
+    "bytes": 17269,
+    "sha256": "0d8f78ca79e23f6d93c5afde88104b44fb2d3f7920df42de74fdaccda47646d5"
   },
   "native/aurora-pilot/scripts/aurora_city_hall.gd.uid": {
     "bytes": 19,
@@ -867,9 +871,13 @@
     "bytes": 20,
     "sha256": "1fdb2d75379eb8fca459d4d0f445cc4fd640f8107b51c69b5277825455e33d45"
   },
+  "native/aurora-pilot/scripts/aurora_municipal_door.gd": {
+    "bytes": 6914,
+    "sha256": "78a8ebb730a2ef28fd77210094adfb9c6584bb91a635d7045a9bbc48d1f90619"
+  },
   "native/aurora-pilot/scripts/aurora_municipal_hall.gd": {
-    "bytes": 12148,
-    "sha256": "f9a4d1902604a356a8d221f1512584ea02add17d48cd964f3d9529f33411e7ba"
+    "bytes": 12330,
+    "sha256": "92e427b0577b2c980a50b8559ac17adc86fbf649071f73f4ce6ce8fddb99c701"
   },
   "native/aurora-pilot/scripts/aurora_north_canopy.gd": {
     "bytes": 8463,
@@ -1042,6 +1050,10 @@
   "native/aurora-pilot/tests/city_hall_context_fallback_smoke.gd": {
     "bytes": 2414,
     "sha256": "ba7397c6aa379456e2032d84fa69d5fc9a8d1b7424971a9db8f218be9079b21c"
+  },
+  "native/aurora-pilot/tests/city_hall_door_smoke.gd": {
+    "bytes": 5321,
+    "sha256": "781f090be0716f9b1111066748e757c798fdd29e3ea1d38ad319678c046c0754"
   },
   "native/aurora-pilot/tests/city_hall_interior_smoke.gd": {
     "bytes": 9211,
@@ -1379,6 +1391,10 @@
     "bytes": 19,
     "sha256": "cfac097b17e7eb6e5ac88a9208c8650a3cb68f9817e2ec34e2b0cbd5d9ccf9d7"
   },
+  "native/aurora-pilot/tests/municipal_door_review_smoke.gd": {
+    "bytes": 8786,
+    "sha256": "75454111e1bf38f6577b7eda2dedc7735cc62c3543c449465ccc0f7745b3b93b"
+  },
   "native/aurora-pilot/tests/nara_visual_smoke.gd": {
     "bytes": 6067,
     "sha256": "3c5279bf2654837f05ba0be2e6720dac2c2aab0fbe3fd10e52aaddfc6a724d8c"
@@ -1472,8 +1488,8 @@
     "sha256": "59692fa36bac4469746b502e2cb5c47df6ab85befc25db4cafacbe0289740c9f"
   },
   "native/aurora-pilot/tests/texture_import_smoke.gd": {
-    "bytes": 8921,
-    "sha256": "0c45a3afdb00de23318d87770466d103d2f6176aebbc4a90a62afae7411acb19"
+    "bytes": 8964,
+    "sha256": "b6aa7ddd6c3d2a7f5205ccb34d10a29ed767551719282e79478baf85523b6bef"
   },
   "native/aurora-pilot/tests/texture_import_smoke.gd.uid": {
     "bytes": 20,

@@ -15,6 +15,7 @@ const BASE:float=-.03
 const FLOOR_SKIN:float=.008
 const CUT_CONTEXT_FACES:Array[int]=[71,83,173,174,175,178,179,180,218,221,241,242,245,247,359,361]
 var terrain:Node3D
+var automatic_door:Node3D
 var structure:StaticBody3D
 var art_mesh:MeshInstance3D
 var structural_mesh:MeshInstance3D
@@ -189,7 +190,7 @@ func _flank(st:SurfaceTool,trim:SurfaceTool,glass:SurfaceTool,z:float,outer:floa
  var face_z:float=za if outer<0 else zb
  _quad(trim,Vector3((WEST+EAST)*.5,.285,face_z+outer*.002),Vector3((EAST-WEST)*.5,0,0),Vector3(0,.16,0),Vector3(0,0,outer),dark)
 
-func setup(ground:Node3D)->void:
+func setup(ground:Node3D, actor:CharacterBody3D=null)->void:
  terrain=ground
  name="MunicipalHallBuilding"
  structure=StaticBody3D.new()
@@ -274,3 +275,6 @@ func setup(ground:Node3D)->void:
  interior.billboard=BaseMaterial3D.BILLBOARD_DISABLED
  interior.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(interior)
+ automatic_door=preload("res://scripts/aurora_municipal_door.gd").new()
+ add_child(automatic_door)
+ automatic_door.setup(actor)
