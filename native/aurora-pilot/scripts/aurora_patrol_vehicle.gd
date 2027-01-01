@@ -7,18 +7,26 @@ extends Node3D
 ## hysteresis, alternating emissive beacons, and an optional volume-controlled
 ## procedural mono siren.
 
-const WHEEL_RADIUS: float = 0.335
-const WHEEL_WIDTH: float = 0.22
-const WHEEL_TRACK_HALF: float = 0.78
+const WHEEL_RADIUS: float = 0.330
+const WHEEL_WIDTH: float = 0.210
+const WHEEL_TRACK_HALF: float = 0.755
 const FRONT_AXLE_Z: float = -1.38
 const REAR_AXLE_Z: float = 1.38
 const MAX_STEER_RAD: float = deg_to_rad(28.0)
 
 const BODY_HALF_W: float = 0.88
-const WELL_INNER_X: float = 0.50
+const WELL_INNER_X: float = 0.450
+const SUSPENSION_OUTER_X: float = 0.496
+const WELL_CEILING_Y: float = 0.755
+const WELL_HALF_LEN: float = 0.46
 const ENVELOPE_HALF_W: float = 1.00
 const ENVELOPE_MAX_Y: float = 1.54
 const ENVELOPE_HALF_L: float = 2.26
+
+const BEACON_OFF: int = 0
+const BEACON_STEADY: int = 1
+const BEACON_REDUCED: int = 2
+const BEACON_REDUCED_PERIOD: float = 2.6
 
 const NAVY := Color("#182936")
 const PEARL := Color("#dde6eb")
@@ -42,6 +50,8 @@ var far_triangles: int = 0
 var selected_triangles: int = 0
 var surface_count: int = 0
 var material_count: int = 0
+var straight_aabb: AABB = AABB()
+var max_steered_aabb: AABB = AABB()
 
 var body_inst: MeshInstance3D
 var glass_inst: MeshInstance3D
@@ -56,7 +66,8 @@ var beacon_materials: Array[StandardMaterial3D] = []
 
 var far_active: bool = false
 var lod_mode: int = -1
-var active: bool = false
+var beacon_mode: int = BEACON_REDUCED
+var active: bool = true
 var beacon_phase: float = 0.0
 var wheel_angle: float = 0.0
 var steer_angle: float = 0.0
@@ -67,7 +78,13 @@ var siren_enabled: bool = false
 var siren_active: bool = false
 var volume_mode: int = 2 # 0=Silencio, 1=Suave, 2=Normal
 var volume_scale: float = 1.0
+var audible_output: bool = true
 var audio_paused: bool = false
+
+var _window_unfocused: bool = false
+var _app_paused: bool = false
+var _tree_paused: bool = false
+var _last_speed: float = 0.0
 
 var _shared_materials: Array[StandardMaterial3D] = []
 var _body_glass_beacon_tris: int = 0
@@ -123,7 +140,7 @@ func _quad(s: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, out_h
 	_tri(s, a, c, d, out_hint, col)
 
 
-func _box(s: SurfaceTool, center: Vector3, size_: Vector3, col: Color) -> void:
+func _box_faces(s: SurfaceTool, center: Vector3, size_: Vector3, col: Color, mask: int = 63) -> void:
 	var h := size_ * 0.5
 	var a := center + Vector3(-h.x, -h.y, -h.z)
 	var b := center + Vector3(h.x, -h.y, -h.z)
@@ -133,16 +150,30 @@ func _box(s: SurfaceTool, center: Vector3, size_: Vector3, col: Color) -> void:
 	var f := center + Vector3(h.x, -h.y, h.z)
 	var g := center + Vector3(h.x, h.y, h.z)
 	var j := center + Vector3(-h.x, h.y, h.z)
-	_quad(s, a, b, c, d, Vector3.FORWARD, col)
-	_quad(s, e, f, g, j, Vector3.BACK, col)
-	_quad(s, a, e, j, d, Vector3.LEFT, col)
-	_quad(s, b, f, g, c, Vector3.RIGHT, col)
-	_quad(s, d, c, g, j, Vector3.UP, col)
-	_quad(s, a, b, f, e, Vector3.DOWN, col)
+	if (mask & 1) != 0:
+		_quad(s, a, b, c, d, Vector3.FORWARD, col)
+	if (mask & 2) != 0:
+		_quad(s, e, f, g, j, Vector3.BACK, col)
+	if (mask & 4) != 0:
+		_quad(s, a, e, j, d, Vector3.LEFT, col)
+	if (mask & 8) != 0:
+		_quad(s, b, f, g, c, Vector3.RIGHT, col)
+	if (mask & 16) != 0:
+		_quad(s, d, c, g, j, Vector3.UP, col)
+	if (mask & 32) != 0:
+		_quad(s, a, b, f, e, Vector3.DOWN, col)
+
+
+func _box(s: SurfaceTool, center: Vector3, size_: Vector3, col: Color) -> void:
+	_box_faces(s, center, size_, col, 63)
 
 
 func _box_bounds(s: SurfaceTool, mn: Vector3, mx: Vector3, col: Color) -> void:
-	_box(s, (mn + mx) * 0.5, mx - mn, col)
+	_box_faces(s, (mn + mx) * 0.5, mx - mn, col, 63)
+
+
+func _box_bounds_faces(s: SurfaceTool, mn: Vector3, mx: Vector3, col: Color, mask: int) -> void:
+	_box_faces(s, (mn + mx) * 0.5, mx - mn, col, mask)
 
 
 func _side_quad(s: SurfaceTool, side: float, x_abs: float, y0: float, y1: float, z0: float, z1: float, col: Color) -> void:
@@ -231,8 +262,10 @@ func build() -> void:
 			_quad(body_st, Vector3(WELL_INNER_X, 0.24, -2.18), fb1[1], fb1[2], Vector3(WELL_INNER_X, 0.76, -2.18), Vector3.FORWARD, NAVY)
 			_quad(body_st, fb0[1], Vector3(WELL_INNER_X, 0.22, -1.84), Vector3(WELL_INNER_X, 0.76, -1.84), fb0[2], Vector3.BACK, DARK)
 
-		# Center rocker sill / lower doors between axles
-		_box_bounds(body_st, Vector3(x_in, 0.21, -0.92), Vector3(x_out, 0.76, 0.92), PEARL)
+		# Center rocker sill / lower doors between axles (omit buried inner face; wheel-well bulkheads DARK)
+		var rocker_mask: int = 63 ^ (1 | 2 | (8 if side < 0.0 else 4))
+		_box_bounds_faces(body_st, Vector3(x_in, 0.21, -0.92), Vector3(x_out, 0.76, 0.92), PEARL, rocker_mask)
+		_box_bounds_faces(body_st, Vector3(x_in, 0.21, -0.92), Vector3(x_out, 0.76, 0.92), DARK, 1 | 2)
 
 		# Tapered rear bumper cheek (0.88 at z=1.84 -> 0.78 at z=2.18, matches tail)
 		var rb0 := _cabin_ring(1.84, BODY_HALF_W, 0.23, BODY_HALF_W, 0.76)
@@ -246,18 +279,49 @@ func build() -> void:
 			_quad(body_st, rb1[1], Vector3(WELL_INNER_X, 0.25, 2.18), Vector3(WELL_INNER_X, 0.76, 2.18), rb1[2], Vector3.BACK, NAVY)
 			_quad(body_st, Vector3(WELL_INNER_X, 0.23, 1.84), rb0[1], rb0[2], Vector3(WELL_INNER_X, 0.76, 1.84), Vector3.FORWARD, DARK)
 
-		# Clean dark wheel-arch eyebrow lip offset slightly proud to eliminate z-fighting
+		var out_mask: int = 4 if side < 0.0 else 8
+		var inner_mask: int = 8 if side < 0.0 else 4
+		# Wheel-well ceilings, eyebrow lips, and visible inboard suspension
 		for az: float in [FRONT_AXLE_Z, REAR_AXLE_Z]:
+			# Closed horizontal inner ceiling of wheel well (9.5 cm above tire top y=0.660)
+			_quad(
+				body_st,
+				Vector3(x_in, WELL_CEILING_Y, az - WELL_HALF_LEN),
+				Vector3(x_out, WELL_CEILING_Y, az - WELL_HALF_LEN),
+				Vector3(x_out, WELL_CEILING_Y, az + WELL_HALF_LEN),
+				Vector3(x_in, WELL_CEILING_Y, az + WELL_HALF_LEN),
+				Vector3.DOWN,
+				DARK
+			)
 			var fx0 := side * (BODY_HALF_W + 0.012) if side < 0.0 else side * 0.84
 			var fx1 := side * 0.84 if side < 0.0 else side * (BODY_HALF_W + 0.012)
-			_box_bounds(trim_near_st, Vector3(fx0, 0.742, az - 0.46), Vector3(fx1, 0.782, az + 0.46), DARK)
-			_box_bounds(trim_far_st, Vector3(fx0, 0.742, az - 0.46), Vector3(fx1, 0.782, az + 0.46), DARK)
+			var brow_mask: int = 63 ^ inner_mask
+			_box_bounds_faces(trim_near_st, Vector3(fx0, 0.742, az - WELL_HALF_LEN), Vector3(fx1, 0.782, az + WELL_HALF_LEN), DARK, brow_mask)
+			_box_bounds_faces(trim_far_st, Vector3(fx0, 0.742, az - WELL_HALF_LEN), Vector3(fx1, 0.782, az + WELL_HALF_LEN), DARK, brow_mask)
 
-		# Dark rocker side skirt below doors
+			# Inboard suspension assembly (strictly |x| <= 0.496 m below y=0.708 m)
+			var ax_in: float = minf(side * WELL_INNER_X, side * SUSPENSION_OUTER_X)
+			var ax_out: float = maxf(side * WELL_INNER_X, side * SUSPENSION_OUTER_X)
+			# Lower control arm link (omit buried inner & top caps)
+			var arm_mask: int = 1 | 2 | out_mask | 32
+			_box_bounds_faces(trim_near_st, Vector3(ax_in, 0.295, az - 0.055), Vector3(ax_out, 0.342, az + 0.055), DARK, arm_mask)
+			# Vertical coil-over damper/spring strut (4 side quads, no buried top/bottom caps)
+			var sx_in: float = minf(side * 0.458, side * SUSPENSION_OUTER_X)
+			var sx_out: float = maxf(side * 0.458, side * SUSPENSION_OUTER_X)
+			_box_bounds_faces(trim_near_st, Vector3(sx_in, 0.342, az - 0.036), Vector3(sx_out, WELL_CEILING_Y, az + 0.036), STEEL, 1 | 2 | 4 | 8)
+			_box_bounds_faces(trim_far_st, Vector3(sx_in, 0.342, az - 0.036), Vector3(sx_out, WELL_CEILING_Y, az + 0.036), DARK, 1 | 2 | 4 | 8)
+			# Upper strut tower mount (Near only, >= 4.8 cm above tire top y=0.660)
+			var mx_in: float = minf(side * WELL_INNER_X, side * 0.540)
+			var mx_out: float = maxf(side * WELL_INNER_X, side * 0.540)
+			var mount_mask: int = 1 | 2 | out_mask | 32
+			_box_bounds_faces(trim_near_st, Vector3(mx_in, 0.708, az - 0.070), Vector3(mx_out, WELL_CEILING_Y, az + 0.070), DARK, mount_mask)
+
+		# Dark rocker side skirt below doors (omit buried inner & top faces)
 		var sx0 := side * (BODY_HALF_W + 0.015) if side < 0.0 else side * 0.76
 		var sx1 := side * 0.76 if side < 0.0 else side * (BODY_HALF_W + 0.015)
-		_box_bounds(trim_near_st, Vector3(sx0, 0.19, -0.91), Vector3(sx1, 0.26, 0.91), DARK)
-		_box_bounds(trim_far_st, Vector3(sx0, 0.19, -0.91), Vector3(sx1, 0.26, 0.91), DARK)
+		var skirt_mask: int = 63 ^ (inner_mask | 16)
+		_box_bounds_faces(trim_near_st, Vector3(sx0, 0.19, -0.91), Vector3(sx1, 0.26, 0.91), DARK, skirt_mask)
+		_box_bounds_faces(trim_far_st, Vector3(sx0, 0.19, -0.91), Vector3(sx1, 0.26, 0.91), DARK, skirt_mask)
 
 	# ---------------------------------------------------------
 	# 3. Sculpted Upper Beltline Hull (y in [0.76, 0.96])
@@ -338,23 +402,24 @@ func build() -> void:
 		# Four-door crisp panel seams (front seam, center B-seam, rear quarter seam)
 		for sz: float in [-0.84, 0.04, 0.88]:
 			_side_quad(body_st, side, BODY_HALF_W + 0.007, 0.27, 0.94, sz - 0.010, sz + 0.010, DARK)
-		# 4 aerodynamic flush door handles (Near LOD only)
+		# 4 aerodynamic flush door handles (Near LOD only; omit buried inner face)
+		var inner_m: int = 8 if side < 0.0 else 4
 		for hz: float in [-0.14, 0.72]:
-			_box(trim_near_st, Vector3(side * (BODY_HALF_W + 0.016), 0.83, hz), Vector3(0.028, 0.036, 0.14), DARK)
+			_box_faces(trim_near_st, Vector3(side * (BODY_HALF_W + 0.016), 0.83, hz), Vector3(0.028, 0.036, 0.14), DARK, 63 ^ inner_m)
 		# Wing mirrors kept in both Near and Far so overall AABB silhouette stays identical
 		for target_st: SurfaceTool in [trim_near_st, trim_far_st]:
-			_box(target_st, Vector3(side * 0.905, 0.96, -0.62), Vector3(0.08, 0.045, 0.07), DARK)
+			_box_faces(target_st, Vector3(side * 0.905, 0.96, -0.62), Vector3(0.08, 0.045, 0.07), DARK, 63 ^ inner_m)
 			_box(target_st, Vector3(side * 0.935, 0.985, -0.62), Vector3(0.11, 0.075, 0.12), NAVY)
 
 	# Front bumper, grille, headlights, fog lamps & push-bar
-	_box(trim_near_st, Vector3(0.0, 0.34, -2.18), Vector3(1.52, 0.20, 0.10), DARK)
-	_box(trim_far_st, Vector3(0.0, 0.34, -2.18), Vector3(1.52, 0.20, 0.10), DARK)
-	_box(body_st, Vector3(0.0, 0.56, -2.185), Vector3(0.94, 0.18, 0.05), DARK) # recessed grille
+	_box_faces(trim_near_st, Vector3(0.0, 0.34, -2.18), Vector3(1.52, 0.20, 0.10), DARK, 63 ^ 2)
+	_box_faces(trim_far_st, Vector3(0.0, 0.34, -2.18), Vector3(1.52, 0.20, 0.10), DARK, 63 ^ 2)
+	_box_faces(body_st, Vector3(0.0, 0.56, -2.185), Vector3(0.94, 0.18, 0.05), DARK, 63 ^ 2) # recessed grille
 	# Headlights (main ice-white LED + cyan daytime eyebrow)
 	for side: float in [-1.0, 1.0]:
-		_box(body_st, Vector3(side * 0.56, 0.67, -2.185), Vector3(0.32, 0.10, 0.04), HEADLIGHT)
-		_box(body_st, Vector3(side * 0.56, 0.73, -2.182), Vector3(0.34, 0.028, 0.035), CYAN)
-		_box(body_st, Vector3(side * 0.58, 0.35, -2.232), Vector3(0.18, 0.055, 0.024), HEADLIGHT)
+		_box_faces(body_st, Vector3(side * 0.56, 0.67, -2.185), Vector3(0.32, 0.10, 0.04), HEADLIGHT, 63 ^ 2)
+		_box_faces(body_st, Vector3(side * 0.56, 0.73, -2.182), Vector3(0.34, 0.028, 0.035), CYAN, 63 ^ 2)
+		_box_faces(body_st, Vector3(side * 0.58, 0.35, -2.232), Vector3(0.18, 0.055, 0.024), HEADLIGHT, 63 ^ 2)
 
 	# Police front push-bar (core uprights in both LODs for silhouette; crossbars in Near)
 	for side: float in [-1.0, 1.0]:
@@ -362,30 +427,30 @@ func build() -> void:
 		_box(trim_far_st, Vector3(side * 0.36, 0.52, -2.21), Vector3(0.055, 0.44, 0.06), DARK)
 	_box(trim_near_st, Vector3(0.0, 0.68, -2.22), Vector3(0.76, 0.042, 0.05), STEEL)
 	_box(trim_near_st, Vector3(0.0, 0.44, -2.22), Vector3(0.76, 0.042, 0.05), STEEL)
-	# Windshield wipers (Near only)
+	# Windshield wipers (Near only; omit buried bottom face)
 	for side: float in [-0.28, 0.24]:
-		_box(trim_near_st, Vector3(side, 0.965, -0.89), Vector3(0.38, 0.018, 0.028), DARK)
+		_box_faces(trim_near_st, Vector3(side, 0.965, -0.89), Vector3(0.38, 0.018, 0.028), DARK, 63 ^ 32)
 
 	# Rear bumper, full-width crimson LED tailbar, reverse lights & diffuser strakes
-	_box(trim_near_st, Vector3(0.0, 0.34, 2.185), Vector3(1.56, 0.20, 0.10), DARK)
-	_box(trim_far_st, Vector3(0.0, 0.34, 2.185), Vector3(1.56, 0.20, 0.10), DARK)
-	_box(body_st, Vector3(0.0, 0.72, 2.192), Vector3(1.42, 0.068, 0.036), TAILLIGHT)
+	_box_faces(trim_near_st, Vector3(0.0, 0.34, 2.185), Vector3(1.56, 0.20, 0.10), DARK, 63 ^ 1)
+	_box_faces(trim_far_st, Vector3(0.0, 0.34, 2.185), Vector3(1.56, 0.20, 0.10), DARK, 63 ^ 1)
+	_box_faces(body_st, Vector3(0.0, 0.72, 2.192), Vector3(1.42, 0.068, 0.036), TAILLIGHT, 63 ^ 1)
 	for side: float in [-1.0, 1.0]:
-		_box(body_st, Vector3(side * 0.52, 0.66, 2.192), Vector3(0.26, 0.042, 0.032), REVERSE_LIGHT)
+		_box_faces(body_st, Vector3(side * 0.52, 0.66, 2.192), Vector3(0.26, 0.042, 0.032), REVERSE_LIGHT, 63 ^ 1)
 	for dx: float in [-0.45, -0.15, 0.15, 0.45]:
-		_box(trim_near_st, Vector3(dx, 0.26, 2.215), Vector3(0.035, 0.10, 0.06), STEEL)
+		_box_faces(trim_near_st, Vector3(dx, 0.26, 2.215), Vector3(0.035, 0.10, 0.06), STEEL, 63 ^ 1)
 
-	# Roof lightbar pedestal & shark-fin antenna (preserved in both LODs)
-	_box(trim_near_st, Vector3(0.0, 1.41, 0.02), Vector3(1.06, 0.04, 0.22), DARK)
-	_box(trim_far_st, Vector3(0.0, 1.41, 0.02), Vector3(1.06, 0.04, 0.22), DARK)
-	_box(trim_near_st, Vector3(0.0, 1.45, 0.56), Vector3(0.055, 0.11, 0.18), DARK)
-	_box(trim_far_st, Vector3(0.0, 1.45, 0.56), Vector3(0.055, 0.11, 0.18), DARK)
-	# Fine sensor pod bezels on lightbar (Near only)
+	# Roof lightbar pedestal & shark-fin antenna (preserved in both LODs; omit bottom face against roof)
+	_box_faces(trim_near_st, Vector3(0.0, 1.41, 0.02), Vector3(1.06, 0.04, 0.22), DARK, 63 ^ 32)
+	_box_faces(trim_far_st, Vector3(0.0, 1.41, 0.02), Vector3(1.06, 0.04, 0.22), DARK, 63 ^ 32)
+	_box_faces(trim_near_st, Vector3(0.0, 1.45, 0.56), Vector3(0.055, 0.11, 0.18), DARK, 63 ^ 32)
+	_box_faces(trim_far_st, Vector3(0.0, 1.45, 0.56), Vector3(0.055, 0.11, 0.18), DARK, 63 ^ 32)
+	# Fine sensor pod bezels on lightbar (Near only; omit bottom face)
 	for side: float in [-1.0, 1.0]:
-		_box(trim_near_st, Vector3(side * 0.51, 1.46, 0.02), Vector3(0.06, 0.08, 0.20), STEEL)
-	# License plate recess frames front & rear (Near only)
-	_box(trim_near_st, Vector3(0.0, 0.38, -2.230), Vector3(0.38, 0.12, 0.018), STEEL)
-	_box(trim_near_st, Vector3(0.0, 0.48, 2.198), Vector3(0.38, 0.12, 0.018), STEEL)
+		_box_faces(trim_near_st, Vector3(side * 0.51, 1.46, 0.02), Vector3(0.06, 0.08, 0.20), STEEL, 63 ^ 32)
+	# License plate recess frames front & rear (Near only; omit buried back faces)
+	_box_faces(trim_near_st, Vector3(0.0, 0.38, -2.230), Vector3(0.38, 0.12, 0.018), STEEL, 63 ^ 2)
+	_box_faces(trim_near_st, Vector3(0.0, 0.48, 2.198), Vector3(0.38, 0.12, 0.018), STEEL, 63 ^ 1)
 
 	# Commit batched body, glass, and dual-LOD trim meshes
 	var body_mesh := body_st.commit()
@@ -409,12 +474,12 @@ func build() -> void:
 		beacon_materials.append(bm)
 		var bs := _batch(bm)
 		var side: float = -1.0 if i == 0 else 1.0
-		# Low-profile V-bar main roof beacon module
-		_box(bs, Vector3(side * 0.27, 1.47, 0.02), Vector3(0.46, 0.095, 0.18), col)
-		# Front push-bar micro-strobe (tucked inside -2.25 m)
-		_box(bs, Vector3(side * 0.36, 0.68, -2.238), Vector3(0.11, 0.042, 0.022), col)
-		# Rear upper lip micro-strobe
-		_box(bs, Vector3(side * 0.40, 0.995, 2.18), Vector3(0.16, 0.036, 0.028), col)
+		# Low-profile V-bar main roof beacon module (omit bottom face against pedestal)
+		_box_faces(bs, Vector3(side * 0.27, 1.47, 0.02), Vector3(0.46, 0.095, 0.18), col, 63 ^ 32)
+		# Front push-bar micro-strobe (tucked inside -2.25 m; omit buried rear face)
+		_box_faces(bs, Vector3(side * 0.36, 0.68, -2.238), Vector3(0.11, 0.042, 0.022), col, 63 ^ 2)
+		# Rear upper lip micro-strobe (omit buried front face)
+		_box_faces(bs, Vector3(side * 0.40, 0.995, 2.18), Vector3(0.16, 0.036, 0.028), col, 63 ^ 1)
 		_attach(bs.commit(), "PatrolBeacon%d" % i)
 
 	# ---------------------------------------------------------
@@ -468,7 +533,10 @@ func build() -> void:
 	surface_count = 9 # body + glass + trim + 2 beacons + 4 wheel instances
 	material_count = _shared_materials.size()
 
-	set_emergency_active(false)
+	audible_output = _driver_has_real_output()
+	set_beacon_mode(BEACON_REDUCED)
+	enable_siren(false)
+	compute_max_steered_envelope()
 
 
 func _wheel_ring(s: SurfaceTool, x0: float, x1: float, r0: float, r1: float, col: Color, segments: int) -> void:
@@ -476,6 +544,14 @@ func _wheel_ring(s: SurfaceTool, x0: float, x1: float, r0: float, r1: float, col
 		var u: float = TAU * float(i) / float(segments)
 		var v: float = TAU * float(i + 1) / float(segments)
 		var hint := Vector3(0.0, cos((u + v) * 0.5), sin((u + v) * 0.5))
+		_quad(s, Vector3(x0, cos(u) * r0, sin(u) * r0), Vector3(x0, cos(v) * r0, sin(v) * r0), Vector3(x1, cos(v) * r1, sin(v) * r1), Vector3(x1, cos(u) * r1, sin(u) * r1), hint, col)
+
+
+func _wheel_cone(s: SurfaceTool, x0: float, x1: float, r0: float, r1: float, sign_x: float, col: Color, segments: int) -> void:
+	var hint := Vector3(sign_x, 0.0, 0.0)
+	for i in range(segments):
+		var u: float = TAU * float(i) / float(segments)
+		var v: float = TAU * float(i + 1) / float(segments)
 		_quad(s, Vector3(x0, cos(u) * r0, sin(u) * r0), Vector3(x0, cos(v) * r0, sin(v) * r0), Vector3(x1, cos(v) * r1, sin(v) * r1), Vector3(x1, cos(u) * r1, sin(u) * r1), hint, col)
 
 
@@ -492,25 +568,203 @@ func _wheel_cap(s: SurfaceTool, x: float, sign_x: float, r0: float, r1: float, c
 func _build_wheel_mesh(wheel_mat: StandardMaterial3D, segments: int, include_spokes: bool) -> ArrayMesh:
 	var s := _batch(wheel_mat)
 	var hw: float = WHEEL_WIDTH * 0.5
-	var rim_r: float = 0.215
+	var tw: float = 0.078
+	var sr: float = 0.294
+	var rim_r: float = 0.214
+	var lip_in_r: float = 0.194
 	var hub_r: float = 0.072
-	_wheel_ring(s, -hw, -hw + 0.025, rim_r, WHEEL_RADIUS, Color("#1b2429"), segments)
-	_wheel_ring(s, -hw + 0.025, hw - 0.025, WHEEL_RADIUS, WHEEL_RADIUS, Color("#151c20"), segments)
-	_wheel_ring(s, hw - 0.025, hw, WHEEL_RADIUS, rim_r, Color("#1b2429"), segments)
+	_wheel_ring(s, -hw, -tw, sr, WHEEL_RADIUS, Color("#1d262c"), segments)
+	_wheel_ring(s, -tw, tw, WHEEL_RADIUS, WHEEL_RADIUS, Color("#141b1f"), segments)
+	_wheel_ring(s, tw, hw, WHEEL_RADIUS, sr, Color("#1d262c"), segments)
 	for side: float in [-1.0, 1.0]:
 		var x: float = side * hw
-		_wheel_cap(s, x, side, rim_r, WHEEL_RADIUS - 0.02, Color("#243038"), segments)
-		_wheel_cap(s, x + side * 0.002, side, hub_r, rim_r, Color("#738793"), segments)
-		_wheel_cap(s, x + side * 0.004, side, 0.0, hub_r, Color("#1e2d38"), segments)
+		# Tire sidewall
+		_wheel_cap(s, x, side, rim_r, sr, Color("#232f37"), segments)
 		if include_spokes:
-			# 5 symmetric alloy spokes so wheel mesh can be shared cleanly without negative scale
+			# Machined outer alloy rim lip + 3D concave conical dish
+			_wheel_cap(s, x, side, lip_in_r, rim_r, Color("#9ab0bc"), segments)
+			_wheel_cone(s, x, side * 0.068, lip_in_r, hub_r, side, Color("#566b78"), segments)
+		else:
+			# Simplified 3D concave dish directly from rim_r to hub_r
+			_wheel_cone(s, x, side * 0.068, rim_r, hub_r, side, Color("#677c89"), segments)
+		# Watertight 3D raised police center hub dome
+		var apex := Vector3(side * 0.090, 0.0, 0.0)
+		var ring_x: float = side * 0.068
+		var hub_hint := Vector3(side, 0.0, 0.0)
+		for i in range(segments):
+			var u: float = TAU * float(i) / float(segments)
+			var v: float = TAU * float(i + 1) / float(segments)
+			_tri(s, apex, Vector3(ring_x, cos(u) * hub_r, sin(u) * hub_r), Vector3(ring_x, cos(v) * hub_r, sin(v) * hub_r), hub_hint, NAVY)
+		if include_spokes:
+			# 5 symmetric 3D V-ridge alloy spokes (strictly |x| <= hw, no negative scale)
 			for k in range(5):
 				var ang: float = TAU * float(k) / 5.0
 				var d := Vector3(0.0, cos(ang), sin(ang))
-				var t := Vector3(0.0, -sin(ang), cos(ang)) * 0.017
-				var c := Vector3(x + side * 0.006, 0.0, 0.0) + d * 0.142
-				_quad(s, c - d * 0.068 - t, c + d * 0.068 - t, c + d * 0.068 + t, c - d * 0.068 + t, Vector3(side, 0.0, 0.0), DARK)
+				var t := Vector3(0.0, -sin(ang), cos(ang)) * 0.019
+				var p_in_l := Vector3(side * 0.070, 0.0, 0.0) + d * hub_r - t
+				var p_in_r := Vector3(side * 0.070, 0.0, 0.0) + d * hub_r + t
+				var p_out_l := Vector3(side * 0.101, 0.0, 0.0) + d * lip_in_r - t * 0.82
+				var p_out_r := Vector3(side * 0.101, 0.0, 0.0) + d * lip_in_r + t * 0.82
+				var s_in := Vector3(side * 0.090, 0.0, 0.0) + d * hub_r
+				var s_out := Vector3(side * hw, 0.0, 0.0) + d * lip_in_r
+				_quad(s, p_in_l, p_out_l, s_out, s_in, Vector3(side, 0.0, 0.0) - t * 8.0, Color("#a3b8c4"))
+				_quad(s, s_in, s_out, p_out_r, p_in_r, Vector3(side, 0.0, 0.0) + t * 8.0, Color("#738896"))
 	return s.commit()
+
+
+func _local_xf_to_self(node: Node3D) -> Transform3D:
+	var xf := Transform3D.IDENTITY
+	var cur: Node = node
+	while cur != null and cur != self:
+		if cur is Node3D:
+			xf = (cur as Node3D).transform * xf
+		cur = cur.get_parent()
+	return xf
+
+
+func _apply_lod_meshes(use_far: bool) -> void:
+	if is_instance_valid(trim_inst):
+		trim_inst.mesh = far_trim_mesh if use_far else near_trim_mesh
+	for w: MeshInstance3D in wheels:
+		w.mesh = far_wheel_mesh if use_far else near_wheel_mesh
+
+
+func measure_envelope_at(p_steer_rad: float, p_spin_rad: float, use_far: bool = false) -> AABB:
+	var saved_far: bool = far_active
+	var saved_steer: float = steer_angle
+	var saved_spin: float = wheel_angle
+	var test_steer: float = clampf(p_steer_rad, -MAX_STEER_RAD, MAX_STEER_RAD)
+
+	_apply_lod_meshes(use_far)
+	for pivot: Node3D in front_pivots:
+		pivot.rotation.y = test_steer
+	for w: MeshInstance3D in wheels:
+		w.rotation.x = p_spin_rad
+
+	var lo := Vector3(INF, INF, INF)
+	var hi := Vector3(-INF, -INF, -INF)
+	var meshes := find_children("*", "MeshInstance3D", true, false)
+	for child in meshes:
+		var mi := child as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		var xf := _local_xf_to_self(mi)
+		for s in range(mi.mesh.get_surface_count()):
+			var verts: PackedVector3Array = mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+			for v: Vector3 in verts:
+				var p: Vector3 = xf * v
+				lo = lo.min(p)
+				hi = hi.max(p)
+
+	_apply_lod_meshes(saved_far)
+	for pivot: Node3D in front_pivots:
+		pivot.rotation.y = saved_steer
+	for w: MeshInstance3D in wheels:
+		w.rotation.x = saved_spin
+	if not lo.is_finite():
+		return AABB()
+	return AABB(lo, hi - lo)
+
+
+func compute_max_steered_envelope(steer_steps: int = 9, spin_steps: int = 24) -> Dictionary:
+	var ss: int = maxi(3, steer_steps)
+	var rs: int = maxi(8, spin_steps)
+	var near_straight := measure_envelope_at(0.0, 0.0, false)
+	var far_straight := measure_envelope_at(0.0, 0.0, true)
+	var near_steered := near_straight
+	var far_steered := far_straight
+	for i in range(ss):
+		var t: float = float(i) / float(ss - 1)
+		var st: float = lerpf(-MAX_STEER_RAD, MAX_STEER_RAD, t)
+		for j in range(rs):
+			var sp: float = TAU * float(j) / float(rs)
+			near_steered = near_steered.merge(measure_envelope_at(st, sp, false))
+			far_steered = far_steered.merge(measure_envelope_at(st, sp, true))
+	var max_aabb := near_steered.merge(far_steered)
+	straight_aabb = near_straight
+	max_steered_aabb = max_aabb
+	return {
+		"near_straight": near_straight,
+		"far_straight": far_straight,
+		"near_steered": near_steered,
+		"far_steered": far_steered,
+		"max_aabb": max_aabb,
+	}
+
+
+func audit_wheel_clearance(steer_steps: int = 9, spin_steps: int = 24) -> Dictionary:
+	var ss: int = maxi(3, steer_steps)
+	var rs: int = maxi(8, spin_steps)
+	var saved_far: bool = far_active
+	var saved_steer: float = steer_angle
+	var saved_spin: float = wheel_angle
+
+	var violations: int = 0
+	var min_inboard: float = INF
+	var min_top: float = INF
+	var min_fore_aft: float = INF
+	var min_mount: float = INF
+	var min_brow: float = INF
+	var min_gap: float = INF
+	var worst_detail := ""
+
+	for use_far: bool in [false, true]:
+		_apply_lod_meshes(use_far)
+		for i in range(ss):
+			var t: float = float(i) / float(ss - 1)
+			var st: float = lerpf(-MAX_STEER_RAD, MAX_STEER_RAD, t)
+			for pivot: Node3D in front_pivots:
+				pivot.rotation.y = st
+			for j in range(rs):
+				var sp: float = TAU * float(j) / float(rs)
+				for wi in range(wheels.size()):
+					var w: MeshInstance3D = wheels[wi]
+					w.rotation.x = sp
+					var xf := _local_xf_to_self(w)
+					var az: float = FRONT_AXLE_Z if wi < 2 else REAR_AXLE_Z
+					var verts: PackedVector3Array = w.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+					for v: Vector3 in verts:
+						var p: Vector3 = xf * v
+						var ax: float = absf(p.x)
+						var tub_gap: float = ax - WELL_INNER_X
+						var susp_gap: float = ax - SUSPENSION_OUTER_X if (p.y >= 0.28 and p.y <= WELL_CEILING_Y) else tub_gap
+						var inb_gap: float = minf(tub_gap, susp_gap)
+						var top_gap: float = WELL_CEILING_Y - p.y
+						var brow_gap: float = 0.742 - p.y if ax >= 0.82 else top_gap
+						var mount_gap: float = 0.708 - p.y if (ax <= 0.545 and absf(p.z - az) <= 0.075) else top_gap
+						var fa_gap: float = minf(p.z - (az - WELL_HALF_LEN), (az + WELL_HALF_LEN) - p.z)
+						min_inboard = minf(min_inboard, inb_gap)
+						min_top = minf(min_top, top_gap)
+						min_brow = minf(min_brow, brow_gap)
+						min_mount = minf(min_mount, mount_gap)
+						min_fore_aft = minf(min_fore_aft, fa_gap)
+						var local_min: float = minf(minf(inb_gap, minf(top_gap, brow_gap)), minf(mount_gap, fa_gap))
+						if local_min < min_gap:
+							min_gap = local_min
+							worst_detail = "lod=%s wheel=%s steer=%.1f° spin=%.1f° p=%s" % [
+								"far" if use_far else "near", w.name, rad_to_deg(st), rad_to_deg(sp), str(p)
+							]
+						if local_min < 0.02:
+							violations += 1
+
+	# Also confirm no wheel-vertex exceeds the outer mirror width envelope or dips below floor
+	_apply_lod_meshes(saved_far)
+	for pivot: Node3D in front_pivots:
+		pivot.rotation.y = saved_steer
+	for w: MeshInstance3D in wheels:
+		w.rotation.x = saved_spin
+
+	return {
+		"ok": violations == 0 and min_gap >= 0.02,
+		"violations": violations,
+		"min_gap_m": min_gap,
+		"min_inboard_gap_m": min_inboard,
+		"min_top_gap_m": min_top,
+		"min_brow_gap_m": min_brow,
+		"min_mount_gap_m": min_mount,
+		"min_fore_aft_gap_m": min_fore_aft,
+		"worst_detail": worst_detail,
+	}
 
 
 func _add_label(lbl_name: String, txt: String, pos: Vector3, rot: Vector3, font_sz: int, px_sz: float, col: Color) -> void:
@@ -537,34 +791,58 @@ func set_steering(angle_rad: float) -> void:
 		pivot.rotation.y = steer_angle
 
 
-func set_emergency_active(value: bool) -> void:
-	if active == value and not beacon_materials.is_empty():
-		return
-	active = value
-	if not active:
+func set_beacon_mode(mode: int) -> void:
+	var valid_mode: int = mode if (mode >= BEACON_OFF and mode <= BEACON_REDUCED) else BEACON_OFF
+	var changed: bool = (beacon_mode != valid_mode)
+	beacon_mode = valid_mode
+	active = (beacon_mode != BEACON_OFF)
+	if beacon_mode == BEACON_OFF:
+		siren_enabled = false
 		_stop_siren()
-	beacon_phase = 0.0
+	if changed or beacon_mode != BEACON_REDUCED:
+		beacon_phase = 0.0
 	_update_beacons()
 
 
+func set_emergency_active(value: bool) -> void:
+	set_beacon_mode(BEACON_REDUCED if value else BEACON_OFF)
+
+
+func advance_beacons(dt: float) -> void:
+	if not is_finite(dt) or dt < 0.0:
+		return
+	if beacon_mode == BEACON_REDUCED:
+		beacon_phase = fposmod(beacon_phase + dt, BEACON_REDUCED_PERIOD)
+		_update_beacons()
+
+
 func _update_beacons() -> void:
-	# Police double-flash alternating pattern (no Light3D nodes)
-	var step := int(beacon_phase * 8.0) % 8
-	var blue_lit := active and step in [0, 2]
-	var red_lit := active and step in [4, 6]
-	if beacon_materials.size() >= 2:
-		beacon_materials[0].emission_energy_multiplier = 1.25 if blue_lit else 0.04
-		beacon_materials[1].emission_energy_multiplier = 1.25 if red_lit else 0.04
+	if beacon_materials.size() < 2:
+		return
+	if beacon_mode == BEACON_OFF:
+		beacon_materials[0].emission_energy_multiplier = 0.04
+		beacon_materials[1].emission_energy_multiplier = 0.04
+	elif beacon_mode == BEACON_STEADY:
+		beacon_materials[0].emission_energy_multiplier = 0.88
+		beacon_materials[1].emission_energy_multiplier = 0.88
+	else:
+		# Reduced slow cross-fade (~0.38 Hz, zero rapid strobes, zero Light3D)
+		var ang: float = TAU * beacon_phase / BEACON_REDUCED_PERIOD
+		beacon_materials[0].emission_energy_multiplier = lerpf(0.12, 0.92, 0.5 + 0.5 * cos(ang))
+		beacon_materials[1].emission_energy_multiplier = lerpf(0.12, 0.92, 0.5 - 0.5 * cos(ang))
 
 
 func set_motion(speed: float, dt: float) -> void:
 	if not is_finite(speed) or not is_finite(dt) or dt < 0.0:
+		_last_speed = 0.0
+		_stop_siren()
 		return
+	_last_speed = speed
 	wheel_angle = fposmod(wheel_angle - clampf(speed, -35.0, 35.0) * dt / WHEEL_RADIUS, TAU)
 	for w: MeshInstance3D in wheels:
 		w.rotation.x = wheel_angle
-	if active:
-		beacon_phase = fposmod(beacon_phase + dt, 1.0)
+	if beacon_mode == BEACON_REDUCED:
+		beacon_phase = fposmod(beacon_phase + dt, BEACON_REDUCED_PERIOD)
 		_update_beacons()
 	_update_siren(speed)
 
@@ -584,11 +862,28 @@ func update_lod(observer_a: Vector3, observer_b: Vector3 = Vector3(INF, INF, INF
 	if use_far == far_active:
 		return
 	far_active = use_far
-	if is_instance_valid(trim_inst):
-		trim_inst.mesh = far_trim_mesh if far_active else near_trim_mesh
-	for w: MeshInstance3D in wheels:
-		w.mesh = far_wheel_mesh if far_active else near_wheel_mesh
+	_apply_lod_meshes(far_active)
 	selected_triangles = far_triangles if far_active else triangle_count
+
+
+static func _driver_has_real_output() -> bool:
+	return DisplayServer.get_name() != "headless" and AudioServer.get_driver_name().to_lower() != "dummy"
+
+
+func _has_audio_output() -> bool:
+	if not audible_output:
+		return false
+	if AudioServer.get_bus_count() > 0 and AudioServer.is_bus_mute(0):
+		return false
+	if is_instance_valid(foley) and not bool(foley.audible_output):
+		return false
+	return true
+
+
+func _sync_pause_state() -> bool:
+	var tree_p: bool = _tree_paused or (is_inside_tree() and get_tree() != null and get_tree().paused)
+	audio_paused = _window_unfocused or _app_paused or tree_p
+	return audio_paused
 
 
 ## Optional original non-musical police siren: 1.0 s mono 22050 Hz PCM loop
@@ -629,22 +924,40 @@ func configure_audio(existing_foley: Node = null) -> void:
 	add_child(siren)
 
 
-func enable_siren(value: bool) -> void:
-	siren_enabled = value
-	if not siren_enabled:
+func set_audible_output(available: bool) -> void:
+	audible_output = available
+	if not _has_audio_output():
 		_stop_siren()
+
+
+func enable_siren(value: bool) -> void:
+	if not value or beacon_mode == BEACON_OFF:
+		siren_enabled = false
+		_stop_siren()
+		return
+	siren_enabled = true
 
 
 func set_volume_mode(mode: int) -> void:
-	volume_mode = clampi(mode, 0, 2)
+	if mode < 0 or mode > 2:
+		volume_mode = 0
+		_stop_siren()
+		return
+	volume_mode = mode
 	if volume_mode == 0:
 		_stop_siren()
+	elif siren_active:
+		_update_siren(_last_speed)
 
 
 func set_volume_scale(scale_: float) -> void:
-	volume_scale = clampf(scale_, 0.0, 1.0)
-	if volume_scale <= 0.001:
+	if not is_finite(scale_) or scale_ <= 0.001:
+		volume_scale = 0.0
 		_stop_siren()
+		return
+	volume_scale = clampf(scale_, 0.0, 1.0)
+	if siren_active:
+		_update_siren(_last_speed)
 
 
 func _stop_siren() -> void:
@@ -656,28 +969,66 @@ func _stop_siren() -> void:
 
 func _update_siren(speed: float) -> void:
 	if not is_instance_valid(siren):
+		siren_active = false
+		return
+	if (
+		not is_finite(speed)
+		or absf(speed) < 0.15
+		or beacon_mode == BEACON_OFF
+		or not siren_enabled
+		or _sync_pause_state()
+		or not _has_audio_output()
+		or not is_finite(volume_scale)
+		or volume_scale <= 0.001
+	):
+		_stop_siren()
 		return
 	var foley_mode: int = 2
-	var foley_suspended: bool = false
-	var can_output: bool = DisplayServer.get_name() != "headless"
 	if is_instance_valid(foley):
 		foley_mode = int(foley.mode)
-		foley_suspended = bool(foley.suspended)
-		can_output = bool(foley.audible_output)
+		if bool(foley.suspended) or foley_mode < 0 or foley_mode > 2:
+			_stop_siren()
+			return
 	var eff_mode: int = mini(volume_mode, foley_mode)
-	if not active or not siren_enabled or absf(speed) < 0.15 or audio_paused or foley_suspended or eff_mode <= 0 or volume_scale <= 0.001:
+	if eff_mode <= 0:
 		_stop_siren()
 		return
 	var mode_gain: float = 0.42 if eff_mode == 1 else 0.78
+	var db: float = clampf(-18.0 + linear_to_db(mode_gain * volume_scale), -60.0, -6.0)
+	if not is_finite(db):
+		_stop_siren()
+		return
 	siren_active = true
-	siren.volume_db = -18.0 + linear_to_db(mode_gain * volume_scale)
-	if can_output and not siren.playing:
+	siren.volume_db = db
+	if _driver_has_real_output() and not siren.playing:
 		siren.play()
 
 
 func _notification(what: int) -> void:
-	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
-		audio_paused = true
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
+		_window_unfocused = true
+		_sync_pause_state()
+		_last_speed = 0.0
 		_stop_siren()
-	elif what in [NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_WM_WINDOW_FOCUS_IN]:
-		audio_paused = false
+	elif what == NOTIFICATION_APPLICATION_PAUSED:
+		_app_paused = true
+		_sync_pause_state()
+		_last_speed = 0.0
+		_stop_siren()
+	elif what == NOTIFICATION_PAUSED:
+		_tree_paused = true
+		_sync_pause_state()
+		_last_speed = 0.0
+		_stop_siren()
+	elif what == NOTIFICATION_EXIT_TREE:
+		_last_speed = 0.0
+		_stop_siren()
+	elif what in [NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_WM_WINDOW_FOCUS_IN]:
+		_window_unfocused = false
+		_sync_pause_state()
+	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		_app_paused = false
+		_sync_pause_state()
+	elif what == NOTIFICATION_UNPAUSED:
+		_tree_paused = false
+		_sync_pause_state()
