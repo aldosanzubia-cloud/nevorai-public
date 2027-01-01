@@ -51,6 +51,7 @@ var marker_labels:Array[Label3D]=[]
 var blocked_time:=0.0
 var waiting_time:=0.0
 var emergency_enabled:=true
+var ambulance:Node3D
 func setup(avatar:CharacterBody3D,expansion:Node3D,can_aid:Callable=Callable(),aid:Callable=Callable())->void:
  player=avatar
  ground=expansion
@@ -201,12 +202,13 @@ func aid_ready()->bool:
  return rendezvous_ready() and health_can_aid.is_valid() and bool(health_can_aid.call(self))
 func status_text()->String:
  if not is_instance_valid(player):return "Servicio médico no disponible."
+ var with_amb:bool=is_instance_valid(ambulance)
  if phase=="idle":
   var i:=nearest_site()
-  return "Médicos · punto %s a %.0f m" % [site_name(i),player_pos().distance_to(point_for(i))]
- if phase=="waiting":return "Nara en %s · %s" % [site_name(site),"Aceptar auxilio" if aid_ready() else ("No hay atención disponible" if rendezvous_ready() else "Acércate al punto médico")]
- if phase=="returning":return "Nara regresa a la clínica."
- return "Nara en camino · %.0f m al punto %s" % [horizontal().distance_to(point_for(site)),site_name(site)]
+  return ("Ambulancia y Nara · punto %s a %.0f m" if with_amb else "Médicos · punto %s a %.0f m") % [site_name(i),player_pos().distance_to(point_for(i))]
+ if phase=="waiting":return ("%s en %s · %s") % ["Ambulancia y Nara" if with_amb else "Nara",site_name(site),"Aceptar auxilio" if aid_ready() else ("No hay atención disponible" if rendezvous_ready() else "Acércate al punto médico")]
+ if phase=="returning":return "Ambulancia y Nara regresan a la clínica." if with_amb else "Nara regresa a la clínica."
+ return ("%s en camino · %.0f m al punto %s") % ["Ambulancia y Nara" if with_amb else "Nara",horizontal().distance_to(point_for(site)),site_name(site)]
 func dispatch()->String:
  if phase!="idle":return "Ya hay un servicio activo. "+status_text()
  if not emergency_enabled:return "Servicio médico no disponible."
@@ -215,9 +217,11 @@ func dispatch()->String:
  if dist>CALL_RANGE or not player.is_on_floor():return "Acércate a Punto médico · %s (%.0f m) para llamar." % [site_name(i),dist]
  site=i;route.assign([TURN,CLINIC] if i==0 else [TURN,SOUTH_TURN,SOUTH])
  route_index=0;phase="responding";blocked_time=0.0;waiting_time=0.0;dispatch_count+=1
+ if is_instance_valid(ambulance):ambulance.dispatch(site)
  update_label()
+ if is_instance_valid(ambulance):return "Llamada ficticia recibida: Ambulancia y Nara van al punto "+site_name(site)+"."
  return "Llamada ficticia recibida: Nara va al punto "+site_name(site)+"."
-func start_return()->void:
+func start_return(is_cancel:=false)->void:
  # Every outward segment is an axis-aligned known corridor. Reverse reached
  # waypoints from current segment, even when cancelled before arrival.
  var back:Array[Vector2]=[]
@@ -225,17 +229,18 @@ func start_return()->void:
  for i in range(route_index-1,-1,-1):back.append(route[i])
  back.append(HOME)
  route=back;route_index=0;phase="returning";blocked_time=0.0;update_label()
+ if is_instance_valid(ambulance):ambulance.start_return(is_cancel)
 func cancel()->String:
  if phase not in ["responding","waiting"]:return "No hay llamada médica pendiente."
- start_return()
- return "Servicio cancelado. Nara regresa a la clínica."
+ start_return(true)
+ return "Servicio cancelado. Ambulancia y Nara regresan a la clínica." if is_instance_valid(ambulance) else "Servicio cancelado. Nara regresa a la clínica."
 func accept_aid()->String:
  if not rendezvous_ready():return "Acércate a Nara en el punto médico."
  if not aid_ready():return "No hay atención médica necesaria o disponible."
  # Call ledger only once for a successful dispatch; no local credits/reward.
  if not health_aid.is_valid() or not bool(health_aid.call(self)):return "No se pudo confirmar la atención médica."
  completed_count+=1
- start_return()
+ start_return(false)
  return "Nara: Atención completada. Cuídate."
 func update_label()->void:
  if is_instance_valid(label):label.text="Nara · Paramédica\n"+({"idle":"En clínica","responding":"En camino","waiting":"Atención","returning":"De regreso"}.get(phase,""))

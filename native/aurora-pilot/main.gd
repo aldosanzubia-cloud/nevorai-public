@@ -32,6 +32,8 @@ const Health=preload("res://scripts/aurora_health.gd")
 var health:Node
 const Emergency=preload("res://scripts/aurora_emergency.gd")
 var emergency:CharacterBody3D
+const Ambulance=preload("res://scripts/aurora_ambulance.gd")
+var ambulance:CharacterBody3D
 var emergency_phase:="idle"
 var emergency_status:=""
 const Works=preload("res://scripts/aurora_works.gd")
@@ -184,6 +186,10 @@ func _ready() -> void:
  emergency.animation_quality=quality
  quality.configure_audio(audio)
  weather.configure_thunder(audio, quality)
+ ambulance=Ambulance.new()
+ ambulance.setup(avatar,expansion,emergency,audio,quality)
+ world.add_child(ambulance)
+ emergency.ambulance=ambulance
  var contact=preload("res://scripts/aurora_contact_shadows.gd").new()
  contact.name="ContactShadows"
  world.add_child(contact)
@@ -746,10 +752,19 @@ func _update_phone_response(message:String)->void:
 
 func _request_emergency(service:String)->void:
  if service=="medical" and is_instance_valid(emergency):
-  _update_phone_response(emergency.dispatch())
+  var msg:String=emergency.dispatch()
+  _update_phone_response(msg)
+  if is_instance_valid(dialogue_label):
+   dialogue_label.text=msg
+   talk_timer=5.0
 
 func _cancel_emergency()->void:
- if is_instance_valid(emergency):_update_phone_response(emergency.cancel())
+ if is_instance_valid(emergency):
+  var msg:String=emergency.cancel()
+  _update_phone_response(msg)
+  if is_instance_valid(dialogue_label):
+   dialogue_label.text=msg
+   talk_timer=4.5
 
 func _sync_emergency_status()->void:
  if not is_instance_valid(emergency) or not is_instance_valid(phone):return

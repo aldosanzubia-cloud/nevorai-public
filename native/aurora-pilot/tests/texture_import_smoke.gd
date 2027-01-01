@@ -37,7 +37,11 @@ func run():
  var crown=m.north_canopy
  require(is_instance_valid(crown) and crown.twig_triangles==192 and crown.near_triangles==96 and crown.far_triangles==48,"bounded north canopy authored LOD")
  var leaf_selected:int=crown.near_triangles if crown.foliage.mesh==crown.near_mesh else crown.far_triangles
- require(visible_triangles==34204+104+visible_discs*36+(selected-332)+1000+124+144+772+588+96+48+288+110+288+1168+72+168+220-12+192+leaf_selected+108+108+168 and visible_surfaces==156+6+visible_discs-13+5+9+34+1+1+4+2+3+1+1+3+2+2+1+1+3,"V17 exact base, V18 stone surface split, four V20 cache meshes two V22 facade batches two V23 entrance batches, V24 crossing layer, V26 horizon 1168 triangles, and City Hall desk (72 tris/1 surf) + Elena Solis (168 tris/3 surfs), V29 planter/root net220/2 surfaces, V30 replaces twelve old card triangles with 192 twigs and selected leaf LOD/2 surfaces; V31 Banco de Aurora 216 tris/2 surfaces + Mateo 168 tris/3 surfaces; grass separate")
+ var amb=m.ambulance
+ require(is_instance_valid(amb) and amb.near_triangles==708 and amb.far_triangles==300 and amb.model_surfaces==8,"bounded ambulance authored near/far LOD")
+ var amb_selected:int=amb.selected_triangles
+ require(amb_selected in [708,300],"ambulance selected LOD triangles")
+ require(visible_triangles==34204+104+visible_discs*36+(selected-332)+1000+124+144+772+588+96+48+288+110+288+1168+72+168+220-12+192+leaf_selected+108+108+168+amb_selected and visible_surfaces==156+6+visible_discs-13+5+9+34+1+1+4+2+3+1+1+3+2+2+1+1+3+8,"V17 exact base, V18 stone surface split, four V20 cache meshes two V22 facade batches two V23 entrance batches, V24 crossing layer, V26 horizon 1168 triangles, and City Hall desk (72 tris/1 surf) + Elena Solis (168 tris/3 surfs), V29 planter/root net220/2 surfaces, V30 replaces twelve old card triangles with 192 twigs and selected leaf LOD/2 surfaces; V31 Banco de Aurora 216 tris/2 surfaces + Mateo 168 tris/3 surfaces; Ambulance near708/far300 tris/8 surfaces; grass separate")
  var event_triangles:=0
  var event_surfaces:=0
  var event_visible_nodes:=0
