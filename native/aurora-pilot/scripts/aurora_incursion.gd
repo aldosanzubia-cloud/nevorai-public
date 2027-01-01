@@ -7,6 +7,12 @@ const RUNES:Array[Vector2]=[Vector2(-16.0,44.3),Vector2(-20.0,48.0)]
 const ALLY_START:=Vector2(-16.5,50.8)
 const ALLY_RUNE:=Vector2(-20.0,51.9)
 const PROJECTION:=Vector2(-21.0,46.0)
+# The civic volunteer tends a separate refuge beacon, not another required seal.
+const SUPPORT_INVITE:=Vector2(-12.0,51.0)
+const SUPPORT_START:=Vector2(-12.8,53.0)
+const SUPPORT_BEACON:=Vector2(-15.2,52.8)
+const SUPPORT_BONUS:=8.0
+const HUD_RANGE:=13.0
 const ALERT_DELAY:=8.0
 const ALERT_WINDOW:=48.0
 const DEFENSE_LIMIT:=24.0
@@ -26,8 +32,15 @@ var completed:=0
 var attempts:=0
 var ignored:=0
 var paused:=false
+var objective_paused:=false
 var driving:=false
 var volunteer:CharacterBody3D
+var support:CharacterBody3D
+var support_ready:=false
+var support_recruited:=false
+var support_travelled:=0.0
+var support_invite_marker:Node3D
+var support_beacon_marker:Node3D
 var display_root:Node3D
 var rally_marker:Node3D
 var rune_markers:Array[Node3D]=[]
@@ -47,6 +60,8 @@ func setup(hero:CharacterBody3D,terrain:Node3D,quality_node:Node)->void:
  for i in range(RUNES.size()):
   rune_markers.append(make_marker("Rune"+str(i+1),RUNES[i],Color("#73cafa"),"SELLO "+str(i+1)))
  ally_marker=make_marker("AllyRune",ALLY_RUNE,Color("#95dcb6"),"SELLO ALIADO")
+ support_invite_marker=make_marker("SupportInvite",SUPPORT_INVITE,Color("#f4bc83"),"AYUDA OPCIONAL · LIOR")
+ support_beacon_marker=make_marker("RefugeBeacon",SUPPORT_BEACON,Color("#f4bc83"),"BALIZA DE REFUGIO")
  projection=Node3D.new();projection.name="AstralProjection";display_root.add_child(projection)
  projection.position=feet(PROJECTION)+Vector3.UP*1.40
  var gem:=PrismMesh.new();gem.size=Vector3(.88,1.85,.95)
@@ -98,13 +113,16 @@ func in_range(p:Vector2)->bool:
 func ready_action()->String:
  if phase=="alert" and in_range(RALLY):return "join"
  if phase!="active" or paused or driving:return ""
+ # A higher-priority task may hide the timer. Cancel is still available.
+ if objective_paused:return "cancel" if in_range(RALLY) else ""
  for i in range(RUNES.size()):
   if not sealed[i] and in_range(RUNES[i]):return "seal"+str(i)
  if in_range(RALLY):return "cancel"
+ if not support_recruited and in_range(SUPPORT_INVITE) and player_point().distance_to(SUPPORT_START)>1.05:return "recruit"
  return ""
 
 func action_title(action:String)->String:
- return {"join":"Unirse a la defensa","seal0":"Sellar eco 1","seal1":"Sellar eco 2","cancel":"Abandonar defensa"}.get(action,"")
+ return {"join":"Unirse a la defensa","seal0":"Sellar eco 1","seal1":"Sellar eco 2","cancel":"Abandonar defensa","recruit":"Convocar a Lior"}.get(action,"")
 func interact()->String:
  var action:=ready_action()
  if action=="join":
@@ -114,8 +132,16 @@ func interact()->String:
   volunteer=helper
   phase="active";phase_elapsed=0.0;remaining=DEFENSE_LIMIT
   attempts+=1;sealed=[false,false];ally_ready=false;ally_travelled=0.0
+  objective_paused=false;support_recruited=false;support_ready=false;support_travelled=0.0
   update_visuals()
-  return "Izel: Yo ayudaré con el tercer sello. Sella los otros dos antes de que llegue el Umbral."
+  return "Izel: Yo ayudaré con el tercer sello. Sella los otros dos. Si quieres más tiempo, convoca a Lior al sur."
+ if action=="recruit":
+  var helper:=Volunteer.new();add_child(helper)
+  if not helper.setup(player,district,quality,SUPPORT_START,SUPPORT_BEACON,true):
+   remove_child(helper);helper.free();return ""
+  support=helper;support_recruited=true
+  update_visuals()
+  return "Lior: Iré a la baliza. Al activarla, ganaremos 8 s para cerrar los sellos."
  if action=="cancel":
   finish("aborted");return "Defensa abandonada · Puedes seguir explorando."
  if action in ["seal0","seal1"]:
@@ -136,25 +162,35 @@ func finish(outcome:String)->void:
   ally_travelled=volunteer.travelled
   remove_child(volunteer);volunteer.queue_free()
  volunteer=null
+ if is_instance_valid(support):
+  support_travelled=support.travelled
+  remove_child(support);support.queue_free()
+ support=null
+ objective_paused=false
  update_visuals()
 
 func hint()->String:
- if player_point().distance_to(RALLY)>13.0:return ""
+ if phase=="active" and player_point().distance_to(RALLY)>HUD_RANGE:return "Defensa en pausa · Regresa al Umbral %.0f m" % player_point().distance_to(RALLY)
+ if player_point().distance_to(RALLY)>HUD_RANGE:return ""
  if phase=="alert":return "Incursión local · Defensa opcional %.0f m" % player_point().distance_to(RALLY)
  if phase=="active":
-  return "Defensa · %d/2 sellos · Izel %s · %d s" % [int(sealed[0])+int(sealed[1]),"lista" if ally_ready else "en ruta",ceili(remaining)]
+  var suffix:=" · Lior +8s" if support_ready else (" · Lior →" if is_instance_valid(support) else "")
+  return "Defensa %d/2 · Izel %s · %ds%s" % [int(sealed[0])+int(sealed[1]),"lista" if ally_ready else "en ruta",ceili(remaining),suffix]
  if phase=="success":return "Incursión contenida · Defensas logradas: %d" % completed
  if phase=="failed":return "Defensa fallida · Próxima alerta en %d s" % ceili(maxf(0.0,COOLDOWN-phase_elapsed))
  if phase=="ignored":return "Alerta disipada · Sin misión obligatoria"
  if phase=="aborted":return "Defensa abandonada · Exploración libre"
  return ""
 
-func step(dt:float,blocked:bool,vehicle:bool,other_activity:=false)->void:
+func step(dt:float,blocked:bool,vehicle:bool,other_activity:=false,priority_hidden:=false)->void:
  paused=blocked;driving=vehicle
+ objective_paused=phase=="active" and (priority_hidden or player_point().distance_to(RALLY)>HUD_RANGE)
  if phase=="active" and (vehicle or other_activity):
   finish("aborted");return
- if blocked:
+ if blocked or objective_paused:
   if is_instance_valid(volunteer):volunteer.step(dt,true)
+  if is_instance_valid(support):support.step(dt,true)
+  if objective_paused:update_visuals()
   return
  if dt<=0.0 or dt>.1:return
  phase_elapsed+=dt
@@ -164,18 +200,25 @@ func step(dt:float,blocked:bool,vehicle:bool,other_activity:=false)->void:
   remaining=maxf(0.0,ALERT_WINDOW-phase_elapsed)
   if remaining<=0:finish("ignored")
  elif phase=="active":
-  remaining=maxf(0.0,DEFENSE_LIMIT-phase_elapsed)
+  remaining=maxf(0.0,DEFENSE_LIMIT+ (SUPPORT_BONUS if support_ready else 0.0)-phase_elapsed)
   if is_instance_valid(volunteer):
    volunteer.step(dt,false)
    ally_travelled=volunteer.travelled
    ally_ready=volunteer.arrived()
   else:finish("failed")
+  if phase=="active" and is_instance_valid(support):
+   support.step(dt,false)
+   support_travelled=support.travelled
+   if not support_ready and support.arrived():
+    support_ready=true
+    remaining=maxf(0.0,DEFENSE_LIMIT+SUPPORT_BONUS-phase_elapsed)
   if phase=="active":
    if sealed[0] and sealed[1] and ally_ready:finish("success")
    elif remaining<=0.0:finish("failed")
  elif phase in ["success","failed","aborted","ignored"] and phase_elapsed>=COOLDOWN:
   phase="alert";phase_elapsed=0.0;remaining=ALERT_WINDOW
   sealed=[false,false];ally_ready=false;ally_travelled=0.0
+  support_recruited=false;support_ready=false;support_travelled=0.0
  if display_root.visible and is_instance_valid(rotating):
   rotating.rotation.y=fmod(rotating.rotation.y+dt*.52,TAU)
   var seals:=int(sealed[0])+int(sealed[1])+int(ally_ready) if phase=="active" else 0
@@ -203,4 +246,9 @@ func update_visuals()->void:
  set_color(3,Color("#83e2b5") if ally_ready else Color("#d4c78a"))
  var caption:="SELLO ALIADO · ACTIVO" if ally_ready else "SELLO DE IZEL"
  if labels[3].text!=caption:labels[3].text=caption
+ support_invite_marker.visible=phase=="active" and not support_recruited
+ support_beacon_marker.visible=phase=="active" and is_instance_valid(support)
+ set_color(5,Color("#83e2b5") if support_ready else Color("#f4bc83"))
+ var beacon_text:="BALIZA ACTIVA · +8 s" if support_ready else "BALIZA DE REFUGIO"
+ if labels[5].text!=beacon_text:labels[5].text=beacon_text
  projection.visible=phase in ["alert","active"]

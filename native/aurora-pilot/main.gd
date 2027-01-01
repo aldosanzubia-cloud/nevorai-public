@@ -1181,6 +1181,11 @@ func _notification(what:int) -> void:
  elif what in [NOTIFICATION_APPLICATION_FOCUS_IN,NOTIFICATION_APPLICATION_RESUMED,NOTIFICATION_WM_WINDOW_FOCUS_IN]:
   rover_input_suspended=false
 
+# This shared priority predicate drives both the HUD and the optional clock.
+# No hidden elapsed time while an emergency, meteorite, or health task takes precedence.
+func incursion_priority_hidden()->bool:
+ return (is_instance_valid(escort) and not escort.hint().is_empty()) or (is_instance_valid(health) and not health.hint().is_empty()) or (is_instance_valid(emergency) and emergency.phase!="idle") or (is_instance_valid(meteorite) and meteorite.phase in ["warning","falling","waiting_clear","impact"])
+
 func refresh_hud() -> void:
  if not is_instance_valid(hud): return
  var loc=region_name()
@@ -1214,9 +1219,19 @@ func refresh_hud() -> void:
  if is_instance_valid(meteorite) and not meteorite.hint().is_empty() and (meteorite.phase!="complete" or not is_instance_valid(impact_quest) or pilot_state.impact_quest_snapshot().stage=="idle"):task=meteorite.hint()
  if is_instance_valid(rover) and rover.riding:task="Circuito este · %.0f km/h%s" % [rover.speed*3.6," · Límite / obstáculo" if rover.blocked else ""]
  if is_instance_valid(escort) and not escort.hint().is_empty() and not (is_instance_valid(rover) and rover.riding) and not (is_instance_valid(emergency) and emergency.phase!="idle") and not (is_instance_valid(health) and not health.hint().is_empty()) and not (is_instance_valid(meteorite) and meteorite.phase in ["warning","falling","waiting_clear","impact"]):task=escort.hint()
- if is_instance_valid(incursion) and not incursion.hint().is_empty() and not (is_instance_valid(escort) and not escort.hint().is_empty()) and not (is_instance_valid(health) and not health.hint().is_empty()) and not (is_instance_valid(emergency) and emergency.phase!="idle") and not (is_instance_valid(meteorite) and meteorite.phase in ["warning","falling","waiting_clear","impact"]) and not (is_instance_valid(rover) and rover.riding):task=incursion.hint()
- var status_text="%d Vélix · %s · %s\n%s\n%s" % [credits,loc,weather.weather_name if is_instance_valid(weather) else "Despejado",task,pilot_state.save_status]
- if hud.text!=status_text:hud.text=status_text
+ var defense_hidden:bool=incursion_priority_hidden()
+ if is_instance_valid(incursion) and not incursion.hint().is_empty() and not defense_hidden and not (is_instance_valid(rover) and rover.riding):task=incursion.hint()
+ var footer:String=pilot_state.save_status
+ var defending:bool=is_instance_valid(incursion) and incursion.phase=="active"
+ var status_text:String
+ if defending and defense_hidden:
+  # The original priority message stays intact. Temporary pause notice takes
+  # the former location/credit row instead of adding a fourth row or hiding urgent information.
+  footer={"Partida local recuperada":"Partida recuperada","Copia local recuperada":"Copia recuperada","Guardado local · copia pendiente":"Guardado · copia pendiente","Guardado dañado · conservado":"Guardado dañado, conservado"}.get(footer,footer)
+  status_text=task+"\nDefensa en pausa · "+footer
+ else:
+  status_text="%d Vélix · %s · %s\n%s\n%s" % [credits,loc.trim_prefix("Lúmina · ") if defending else loc,weather.weather_name if is_instance_valid(weather) else "Despejado",task,footer]
+ touch_hud.set_status(status_text,defending)
  var hall_modal:bool=is_instance_valid(city_hall_ui) and city_hall_ui.opened
  var bank_modal:bool=is_instance_valid(bank_ui) and bank_ui.opened
  var civic_modal:bool=hall_modal or bank_modal
@@ -1292,7 +1307,7 @@ func refresh_hud() -> void:
    next_offer_text=incursion.action_title(defense_action);next_offer_visible=true;next_offer_disabled=false
  if offer_btn.text!=next_offer_text:
   # A held press must not become a different action or start/cancel a mission.
-  if offer_btn.text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa"] or next_offer_text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa"]:
+  if offer_btn.text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior"] or next_offer_text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior"]:
    for index in touch_hud.held_actions.keys():
     if touch_hud.held_actions[index]==offer_btn:touch_hud.held_actions.erase(index)
   offer_btn.text=next_offer_text
@@ -1425,11 +1440,11 @@ func _physics_process(dt:float) -> void:
  elif walked_inside and avatar.position.x<5.1: walked_exit=true
  if is_instance_valid(escort):
   escort.step(dt,modal_blocked or (is_instance_valid(quality) and quality.menu_open) or rover_input_suspended,driving)
- if is_instance_valid(incursion):
-  incursion.step(dt,modal_blocked or (is_instance_valid(quality) and quality.menu_open) or rover_input_suspended,driving,is_instance_valid(escort) and escort.phase=="active")
  advance_garden(dt)
  if is_instance_valid(health):health.sample(dt,body_speed,inside_market() or inside_clinic() or covered_civic_space(avatar.global_position))
  _sync_emergency_status()
+ if is_instance_valid(incursion):
+  incursion.step(dt,modal_blocked or (is_instance_valid(quality) and quality.menu_open) or rover_input_suspended,driving,is_instance_valid(escort) and escort.phase=="active",incursion_priority_hidden())
  if is_instance_valid(city_hall_ui) and city_hall_ui.opened and is_instance_valid(city_hall):
   city_hall_sync_timer+=dt
   if city_hall_sync_timer>=0.25:

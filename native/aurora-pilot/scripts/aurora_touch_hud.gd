@@ -30,6 +30,7 @@ var _trade_style:StyleBoxFlat
 var dialogue_base:=Rect2()
 var look_base:=Rect2()
 var look_layout_clear:=true
+var defense_status_mode:=false
 
 static func safe_area_for_canvas(canvas:Vector2,window:Vector2,area:Rect2)->Rect2:
  # Accept only a valid safe rect in window pixels. Project stretch=canvas_items, aspect=keep.
@@ -70,6 +71,31 @@ func _ready()->void:
  get_viewport().size_changed.connect(update_layout)
  update_layout()
  set_modal(false)
+
+func set_status(value:String,defense_mode:=false)->void:
+ var changed:bool=defense_status_mode!=defense_mode
+ if status.text==value and not changed:return
+ defense_status_mode=defense_mode
+ status.text=value
+ if defense_status_mode or changed:_layout_defense_status()
+
+func _layout_defense_status()->void:
+ # A priority emergency may use two wrapped rows. Preserve the full urgent
+ # line and pause/save notice; do not let Label's minimum size invade controls.
+ var font_size:int=clampi(roundi(15.0*scale_ui),11,16) if portrait else maxi(8,roundi(22.0*scale_ui))
+ var pad:=Vector2(10.0,6.0) if portrait else Vector2(14.0,8.0)*scale_ui
+ if defense_status_mode:
+  status.add_theme_constant_override("line_spacing",0)
+  pad.y=3.0 if portrait else 3.0*scale_ui
+ else:
+  status.remove_theme_constant_override("line_spacing")
+ var target:=Rect2(status_panel.position+pad,status_panel.size-pad*2.0)
+ var floor_size:int=maxi(8,roundi(font_size*.86)) if defense_status_mode else font_size
+ for n in range(font_size,floor_size-1,-1):
+  status.add_theme_font_size_override("font_size",n)
+  rect_set(status,target)
+  if status.get_minimum_size().y<=target.size.y+.01:break
+ rect_set(status,target)
 
 func make_label(content:String)->Label:
  var label:=Label.new()
@@ -125,6 +151,7 @@ func apply_layout(v:Vector2,safe:Rect2)->void:
   _apply_portrait_layout(safe)
  else:
   _apply_landscape_layout(safe)
+ if defense_status_mode:_layout_defense_status()
  dialogue_base=dialogue.get_rect()
  look_base=look_hint.get_rect()
  for button in tracked_buttons:fit_action_text(button)
