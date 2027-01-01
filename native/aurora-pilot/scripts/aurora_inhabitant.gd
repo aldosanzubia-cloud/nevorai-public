@@ -24,6 +24,7 @@ var greetings:=0
 var travelled:=0.0
 var model_triangles:=0
 var model_surfaces:=0
+var escort:Node3D
 
 func setup(kind:String,points:Array[Vector2],avatar:CharacterBody3D,weather_node:Node,ground_y:float)->void:
  species=kind
@@ -172,7 +173,10 @@ func _physics_process(dt:float)->void:
  var wish:=Vector2.ZERO
  paused_for_player=distance<1.6
  var old_duty:=duty
- if paused_for_player:
+ if is_instance_valid(escort) and escort.phase=="active":
+  duty="Protege la resonancia" if player_distance()<=escort.RANGE else "Espera compañía"
+  wish=escort.wish(dt)
+ elif paused_for_player:
   duty="Saluda al visitante"
  elif delta.length()>ARRIVE:
   duty=("Inspección de lluvia" if species=="robot" else "Busca suelo húmedo") if rain_active else ("Ronda municipal" if species=="robot" else "Cuida la pradera")

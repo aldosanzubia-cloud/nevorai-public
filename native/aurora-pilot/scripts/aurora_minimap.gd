@@ -44,6 +44,7 @@ var _last_look:=Rect2()
 var _last_scale:=-1.0
 var _last_portrait:=false
 var _last_blocked:=false
+var _last_action_rects:Array[Rect2]=[]
 
 func setup(hud:Control,actor:Node3D,facing:Node3D,terrain:Node3D,landscape:Node3D,places:Array,context:Node3D=null)->void:
  host=hud;avatar=actor;facing_node=facing
@@ -114,11 +115,14 @@ func sync_layout(quality_rect:Rect2,phone_rect:Rect2,blocked:bool)->void:
  var status:Rect2=host.status_panel
  var dialogue_rect:Rect2=host.dialogue.get_rect()
  var look_rect:Rect2=host.look_hint.get_rect()
+ var action_rects:Array[Rect2]=[]
+ for b in host.tracked_buttons:
+  if b!=toggle:action_rects.append(b.get_rect())
  # Equality-only path in the steady state. The joystick is restricted to
  # the left 45%, whereas our custom controls are always right of that.
- if safe==_last_safe and quality_rect==_last_quality and phone_rect==_last_phone and status==_last_status and dialogue_rect==_last_dialogue and look_rect==_last_look and s==_last_scale and host.portrait==_last_portrait and blocked==_last_blocked:return
+ if safe==_last_safe and quality_rect==_last_quality and phone_rect==_last_phone and status==_last_status and dialogue_rect==_last_dialogue and look_rect==_last_look and s==_last_scale and host.portrait==_last_portrait and blocked==_last_blocked and action_rects==_last_action_rects:return
  _last_safe=safe;_last_quality=quality_rect;_last_phone=phone_rect;_last_status=status;_last_dialogue=dialogue_rect;_last_look=look_rect
- _last_scale=s;_last_portrait=host.portrait;_last_blocked=blocked
+ _last_scale=s;_last_portrait=host.portrait;_last_blocked=blocked;_last_action_rects=action_rects
  var gap:=10.0*s
  var top:float=status.position.y
  var left:=maxf(status.end.x+gap,safe.position.x+safe.size.x*.45+gap)
@@ -129,8 +133,7 @@ func sync_layout(quality_rect:Rect2,phone_rect:Rect2,blocked:bool)->void:
   var occupied:Array[Rect2]=[status,dialogue_rect,look_rect,host.move_hint.get_rect(),quality_rect,phone_rect]
   var r:float=host.joystick_radius
   occupied.append(Rect2(host.joystick_center-Vector2.ONE*r,Vector2.ONE*r*2.0))
-  for b in host.tracked_buttons:
-   if b!=toggle:occupied.append(b.get_rect())
+  occupied.append_array(action_rects)
   for rect in occupied:
    if rect.has_area() and (rect.intersects(proposed_toggle) or rect.intersects(proposed_panel)):
     valid=false
