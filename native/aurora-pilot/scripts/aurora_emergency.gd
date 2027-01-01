@@ -51,6 +51,7 @@ var marker_labels:Array[Label3D]=[]
 var blocked_time:=0.0
 var waiting_time:=0.0
 var emergency_enabled:=true
+var ambulance:Node3D
 func setup(avatar:CharacterBody3D,expansion:Node3D,can_aid:Callable=Callable(),aid:Callable=Callable())->void:
  player=avatar
  ground=expansion
@@ -199,7 +200,7 @@ func rendezvous_ready()->bool:
  return phase=="waiting" and is_instance_valid(player) and player_distance()<=AID_RANGE and absf(position.y-player.position.y)<.55 and player.is_on_floor() and is_on_floor() and player_pos().distance_to(point_for(site))<=CALL_RANGE+.35
 func aid_ready()->bool:
  return rendezvous_ready() and health_can_aid.is_valid() and bool(health_can_aid.call(self))
-func status_text()->String:
+func responder_status_text()->String:
  if not is_instance_valid(player):return "Servicio médico no disponible."
  if phase=="idle":
   var i:=nearest_site()
@@ -207,6 +208,10 @@ func status_text()->String:
  if phase=="waiting":return "Nara en %s · %s" % [site_name(site),"Aceptar auxilio" if aid_ready() else ("No hay atención disponible" if rendezvous_ready() else "Acércate al punto médico")]
  if phase=="returning":return "Nara regresa a la clínica."
  return "Nara en camino · %.0f m al punto %s" % [horizontal().distance_to(point_for(site)),site_name(site)]
+func status_text()->String:
+ var status:=responder_status_text()
+ if is_instance_valid(ambulance) and (phase!="idle" or ambulance.phase!="idle"):status+=" · "+ambulance.status_text()
+ return status
 func dispatch()->String:
  if phase!="idle":return "Ya hay un servicio activo. "+status_text()
  if not emergency_enabled:return "Servicio médico no disponible."
@@ -216,7 +221,7 @@ func dispatch()->String:
  site=i;route.assign([TURN,CLINIC] if i==0 else [TURN,SOUTH_TURN,SOUTH])
  route_index=0;phase="responding";blocked_time=0.0;waiting_time=0.0;dispatch_count+=1
  update_label()
- return "Llamada ficticia recibida: Nara va al punto "+site_name(site)+"."
+ return "Llamada ficticia recibida: Nara va al punto "+site_name(site)+". Apoyo de ambulancia solicitado." if is_instance_valid(ambulance) and ambulance.enabled else "Llamada ficticia recibida: Nara va al punto "+site_name(site)+"."
 func start_return()->void:
  # Every outward segment is an axis-aligned known corridor. Reverse reached
  # waypoints from current segment, even when cancelled before arrival.
