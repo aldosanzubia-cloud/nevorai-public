@@ -1220,9 +1220,15 @@ func refresh_hud() -> void:
  if is_instance_valid(rover) and rover.riding:task="Circuito este · %.0f km/h%s" % [rover.speed*3.6," · Límite / obstáculo" if rover.blocked else ""]
  if is_instance_valid(escort) and not escort.hint().is_empty() and not (is_instance_valid(rover) and rover.riding) and not (is_instance_valid(emergency) and emergency.phase!="idle") and not (is_instance_valid(health) and not health.hint().is_empty()) and not (is_instance_valid(meteorite) and meteorite.phase in ["warning","falling","waiting_clear","impact"]):task=escort.hint()
  var defense_hidden:bool=incursion_priority_hidden()
- if is_instance_valid(incursion) and not incursion.hint().is_empty() and not defense_hidden and not (is_instance_valid(rover) and rover.riding):task=incursion.hint()
+ var restoration_visible:=false
+ if is_instance_valid(incursion) and not defense_hidden and not (is_instance_valid(rover) and rover.riding):
+  var incursion_hint:String=incursion.hint()
+  if not incursion_hint.is_empty():
+   task=incursion_hint
+   restoration_visible=incursion.phase!="active" and incursion_hint==incursion.recovery.hint()
  var footer:String=pilot_state.save_status
  var defending:bool=is_instance_valid(incursion) and incursion.phase=="active"
+ var fit_context:bool=defending or restoration_visible
  var status_text:String
  if defending and defense_hidden:
   # The original priority message stays intact. Temporary pause notice takes
@@ -1230,8 +1236,8 @@ func refresh_hud() -> void:
   footer={"Partida local recuperada":"Partida recuperada","Copia local recuperada":"Copia recuperada","Guardado local · copia pendiente":"Guardado · copia pendiente","Guardado dañado · conservado":"Guardado dañado, conservado"}.get(footer,footer)
   status_text=task+"\nDefensa en pausa · "+footer
  else:
-  status_text="%d Vélix · %s · %s\n%s\n%s" % [credits,loc.trim_prefix("Lúmina · ") if defending else loc,weather.weather_name if is_instance_valid(weather) else "Despejado",task,footer]
- touch_hud.set_status(status_text,defending)
+  status_text="%d Vélix · %s · %s\n%s\n%s" % [credits,loc.trim_prefix("Lúmina · ") if fit_context else loc,weather.weather_name if is_instance_valid(weather) else "Despejado",task,footer]
+ touch_hud.set_status(status_text,fit_context)
  var hall_modal:bool=is_instance_valid(city_hall_ui) and city_hall_ui.opened
  var bank_modal:bool=is_instance_valid(bank_ui) and bank_ui.opened
  var civic_modal:bool=hall_modal or bank_modal
@@ -1307,7 +1313,7 @@ func refresh_hud() -> void:
    next_offer_text=incursion.action_title(defense_action);next_offer_visible=true;next_offer_disabled=false
  if offer_btn.text!=next_offer_text:
   # A held press must not become a different action or start/cancel a mission.
-  if offer_btn.text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior"] or next_offer_text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior"]:
+  if offer_btn.text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior","Recoger repuestos","Devolver repuestos","Restaurar baliza"] or next_offer_text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior","Recoger repuestos","Devolver repuestos","Restaurar baliza"]:
    for index in touch_hud.held_actions.keys():
     if touch_hud.held_actions[index]==offer_btn:touch_hud.held_actions.erase(index)
   offer_btn.text=next_offer_text
