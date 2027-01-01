@@ -75,6 +75,7 @@ var escort:Node3D
 const CivicWorkers=preload("res://scripts/aurora_civic_workers.gd")
 var civic_workers:Node3D
 var plaza_life:Node3D
+var plaza_shelter:Node3D
 var incursion:Node3D
 const CityHall=preload("res://scripts/aurora_city_hall.gd")
 var city_hall:Node3D
@@ -234,10 +235,16 @@ func _ready() -> void:
  contact.name="ContactShadows"
  world.add_child(contact)
  contact.setup(avatar,quality,expansion,resident,inhabitants.members+[emergency],works.stone)
+ var shelter:=preload("res://scripts/aurora_plaza_rain_shelter.gd").new()
+ world.add_child(shelter)
+ if shelter.setup(expansion):plaza_shelter=shelter
+ else:
+  world.remove_child(shelter)
+  shelter.free()
  var plaza:=preload("res://scripts/aurora_plaza_life.gd").new()
  plaza.name="PlazaLife"
  world.add_child(plaza)
- if plaza.setup(avatar,weather,quality,expansion):
+ if plaza.setup(avatar,weather,quality,expansion,Callable(self,"covered_civic_space")):
   plaza_life=plaza
   # Reuse the exact existing grounding mesh without changing old discs.
   var plaza_shadows=preload("res://scripts/aurora_contact_shadows.gd").new()
@@ -707,7 +714,7 @@ func police_compact_room()->bool:
 # Weather, audio and health use the same position-based physical shelter predicates.
 # Preserve all existing shelters; entering the hall is not treatment.
 func covered_civic_space(feet:Vector3)->bool:
- return (is_instance_valid(civic_workers) and civic_workers.covered(feet)) or (is_instance_valid(bank) and bank.inside_bank(feet)) or (is_instance_valid(city_hall) and is_instance_valid(city_hall.municipal_hall) and city_hall.municipal_hall.covered(feet)) or (is_instance_valid(police_station) and police_station.covered(feet)) or (is_instance_valid(observatory) and observatory.covered(feet))
+ return (is_instance_valid(civic_workers) and civic_workers.covered(feet)) or (is_instance_valid(bank) and bank.inside_bank(feet)) or (is_instance_valid(city_hall) and is_instance_valid(city_hall.municipal_hall) and city_hall.municipal_hall.covered(feet)) or (is_instance_valid(police_station) and police_station.covered(feet)) or (is_instance_valid(observatory) and observatory.covered(feet)) or (is_instance_valid(plaza_shelter) and plaza_shelter.covered(feet))
 
 func inside_interior()->bool:
  return inside_market() or inside_clinic() or inside_bank() or inside_city_hall() or inside_police_station() or (is_instance_valid(observatory) and observatory.inside(avatar.position)) or (is_instance_valid(civic_buildings) and civic_buildings.inside_building(avatar.position))

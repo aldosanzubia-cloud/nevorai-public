@@ -19,15 +19,17 @@ var travelled:=0.0
 var reached_stations:=0
 var greetings:=0
 var role:=""
+var coverage:=Callable()
 var _label_text:=""
 
-func setup(id:String,points:Array[Vector2],avatar:CharacterBody3D,ground:Node3D,owner:Node)->bool:
+func setup(id:String,points:Array[Vector2],avatar:CharacterBody3D,ground:Node3D,owner:Node,covered:=Callable())->bool:
  role=id
  citizen_name="Nemi" if id=="artisan" else "Ivo"
  occupation="Artesana" if id=="artisan" else "Vecino"
  route=points
  player=avatar
  quality=owner
+ coverage=covered
  position=Vector3(route[0].x,ground.ground_height(route[0].x,route[0].y)+.055,route[0].y)
  collision_layer=4
  collision_mask=7
@@ -67,6 +69,8 @@ func talk_ready()->bool:
 func dialogue()->String:
  if not talk_ready():return ""
  greetings+=1
+ if phase=="rain_pause" and under_cover():
+  return citizen_name+": Aquí nos protege la cubierta. Volveremos al paseo cuando pase la lluvia."
  if phase in ["rain_return","rain_pause"]:
   return citizen_name+": Dejamos el encuentro para cuando pase la lluvia."
  if phase=="meeting":
@@ -76,6 +80,9 @@ func dialogue()->String:
  if role=="artisan":
   return "Nemi: Recorro el mirador buscando ideas para mis tejidos."
  return "Ivo: Me gusta pasear y conocer a mis vecinos."
+
+func under_cover()->bool:
+ return coverage.is_valid() and bool(coverage.call(global_position))
 
 func rain_changed(raining:bool)->void:
  target_index=0
@@ -98,17 +105,17 @@ func _physics_process(dt:float)->void:
  elif phase=="waiting":
   duty="Espera a "+("Ivo" if role=="artisan" else "Nemi")
  elif phase=="rain_pause":
-  duty="Pausa por lluvia"
+  duty="Refugio · bajo cubierta" if under_cover() else "Pausa por lluvia"
  elif arrived():
   reached_stations+=1
   if phase=="rain_return":
-   phase="rain_pause";duty="Pausa por lluvia"
+   phase="rain_pause";duty="Refugio · bajo cubierta" if under_cover() else "Pausa por lluvia"
   elif target_index==2:
    phase="waiting";duty="Espera a "+("Ivo" if role=="artisan" else "Nemi")
   else:
    target_index+=1
  else:
-  duty="Regresa al paseo" if phase=="rain_return" else ("Pasea por el mirador" if target_index!=2 else "Va al encuentro")
+  duty="Busca refugio" if phase=="rain_return" else ("Pasea por el mirador" if target_index!=2 else "Va al encuentro")
   var p:=Vector2(player.position.x,player.position.z)
   if d.length()>ARRIVE and (before+d.normalized()*.5).distance_to(p)>.58:
    wish=d.normalized()*minf(1.0 if role=="artisan" else 1.1,d.length()/maxf(dt,.001))

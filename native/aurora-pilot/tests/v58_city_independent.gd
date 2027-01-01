@@ -136,7 +136,7 @@ func run():
  check(life.meetings>=1,"two civilians complete a physical autonomous meeting")
  # Weather while the player is remote, far idle LOD should reduce callback cost.
  m.weather.apply_phase(35.0);await frames(hz*14)
- for n in members:check(n.phase=="rain_pause","civilians settle in rain at home, not pretend indoor shelter")
+ for n in members:check(n.phase=="rain_pause" and n.under_cover(),"civilians settle under actual canopy at their original station")
  var anim0:Array=[]
  for n in members:anim0.append(n.art.animation_updates)
  await frames(hz*2)
