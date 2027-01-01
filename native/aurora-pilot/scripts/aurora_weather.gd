@@ -237,6 +237,15 @@ func update_emitter()->void:
    col.a=opacity
    _rain_material.albedo_color=col
 
+# V54: the grass reads the actual horizontal rain direction. The bounded
+# clear breeze and storm gust envelope are presentation only; no new climate
+# state, event, random stream or save fields.
+func foliage_wind()->Vector2:
+ if not is_instance_valid(_rain):return Vector2.ZERO
+ var direction:=Vector2(_rain.direction.x,_rain.direction.z)
+ if direction.length_squared()<.00001:return Vector2.ZERO
+ return direction.normalized()*lerpf(.040,.54,clampf(rain_strength,0.0,1.0))
+
 func surface_count()->int:return _surfaces.size()
 
 ## Two sparse fictional sky discharges per existing 78 s weather cycle.
