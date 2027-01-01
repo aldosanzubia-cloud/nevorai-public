@@ -126,7 +126,7 @@ func geometry_probe():
  for col:CollisionShape3D in o.find_children("*","CollisionShape3D",true,false):
   cols+=1
   check(not col.disabled and (col.shape is BoxShape3D or col.shape is ConcavePolygonShape3D),"valid static support")
- check(tris>=1168 and tris<=1400 and tris==o.triangles and surfaces_==3 and cols==11,"actual 1168 triangles, 3 surfaces, 11 shapes")
+ check(tris==1168+70 and tris<=1400 and tris==o.triangles and surfaces_==3 and cols==11,"actual 1168 original +70 V55 triangles, 3 surfaces, 11 shapes")
  check(o.find_children("*","Light3D",true,false).is_empty() and o.find_children("*","RigidBody3D",true,false).is_empty(),"no dynamic lights or bodies")
  print("OBSERVATORY ",tris," tris / ",surfaces_," surfaces / ",cols," shapes")
  # Independent dense access ray and capsule probe over five tracks.

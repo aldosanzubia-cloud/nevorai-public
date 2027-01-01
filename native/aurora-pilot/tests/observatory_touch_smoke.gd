@@ -53,7 +53,7 @@ func run():
  await frames(hz)
  var o=m.observatory
  check(is_instance_valid(o) and o.enabled,"observatory built in pinned context")
- check(o.triangles==1168 and o.surfaces==3 and o.collider_count==11 and o.ramp_max_grade<=.23 and absf(o.world_terrain_max-.41187195)<.0001,"budget")
+ check(o.triangles==1168+70 and o.surfaces==3 and o.collider_count==11 and o.ramp_max_grade<=.23 and absf(o.world_terrain_max-.41187195)<.0001,"budget")
  check(not o.interaction_ready(m.avatar),"distant console unavailable")
  m.weather.set_process(false);m.weather.apply_phase(0)
  await walk(Vector2(0,m.avatar.position.z))

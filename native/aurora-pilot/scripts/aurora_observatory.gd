@@ -16,6 +16,12 @@ const DARK:=Color("#425c5c")
 const METAL:=Color("#667f7a")
 const COPPER:=Color("#a47b51")
 const GLASS:=Color("#375c67")
+# V55: the original celestial observation ring remains the core of this
+# paired passive weather collector. Its decorative housing is entirely
+# above the non-accessible roof, within the established building footprint.
+const BASE_TRIANGLES:=1168
+const COLLECTOR_TRIANGLES:=70
+const COLLECTOR_COLOR:=Color("#59888a")
 var triangles:=0
 var surfaces:=0
 var collider_count:=0
@@ -164,7 +170,7 @@ func setup(expansion:Node3D)->bool:
  _commit(_foundation,"MineralPaving")
  _commit(_walls,"FramedConcrete")
  _commit(_detail,"CivicInstrument")
- if triangles>1400 or surfaces!=3:return false
+ if triangles!=BASE_TRIANGLES+COLLECTOR_TRIANGLES or surfaces!=3:return false
  enabled=true
  return true
 
@@ -281,6 +287,44 @@ func _build(grid:Array[PackedVector3Array])->void:
  var col:=CollisionShape3D.new();col.shape=ramp;_solid.add_child(col);collider_count+=1
  var sign:=Label3D.new();sign.name="ObservatorySign";sign.text="OBSERVATORIO · LÚMINA";sign.position=Vector3(16.507,2.825,18.8)
  sign.rotation.y=PI/2;sign.font_size=42;sign.pixel_size=.0031;sign.outline_size=1;sign.modulate=Color("#e5d7b5");add_child(sign)
+ # Append only, after every original vertex, so the entire V54 visual
+ # prefix (including the readable screen) is byte-preserved.
+ for side in [-1.0,1.0]:_collector_fin(side)
+
+func _collector_fin(side:float)->void:
+ # Copper plinth passes through the pitched roof skin to visibly anchor
+ # the fin. No separate collision, material, light, node or texture.
+ _box(_detail,Vector3(14.13,3.36,18.8+side*1.17),Vector3(.55,.18,1.10),COPPER)
+ # Outline in the (height, lateral distance) plane: a broad, chamfered
+ # shoulder leans toward the existing small copper observation ring.
+ # Five corners of the face plus the cropped inner shoulder make six.
+ var contour:=PackedVector2Array([
+  Vector2(3.44,.72),Vector2(3.44,1.66),Vector2(3.76,1.62),
+  Vector2(4.43,.91),Vector2(4.34,.63),Vector2(3.87,.65)
+ ])
+ var back:=13.91;var front:=14.37
+ var a:=PackedVector3Array();var b:=PackedVector3Array()
+ for p in contour:
+  a.append(Vector3(back,p.x,18.8+side*p.y))
+  b.append(Vector3(front,p.x,18.8+side*p.y))
+ for i in range(1,contour.size()-1):
+  _tri(_detail,a[0],a[i],a[i+1],Vector3.LEFT,METAL)
+  _tri(_detail,b[0],b[i],b[i+1],Vector3.RIGHT,STONE)
+ var center:=Vector3((back+front)*.5,3.91,18.8+side*1.12)
+ for i in range(contour.size()):
+  var j:=(i+1)%contour.size()
+  var hint:=(a[i]+a[j]+b[i]+b[j])*.25-center
+  _quad(_detail,a[i],a[j],b[j],b[i],hint,COPPER if i in [2,3] else DARK)
+ # Recessed sensor-face illusion via a small, opaque offset inset. The
+ # facing surface has a narrow warm stone border and no artificial glow.
+ var face:=PackedVector2Array([
+  Vector2(3.56,.87),Vector2(3.56,1.48),Vector2(3.71,1.44),
+  Vector2(4.20,.91),Vector2(3.88,.79)
+ ])
+ var panel:=PackedVector3Array()
+ for p in face:panel.append(Vector3(front+.007,p.x,18.8+side*p.y))
+ for i in range(1,panel.size()-1):
+  _tri(_detail,panel[0],panel[i],panel[i+1],Vector3.RIGHT,COLLECTOR_COLOR)
 
 func _commit(s:SurfaceTool,label:String)->void:
  # The all-face UV projection is planar. Tangents needed for the normal maps.
