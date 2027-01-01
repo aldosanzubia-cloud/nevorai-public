@@ -25,9 +25,7 @@ const JUMP_BUFFER_TIME := 0.12
 
 const BODY_BANK_MAX := 0.08
 const BODY_PITCH_MAX := 0.06
-const LANDING_DIP_MAX := 0.065
 const BODY_FEEL_SMOOTH := 12.0
-const LANDING_RECOVER_SMOOTH := 14.0
 
 var smoothed_yaw := 0.0
 var smoothed_pitch := 0.0
@@ -38,10 +36,7 @@ var initialized := false
 
 var body_bank := 0.0
 var body_pitch := 0.0
-var landing_dip := 0.0
 var last_body_speed := 0.0
-var last_vertical_velocity := 0.0
-var was_on_floor := true
 
 static func shape_touch_move(raw:Vector2)->Vector2:
  var mag := raw.length()
@@ -77,10 +72,7 @@ func reset(pivot:Node3D, arm:SpringArm3D, camera:Camera3D, target_yaw:float, tar
  initialized = true
  body_bank = 0.0
  body_pitch = 0.0
- landing_dip = 0.0
  last_body_speed = 0.0
- last_vertical_velocity = 0.0
- was_on_floor = true
  if is_instance_valid(pivot):
   pivot.rotation = Vector3(smoothed_pitch, smoothed_yaw, 0.0)
   pivot.position.y = BASE_PIVOT_Y
@@ -118,17 +110,21 @@ func update_body_feel(dt:float, body_visual:Node3D, body_speed:float, turn_delta
   target_pitch = clampf(-vertical_velocity * 0.015, -BODY_PITCH_MAX, BODY_PITCH_MAX)
  body_pitch = lerpf(body_pitch, target_pitch, feel_alpha)
 
- if on_floor and not was_on_floor and last_vertical_velocity < -1.5:
-  var impact := clampf((-last_vertical_velocity - 1.5) / 4.5, 0.25, 1.0)
-  landing_dip = -LANDING_DIP_MAX * impact
- landing_dip = lerpf(landing_dip, 0.0, 1.0 - exp(-LANDING_RECOVER_SMOOTH * safe_dt))
-
+ # Maintain the visual root at capsule-floor height. Tilts ease out after
+ # landing instead of compressing the entire skinned mesh into the ground.
  body_visual.rotation.x = body_pitch
  body_visual.rotation.z = body_bank
- body_visual.position.y = landing_dip
  last_body_speed = body_speed
- last_vertical_velocity = vertical_velocity
- was_on_floor = on_floor
+
+# Advance view orientation exactly once, before camera-relative steering.
+func step_orientation(dt:float, pivot:Node3D, target_yaw:float, target_pitch:float)->void:
+ if not is_instance_valid(pivot):
+  return
+ var safe_dt := clampf(dt, 0.0, 0.1)
+ var rot_alpha := 1.0 - exp(-ROTATION_SMOOTH * safe_dt)
+ smoothed_yaw = lerp_angle(smoothed_yaw, target_yaw, rot_alpha)
+ smoothed_pitch = lerpf(smoothed_pitch, target_pitch, rot_alpha)
+ pivot.rotation = Vector3(smoothed_pitch, smoothed_yaw, 0.0)
 
 func update(dt:float, pivot:Node3D, arm:SpringArm3D, camera:Camera3D, target_yaw:float, target_pitch:float, avatar_y:float, body_speed:float, indoor:bool)->void:
  if not is_instance_valid(pivot) or not is_instance_valid(arm) or not is_instance_valid(camera):
@@ -137,11 +133,6 @@ func update(dt:float, pivot:Node3D, arm:SpringArm3D, camera:Camera3D, target_yaw
   reset(pivot, arm, camera, target_yaw, target_pitch, avatar_y, indoor)
   return
  var safe_dt := clampf(dt, 0.0, 0.1)
- var rot_alpha := 1.0 - exp(-ROTATION_SMOOTH * safe_dt)
- smoothed_yaw = lerp_angle(smoothed_yaw, target_yaw, rot_alpha)
- smoothed_pitch = lerpf(smoothed_pitch, target_pitch, rot_alpha)
- pivot.rotation = Vector3(smoothed_pitch, smoothed_yaw, 0.0)
-
  var vert_alpha := 1.0 - exp(-VERTICAL_SMOOTH * safe_dt)
  smoothed_world_y = lerpf(smoothed_world_y, avatar_y, vert_alpha)
  var vert_offset := clampf(smoothed_world_y - avatar_y, -VERTICAL_OFFSET_MAX, VERTICAL_OFFSET_MAX)

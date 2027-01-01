@@ -83,6 +83,22 @@ func run() -> void:
  expect(spike_delta <= 0.75 and spike_delta > 0.5, "abnormal single-frame touch spike is clamped: " + str(spike_delta))
  touch(2, look_origin, false)
 
+ # Equivalent valid swipes must have the same angle even when coalesced.
+ var partition_origin := rect.position + rect.size * Vector2(0.50, 0.62)
+ var partition_delta:Vector2 = Vector2(300.0, 0.0) * h.scale_ui
+ expect(rect.has_point(partition_origin+partition_delta) and not h.is_ui_hit(partition_origin), "valid in-bounds swipe fixture")
+ var partition_yaw:float=m.yaw
+ touch(33,partition_origin,true)
+ drag(33,partition_origin+partition_delta,partition_delta)
+ touch(33,partition_origin+partition_delta,false)
+ var merged_yaw:float=m.yaw-partition_yaw
+ partition_yaw=m.yaw
+ touch(34,partition_origin,true)
+ for k in range(3):
+  drag(34,partition_origin+partition_delta*float(k+1)/3.0,partition_delta/3.0)
+ touch(34,partition_origin+partition_delta,false)
+ expect(absf(merged_yaw)>1.0 and absf((m.yaw-partition_yaw)-merged_yaw)<.0001,"in-bounds swipe coalescing preserves angle")
+
  # Direct update_look() still snaps immediately for resets.
  m.yaw = yaw0
  m.update_look()
@@ -187,7 +203,7 @@ func run() -> void:
  expect(m.arm.spring_length > 3.75, "exiting clinic restores outdoor spring length: " + str(m.arm.spring_length))
  expect(m.camera.fov > 64.4, "exiting clinic restores outdoor FOV: " + str(m.camera.fov))
 
- # 5. Jump buffer triggers cleanly on touchdown; mid-air double jump is prevented; landing compresses subtly.
+ # 5. Jump buffer triggers cleanly on touchdown; mid-air double jump is prevented; landing tilt settles without sinking the visual root.
  await frames(15)
  expect(m.avatar.is_on_floor(), "grounded before jump buffer test")
  var ground_y: float = m.avatar.position.y
@@ -215,13 +231,14 @@ func run() -> void:
    rebounded = true
    break
  expect(rebounded, "buffered jump fires automatically upon landing")
- var min_landing_dip := 0.0
+ var max_landing_pitch := 0.0
  for i in range(65):
   await physics_frame
-  min_landing_dip = minf(min_landing_dip, m.body_visual.position.y)
+  expect(absf(m.body_visual.position.y) < 0.00001, "visual root stays at physical support height")
+  max_landing_pitch = maxf(max_landing_pitch, absf(m.body_visual.rotation.x))
  expect(m.avatar.is_on_floor(), "landed cleanly after buffered jump")
- expect(min_landing_dip < -0.01 and min_landing_dip >= -CameraRig.LANDING_DIP_MAX - 0.001, "bounded landing compression observed: " + str(min_landing_dip))
- expect(absf(m.body_visual.position.y) < 0.005, "landing compression recovers cleanly to zero")
+ expect(max_landing_pitch > 0.005 and max_landing_pitch <= CameraRig.BODY_PITCH_MAX + 0.001, "bounded airborne/landing tilt observed: " + str(max_landing_pitch))
+ expect(absf(m.body_visual.rotation.x) < 0.005, "landing tilt recovers cleanly to zero")
 
  # 6. Coyote time allows jump within grace window after leaving floor, once only.
  expect(m.coyote_timer > 0.0, "coyote timer armed while grounded")
@@ -268,5 +285,5 @@ func run() -> void:
 
  # 9. Economy, saves, and stability untouched.
  expect(m.credits == 180 and m.receipts == 0 and m.gear.is_empty() and m.recovery_count == 0, "economy and stability untouched")
- print("PASS camera_feel_smoke: touch deadzone/curve, smooth look + spike clamp, jog/market/clinic adaptive framing + indoor sweeps, contextual blends, turn banking, landing dip, jump buffer, coyote time, 740x360 simultaneous multitouch, focus cleanup; headless only, no device FPS claimed")
+ print("PASS camera_feel_smoke: touch deadzone/curve, smooth look + spike clamp, jog/market/clinic adaptive framing + indoor sweeps, contextual blends, turn banking, grounded landing settle, jump buffer, coyote time, 740x360 simultaneous multitouch, focus cleanup; headless only, no device FPS claimed")
  quit(0)

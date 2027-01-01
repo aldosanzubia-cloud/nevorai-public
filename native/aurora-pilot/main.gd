@@ -90,8 +90,10 @@ var jump_btn: Button
 var touch_move := Vector2.ZERO
 var move_id := -1
 var look_id := -1
+var look_previous := Vector2.ZERO
 var touch_origin := Vector2.ZERO
 var jump_requested := false
+var jump_key_blocked := false
 var coyote_timer := 0.0
 var jump_buffer := 0.0
 var shell_loaded := false
@@ -820,8 +822,10 @@ func clear_touch() -> void:
  if is_instance_valid(civic_workers):civic_workers.reset_quote()
  move_id=-1
  look_id=-1
+ look_previous=Vector2.ZERO
  touch_move=Vector2.ZERO
  jump_requested=false
+ jump_key_blocked=Input.is_action_pressed("jump")
  jump_buffer=0.0
  coyote_timer=0.0
  if is_instance_valid(touch_hud):
@@ -918,6 +922,7 @@ func refresh_hud() -> void:
 func _physics_process(dt:float) -> void:
  if not is_instance_valid(avatar): return
  var phone_modal:bool=is_instance_valid(phone) and phone.opened
+ var offer_modal_start:bool=offer_open
  if is_instance_valid(fabrication):fabrication.update_quote(dt,phone_modal or offer_open or Input.get_vector("left","right","forward","back").length()>.1 or touch_move.length()>.1)
  if is_instance_valid(impact_quest):impact_quest.update_offer(phone_modal or offer_open or Input.get_vector("left","right","forward","back").length()>.1 or touch_move.length()>.1)
  if not phone_modal and Input.is_action_just_pressed("talk_resident"):talk_to_resident()
@@ -932,14 +937,18 @@ func _physics_process(dt:float) -> void:
  if offer_open and not trade_range():cancel_trade()
  var intent=Input.get_vector("left","right","forward","back")+touch_move
  if intent.length()>1: intent=intent.normalized()
- var modal_blocked:bool=offer_open or phone_modal
+ # Closing a modal and pressing jump in the same tick must not replay input.
+ var modal_blocked:bool=offer_modal_start or offer_open or phone_modal
+ var keyboard_jump_held:bool=Input.is_action_pressed("jump")
+ if not keyboard_jump_held:jump_key_blocked=false
  if modal_blocked:
+  if keyboard_jump_held:jump_key_blocked=true
   intent=Vector2.ZERO
   jump_requested=false
   jump_buffer=0.0
   coyote_timer=0.0
  else:
-  if Input.is_action_just_pressed("jump") or jump_requested:
+  if (not jump_key_blocked and Input.is_action_just_pressed("jump")) or jump_requested:
    jump_buffer=CameraRig.JUMP_BUFFER_TIME
    jump_requested=false
   elif jump_buffer>0.0:
@@ -948,7 +957,8 @@ func _physics_process(dt:float) -> void:
    coyote_timer=CameraRig.COYOTE_TIME
   elif coyote_timer>0.0:
    coyote_timer=maxf(0.0,coyote_timer-dt)
- var target=Vector3(intent.x,0,intent.y).rotated(Vector3.UP,yaw)*3.9*(health.speed_multiplier() if is_instance_valid(health) else 1.0)
+ camera_rig.step_orientation(dt,pivot,yaw,pitch)
+ var target=Vector3(intent.x,0,intent.y).rotated(Vector3.UP,camera_rig.smoothed_yaw)*3.9*(health.speed_multiplier() if is_instance_valid(health) else 1.0)
  var accel:float=18.0 if avatar.is_on_floor() else 11.0
  avatar.velocity.x=move_toward(avatar.velocity.x,target.x,accel*dt)
  avatar.velocity.z=move_toward(avatar.velocity.z,target.z,accel*dt)
@@ -1023,12 +1033,14 @@ func _input(event:InputEvent) -> void:
     touch_hud.set_joystick(true,touch_origin)
    elif event.position.x>=rect.position.x+rect.size.x*.45 and look_id<0:
     look_id=event.index
+    look_previous=event.position
   elif event.index==move_id:
    move_id=-1
    touch_move=Vector2.ZERO
    touch_hud.set_joystick(false)
   elif event.index==look_id:
    look_id=-1
+   look_previous=Vector2.ZERO
  elif event is InputEventScreenDrag:
   if is_instance_valid(phone) and (phone.opened or phone.held_actions.has(event.index)):
    get_viewport().set_input_as_handled()
@@ -1041,10 +1053,16 @@ func _input(event:InputEvent) -> void:
    touch_move=CameraRig.shape_touch_move((event.position-touch_origin)/(65.0*touch_hud.scale_ui))
    touch_hud.set_joystick(true,touch_origin,touch_move)
   elif event.index==look_id:
-   var gain:float=.005/max(.2,touch_hud.scale_ui)
-   var rel:Vector2=event.relative
-   var max_step:float=140.0*max(.2,touch_hud.scale_ui)
-   if rel.length()>max_step: rel=rel.normalized()*max_step
+   if not event.position.is_finite() or not event.relative.is_finite():return
+   var scale:float=maxf(.2,touch_hud.scale_ui)
+   var gain:float=.005/scale
+   var rel:Vector2=event.position-look_previous
+   # A genuine coalesced drag must retain its angle regardless of how many
+   # input events the device delivered. Cap only suspect/outside samples.
+   var valid_sample:bool=rect.has_point(look_previous) and rect.has_point(event.position) and rel.distance_to(event.relative)<=2.0*scale
+   look_previous=event.position
+   if not rel.is_finite():return
+   if not valid_sample:rel=rel.limit_length(140.0*scale)
    yaw-=rel.x*gain
    pitch=clamp(pitch-rel.y*gain,-.65,.16)
  elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and not (is_instance_valid(phone) and phone.opened):
