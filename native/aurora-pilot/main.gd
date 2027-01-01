@@ -70,6 +70,8 @@ var pilot_state=State.new()
 var resident
 const Inhabitants=preload("res://scripts/aurora_inhabitants.gd")
 var inhabitants:Node3D
+const GuardianEscort=preload("res://scripts/aurora_escort.gd")
+var escort:Node3D
 const CivicWorkers=preload("res://scripts/aurora_civic_workers.gd")
 var civic_workers:Node3D
 const CityHall=preload("res://scripts/aurora_city_hall.gd")
@@ -193,6 +195,9 @@ func _ready() -> void:
  inhabitants.name="DistrictInhabitants"
  world.add_child(inhabitants)
  inhabitants.setup(avatar,weather,expansion)
+ escort=GuardianEscort.new()
+ world.add_child(escort)
+ escort.setup(avatar,inhabitants.members[1],expansion)
  civic_workers=CivicWorkers.new()
  civic_workers.name="CivicWorkers"
  world.add_child(civic_workers)
@@ -1075,6 +1080,10 @@ func interact_primary()->bool:
  if not offer_open and is_instance_valid(bank) and is_instance_valid(bank_ui) and (bank.branch_ready() or bank.talk_ready()):
   bank_ui.open(bank.snapshot())
   return true
+ if not offer_open and not (is_instance_valid(quality) and quality.menu_open) and is_instance_valid(escort) and not (not gear.has("scanner") and trade_range()) and not scan_ready() and not garden_ready():
+  var escort_text:String=escort.interact()
+  if not escort_text.is_empty():
+   dialogue_label.text=escort_text;talk_timer=5.0;refresh_hud();return true
  if not gear.has("scanner"):return open_trade()
  if garden_ready():return interact_garden()
  if not scan_ready():return false
@@ -1174,6 +1183,7 @@ func refresh_hud() -> void:
  if is_instance_valid(emergency) and emergency.phase!="idle":task=emergency.status_text()
  if is_instance_valid(meteorite) and not meteorite.hint().is_empty() and (meteorite.phase!="complete" or not is_instance_valid(impact_quest) or pilot_state.impact_quest_snapshot().stage=="idle"):task=meteorite.hint()
  if is_instance_valid(rover) and rover.riding:task="Circuito este · %.0f km/h%s" % [rover.speed*3.6," · Límite / obstáculo" if rover.blocked else ""]
+ if is_instance_valid(escort) and not escort.hint().is_empty() and not (is_instance_valid(rover) and rover.riding) and not (is_instance_valid(emergency) and emergency.phase!="idle") and not (is_instance_valid(health) and not health.hint().is_empty()) and not (is_instance_valid(meteorite) and meteorite.phase in ["warning","falling","waiting_clear","impact"]):task=escort.hint()
  var status_text="%d Vélix · %s · %s\n%s\n%s" % [credits,loc,weather.weather_name if is_instance_valid(weather) else "Despejado",task,pilot_state.save_status]
  if hud.text!=status_text:hud.text=status_text
  var hall_modal:bool=is_instance_valid(city_hall_ui) and city_hall_ui.opened
@@ -1195,11 +1205,6 @@ func refresh_hud() -> void:
    touch_hud.reflow_for_quality(quality_rect)
   var next_look_hint:bool=not offer_open and not civic_modal and touch_hud.look_layout_clear and not quality_rect.intersects(touch_hud.look_hint.get_global_rect())
   if touch_hud.look_hint.visible!=next_look_hint:touch_hud.look_hint.visible=next_look_hint
- if is_instance_valid(minimap):
-  var q_rect:Rect2=quality.panel.get_global_rect() if is_instance_valid(quality) and quality.panel.visible else Rect2()
-  var phone_rect:Rect2=phone.open_button.get_global_rect() if is_instance_valid(phone) and phone.open_button.is_visible_in_tree() else Rect2()
-  minimap.facing_node=rover if is_instance_valid(rover) and rover.riding else body_visual
-  minimap.sync_layout(q_rect,phone_rect,offer_open or civic_modal or (is_instance_valid(phone) and phone.opened) or (is_instance_valid(quality) and quality.menu_open))
  var next_offer_text:String=("Sembrar semilla" if stage=="empty" else "Cosechar fibra") if garden_available else ("Escanear eco" if gear.has("scanner") else "Ver escáner")
  var next_offer_visible:bool=((scan_available or garden_available) if gear.has("scanner") else trade_range()) and not offer_open
  var next_offer_disabled:bool=not next_offer_visible or (not gear.has("scanner") and credits<SCANNER_COST)
@@ -1245,7 +1250,16 @@ func refresh_hud() -> void:
    jump_btn.visible=false
   elif rover.can_board(avatar):
    next_offer_text="Subir al rover";next_offer_visible=true;next_offer_disabled=false
+ if not next_offer_visible and not offer_open and not civic_modal and not (is_instance_valid(phone) and phone.opened) and not (is_instance_valid(quality) and quality.menu_open) and is_instance_valid(escort):
+  var escort_action:String=escort.ready_action()
+  if not escort_action.is_empty():
+   next_offer_text="Escoltar a Aylin" if escort_action=="start" else "Cancelar escolta"
+   next_offer_visible=true;next_offer_disabled=false
  if offer_btn.text!=next_offer_text:
+  # A held press must not become a different action or start/cancel a mission.
+  if offer_btn.text in ["Escoltar a Aylin","Cancelar escolta"] or next_offer_text in ["Escoltar a Aylin","Cancelar escolta"]:
+   for index in touch_hud.held_actions.keys():
+    if touch_hud.held_actions[index]==offer_btn:touch_hud.held_actions.erase(index)
   offer_btn.text=next_offer_text
   touch_hud.fit_action_text(offer_btn)
  if offer_btn.visible!=next_offer_visible:offer_btn.visible=next_offer_visible
@@ -1268,6 +1282,11 @@ func refresh_hud() -> void:
    talk_btn.text=next_talk_text
    touch_hud.fit_action_text(talk_btn)
   if talk_btn.visible!=next_talk_visible:talk_btn.visible=next_talk_visible
+ if is_instance_valid(minimap):
+  var q_rect:Rect2=quality.panel.get_global_rect() if is_instance_valid(quality) and quality.panel.visible else Rect2()
+  var phone_rect:Rect2=phone.open_button.get_global_rect() if is_instance_valid(phone) and phone.open_button.is_visible_in_tree() else Rect2()
+  minimap.facing_node=rover if is_instance_valid(rover) and rover.riding else body_visual
+  minimap.sync_layout(q_rect,phone_rect,offer_open or civic_modal or (is_instance_valid(phone) and phone.opened) or (is_instance_valid(quality) and quality.menu_open))
 
 func _physics_process(dt:float) -> void:
  if not is_instance_valid(avatar): return
@@ -1368,6 +1387,8 @@ func _physics_process(dt:float) -> void:
   camera_rig.update(dt,pivot,arm,camera,yaw,pitch,avatar.position.y,body_speed,inside_interior(),inside_bank() or inside_city_hall() or police_compact_room())
  if inside_market(): walked_inside=true
  elif walked_inside and avatar.position.x<5.1: walked_exit=true
+ if is_instance_valid(escort):
+  escort.step(dt,modal_blocked or (is_instance_valid(quality) and quality.menu_open) or rover_input_suspended,driving)
  advance_garden(dt)
  if is_instance_valid(health):health.sample(dt,body_speed,inside_market() or inside_clinic() or covered_civic_space(avatar.global_position))
  _sync_emergency_status()
