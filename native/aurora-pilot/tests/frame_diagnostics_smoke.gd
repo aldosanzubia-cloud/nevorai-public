@@ -21,8 +21,15 @@ func layout(q,h:Control,fixture:Vector2,safe:Rect2):
  h.offer_btn.visible=true;h.talk_btn.visible=true
  m.sync_quality_layout()
  await frames(3)
+ var compact_rect:Rect2=q.panel.get_global_rect()
+ expect(safe.encloses(compact_rect),"compact menu within safe rect "+str(fixture))
+ if not q.menu_open:
+  var mp:Vector2=q.menu_button.get_global_rect().get_center()
+  touch(49,mp,true);touch(49,mp,false)
+  await frames(3)
+ expect(q.menu_open and q.diagnostics_button.is_visible_in_tree(),"expanded settings drawer shows diagnostics toggle")
  var off_rect:Rect2=q.panel.get_global_rect()
- expect(safe.encloses(off_rect),"collapsed panel within safe rect "+str(fixture))
+ expect(safe.encloses(off_rect),"collapsed diagnostic panel within safe rect "+str(fixture))
  toggle(q,50)
  expect(q.diagnostics_enabled and q.diagnostics_label.visible,"real direct touch toggles diagnostic")
  expect("headless" in q.diagnostics_label.text and not "FPS" in q.diagnostics_label.text,"headless actual UI explicitly unavailable")
@@ -43,6 +50,10 @@ func layout(q,h:Control,fixture:Vector2,safe:Rect2):
  expect(not q.diagnostics_enabled and not q.diagnostics_label.visible and q.diagnostics_label.text.is_empty(),"toggle off hides all metrics")
  var shrunk:Rect2=q.panel.get_global_rect()
  expect(shrunk.size.y<=off_rect.size.y+.1 and shrunk.size.y<on_rect.size.y-.1,"collapsed panel releases former diagnostic touch region")
+ var mp_close:Vector2=q.menu_button.get_global_rect().get_center()
+ touch(52,mp_close,true);touch(52,mp_close,false)
+ await frames(3)
+ expect(not q.menu_open and q.panel.get_global_rect().size.y<=compact_rect.size.y+.1,"re-collapsing drawer restores compact icon footprint")
  return
 
 func run():

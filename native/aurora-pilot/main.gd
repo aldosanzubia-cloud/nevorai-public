@@ -632,9 +632,15 @@ func make_hud() -> void:
  get_viewport().size_changed.connect(sync_quality_layout)
 
 func sync_quality_layout()->void:
- if is_instance_valid(quality) and is_instance_valid(touch_hud):
-  quality.set_safe_rect(touch_hud.safe_rect.grow(-16.0*touch_hud.scale_ui))
- if is_instance_valid(phone):phone.apply_layout(touch_hud.size,touch_hud.safe_rect,touch_hud.scale_ui)
+ if not is_instance_valid(touch_hud):return
+ var is_portrait:bool=touch_hud.portrait
+ var gap:float=clampf(8.0*touch_hud.scale_ui,6.0,10.0)
+ var top_anchor:float=touch_hud.status_panel.end.y+gap if is_portrait else -1.0
+ if is_instance_valid(quality):
+  var inset:float=clampf(12.0*touch_hud.scale_ui,8.0,14.0) if is_portrait else 16.0*touch_hud.scale_ui
+  quality.set_layout(touch_hud.safe_rect.grow(-inset),touch_hud.scale_ui,is_portrait,top_anchor)
+ if is_instance_valid(phone):
+  phone.apply_layout(touch_hud.size,touch_hud.safe_rect,touch_hud.scale_ui,is_portrait,top_anchor)
 
 func _update_phone_response(message:String)->void:
  if not is_instance_valid(phone) or not is_instance_valid(emergency):return
@@ -658,6 +664,7 @@ func _sync_emergency_status()->void:
 
 func _on_phone_opened(value:bool)->void:
  clear_touch()
+ if value and is_instance_valid(quality):quality.set_menu_open(false)
  touch_hud.visible=not value
  quality.panel.visible=not value
  refresh_hud()
@@ -796,6 +803,7 @@ func open_trade() -> bool:
  if (is_instance_valid(phone) and phone.opened) or not trade_range() or credits<SCANNER_COST or gear.has("scanner"):
   return false
  offer_open=true
+ if is_instance_valid(quality):quality.set_menu_open(false)
  clear_touch()
  refresh_hud()
  return true
@@ -837,6 +845,7 @@ func clear_touch() -> void:
 func _notification(what:int) -> void:
  if what==NOTIFICATION_APPLICATION_FOCUS_OUT or what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_WM_WINDOW_FOCUS_OUT:
   clear_touch()
+  if is_instance_valid(quality):quality.set_menu_open(false)
   if is_instance_valid(phone):phone.close()
 
 func refresh_hud() -> void:
@@ -875,7 +884,8 @@ func refresh_hud() -> void:
  touch_hud.set_modal(offer_open)
  if is_instance_valid(phone):phone.set_available(not offer_open)
  if is_instance_valid(quality) and is_instance_valid(quality.panel):
-  touch_hud.look_hint.visible=not offer_open and not quality.panel.get_global_rect().intersects(touch_hud.look_hint.get_global_rect())
+  var next_look_hint:bool=not offer_open and not quality.panel.get_global_rect().intersects(touch_hud.look_hint.get_global_rect())
+  if touch_hud.look_hint.visible!=next_look_hint:touch_hud.look_hint.visible=next_look_hint
  var next_offer_text:String=("Sembrar semilla" if stage=="empty" else "Cosechar fibra") if garden_available else ("Escanear eco" if gear.has("scanner") else "Ver escáner")
  var next_offer_visible:bool=((scan_available or garden_available) if gear.has("scanner") else trade_range()) and not offer_open
  var next_offer_disabled:bool=not next_offer_visible or (not gear.has("scanner") and credits<SCANNER_COST)
