@@ -3,6 +3,7 @@ extends Node3D
 ## No weapons, real-world operations, save changes or irreversible losses.
 const Volunteer=preload("res://scripts/aurora_incursion_volunteer.gd")
 const Recovery=preload("res://scripts/aurora_incursion_recovery.gd")
+const RecoveryCoop=preload("res://scripts/aurora_recovery_coop.gd")
 const RALLY:=Vector2(-12.8,47.0)
 const RUNES:Array[Vector2]=[Vector2(-16.0,44.3),Vector2(-20.0,48.0)]
 const ALLY_START:=Vector2(-16.5,50.8)
@@ -38,6 +39,7 @@ var driving:=false
 var volunteer:CharacterBody3D
 var support:CharacterBody3D
 var recovery:Node3D
+var recovery_coop:Node3D
 var support_ready:=false
 var support_recruited:=false
 var support_travelled:=0.0
@@ -53,10 +55,11 @@ var states:Array[StandardMaterial3D]=[]
 var rotating:Node3D
 var _last_label_text:=""
 
-func setup(hero:CharacterBody3D,terrain:Node3D,quality_node:Node)->void:
+func setup(hero:CharacterBody3D,terrain:Node3D,quality_node:Node,cooperation_guard:=Callable())->void:
  name="LocalIncursion"
  player=hero;district=terrain;quality=quality_node
  recovery=Recovery.new();add_child(recovery);recovery.setup(player,district)
+ recovery_coop=RecoveryCoop.new();add_child(recovery_coop);recovery_coop.setup(player,district,quality,cooperation_guard)
  display_root=Node3D.new();display_root.name="IncursionArt"
  add_child(display_root)
  rally_marker=make_marker("Rally",RALLY,Color("#ffb96b"),"ALERTA EXTRAPLANETARIA")
@@ -115,7 +118,11 @@ func in_range(p:Vector2)->bool:
  return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 func ready_action()->String:
  if phase=="alert" and in_range(RALLY):return "join"
- if phase!="active":return recovery.ready_action() if not paused and not driving else ""
+ if phase!="active":
+  if paused or driving:return ""
+  var repair_action:String=recovery.ready_action()
+  if not repair_action.is_empty():return repair_action
+  return recovery_coop.ready_action()
  if paused or driving:return ""
  # A higher-priority task may hide the timer. Cancel is still available.
  if objective_paused:return "cancel" if in_range(RALLY) else ""
@@ -126,10 +133,15 @@ func ready_action()->String:
  return ""
 
 func action_title(action:String)->String:
- return {"join":"Unirse a la defensa","seal0":"Sellar eco 1","seal1":"Sellar eco 2","cancel":"Abandonar defensa","recruit":"Convocar a Lior","recovery_collect":"Recoger repuestos","recovery_return":"Devolver repuestos","recovery_repair":"Restaurar baliza"}.get(action,"")
+ return {"join":"Unirse a la defensa","seal0":"Sellar eco 1","seal1":"Sellar eco 2","cancel":"Abandonar defensa","recruit":"Convocar a Lior","recovery_collect":"Recoger repuestos","recovery_return":"Devolver repuestos","recovery_repair":"Restaurar baliza","recovery_calibrate":"Calibrar con Sena"}.get(action,"")
 func interact()->String:
  var action:=ready_action()
- if action.begins_with("recovery_"):return recovery.interact(action)
+ if action=="recovery_calibrate":return recovery_coop.interact()
+ if action.begins_with("recovery_"):
+  var result:String=recovery.interact(action)
+  if action=="recovery_repair" and not result.is_empty() and recovery_coop.begin():
+   return result+" · Sena irá a la consola."
+  return result
  if action=="join":
   var helper:=Volunteer.new();add_child(helper)
   if not helper.setup(player,district,quality,ALLY_START,ALLY_RUNE):
@@ -163,7 +175,10 @@ func finish(outcome:String)->void:
  phase=outcome;phase_elapsed=0.0;remaining=0.0
  if outcome=="success":completed+=1
  elif outcome=="ignored":ignored+=1
- if outcome in ["failed","ignored"]:recovery.impact()
+ if outcome in ["failed","ignored"]:
+  var old_generation:int=recovery.damaged
+  recovery.impact()
+  if old_generation!=recovery.damaged:recovery_coop.clear_cycle()
  if is_instance_valid(volunteer):
   ally_travelled=volunteer.travelled
   remove_child(volunteer);volunteer.queue_free()
@@ -177,6 +192,8 @@ func finish(outcome:String)->void:
 
 func hint()->String:
  if phase!="active":
+  var co_op:String=recovery_coop.hint()
+  if not co_op.is_empty():return co_op
   var restoration:String=recovery.hint()
   if not restoration.is_empty():return restoration
  if phase=="active" and player_point().distance_to(RALLY)>HUD_RANGE:return "Defensa en pausa · Regresa al Umbral %.0f m" % player_point().distance_to(RALLY)
@@ -194,6 +211,7 @@ func hint()->String:
 func step(dt:float,blocked:bool,vehicle:bool,other_activity:=false,priority_hidden:=false)->void:
  paused=blocked;driving=vehicle
  recovery.step(blocked or priority_hidden or other_activity or phase=="active",vehicle)
+ recovery_coop.step(dt,blocked or priority_hidden or other_activity or phase=="active",vehicle)
  objective_paused=phase=="active" and (priority_hidden or player_point().distance_to(RALLY)>HUD_RANGE)
  if phase=="active" and (vehicle or other_activity):
   finish("aborted");return
