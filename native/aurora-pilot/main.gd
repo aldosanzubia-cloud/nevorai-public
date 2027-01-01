@@ -448,7 +448,7 @@ func make_market() -> void:
   var tower=preload("res://scripts/aurora_tower_art.gd").new()
   tower.name="AuroraTowerArt"
   world.add_child(tower)
-  tower.setup(district_environment)
+  tower.setup(district_environment,expansion)
   var tree=preload("res://scripts/aurora_north_tree.gd").new()
   tree.name="AuroraNorthernTree"
   world.add_child(tree)

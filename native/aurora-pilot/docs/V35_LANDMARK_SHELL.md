@@ -1,0 +1,9 @@
+# V35: monumento del Paseo del Cristal
+
+El elemento norte es un monumento arquitectónico cerrado, no un edificio habitable. Su diseño anterior tenía dos caras frontales sin volumen visual posterior completo y quedaba elevado respecto al terreno irregular. V35 conserva la forma plegada original e integra el conjunto con laterales, cubierta, parte posterior, divisiones de panel y base de concreto.
+
+- 16 huecos frontales realmente retranqueados (4.2 cm), 16 paneles de vidrio opaco traseros, cuatro paneles cerrados de mantenimiento sin acceso falso. Material escaneado de concreto y metal satinado procedural, tonos de vidrio dependientes del horizonte y variación discreta por panel; no se añaden texturas ni luces.
+- 32 segmentos de cimentación visual siguen el relieve real; los bordes inferiores muestreados quedan 1.5 cm bajo la superficie, sin ampliar huella x/z.
+- 168 → 576 triángulos (+408, aproximadamente 0.76% de la geometría seleccionada en V34), las mismas cuatro superficies, original colisión de monumento y base intactas. Sin cambio de clima, navegación, ambulancia, NPC, economía o partidas. Si la fuente geométrica no coincide con su hash original, se conserva el arte original (44 triángulos de contexto).
+- Auditoría independiente en Godot: 16,470 controles del escenario (118 registros de colisión, 3,773 alturas de terreno y arrays de contexto idénticos; sin cambios del estado inicial). 17,093 rayos de cobertura frontal, posterior, lateral y de cubierta sin huecos; ninguna superposición coplanaria positiva ni intersección casi paralela a menos de 3 mm. Se comprobó la respuesta del vidrio al clima y recuperación exacta del tono seco.
+- 3,295 comprobaciones del test específico a 30/60 tasas; recorrido táctil del monumento de 54 m, sin recuperación, y pruebas de ambulancia V34 sin regresión. 69 suites de fuente. No medición de FPS/p95 ni captura de un Android físico. Sin nuevo APK firmado.
