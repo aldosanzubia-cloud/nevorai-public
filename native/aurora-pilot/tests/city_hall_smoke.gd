@@ -174,8 +174,8 @@ func run():
 
  # Geometry and Compatibility rendering budget checks.
  check(m.city_hall.desk_triangles > 0 and m.city_hall.desk_triangles <= 120, "desk tri budget: " + str(m.city_hall.desk_triangles))
- check(m.city_hall.officer_triangles > 0 and m.city_hall.officer_triangles <= 600, "officer tri budget: " + str(m.city_hall.officer_triangles))
- check(m.city_hall.officer_materials <= 4, "officer material budget: " + str(m.city_hall.officer_materials))
+ check(is_instance_valid(m.city_hall.officer_art) and m.city_hall.officer_art.triangle_levels == [10554,5670,2834,1360] and m.city_hall.officer_triangles in m.city_hall.officer_art.triangle_levels, "officer tri budget: " + str(m.city_hall.officer_triangles))
+ check(m.city_hall.officer_materials == 2, "officer material budget: " + str(m.city_hall.officer_materials))
  for node in m.city_hall.find_children("*", "", true, false):
   check(not (node is Light3D), "no extra light inside city hall")
   if node is GeometryInstance3D:

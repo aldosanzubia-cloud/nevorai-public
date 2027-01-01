@@ -182,6 +182,8 @@ func _ready() -> void:
  quality.setup(district_sun,weather)
  resident.animation_quality=quality
  emergency.animation_quality=quality
+ if is_instance_valid(bank.banker_art):bank.banker_art.quality=quality
+ if is_instance_valid(city_hall.officer_art):city_hall.officer_art.quality=quality
  quality.configure_audio(audio)
  weather.configure_thunder(audio, quality)
  var contact=preload("res://scripts/aurora_contact_shadows.gd").new()
