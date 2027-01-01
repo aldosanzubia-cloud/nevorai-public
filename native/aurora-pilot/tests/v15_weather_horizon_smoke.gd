@@ -7,12 +7,12 @@ func run():
  for i in range(30):await physics_frame
  m.quality.set_mode(1,false)
  var h=m.world.get_node("AuroraBoundaryLandscape")
- check(h.triangles==1048 and h.forest_count==24 and h.city_count==8 and h.get_child_count()==4,"exact four visual horizon sectors")
+ check(h.triangles==2216 and h.forest_count==24 and h.city_count==8 and h.get_child_count()==4,"exact four visual horizon sectors")
  var observed:=0
  for sector in h.get_children():
   check(sector is MeshInstance3D and sector.mesh.get_surface_count()==1 and sector.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and sector.get_child_count()==0,"visual-only one surface sector")
   observed+=sector.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()/3
- check(observed==1048,"actual triangle budget")
+ check(observed==2216,"actual triangle budget")
  for row in [["West",Vector3(-24,1,17),Vector3(.14,4,76.14),Vector3(-22,2.8,17),Vector3(-26,2.8,17)],["East",Vector3(24,1,17),Vector3(.14,4,76.14),Vector3(22,2.8,17),Vector3(26,2.8,17)],["North",Vector3(0,1,-21),Vector3(48.14,4,.14),Vector3(0,2.8,-19),Vector3(0,2.8,-23)],["South",Vector3(0,1,55),Vector3(48.14,4,.14),Vector3(0,2.8,53),Vector3(0,2.8,57)]]:
   var wall=m.world.get_node("DistrictBoundary"+row[0])
   check(wall is StaticBody3D and wall.position.is_equal_approx(row[1]) and wall.get_child_count()==1 and wall.get_child(0).shape.size.is_equal_approx(row[2]) and wall.collision_layer==1 and wall.collision_mask==2,"original four exact border collisions, opaque mesh removed")
@@ -55,5 +55,5 @@ func run():
  check(not w._puddles.visible and is_equal_approx(soil.mat.roughness,soil.dry_rough) and soil.mat.albedo_color==soil.dry_color and is_equal_approx(soil.mat.metallic_specular,soil.dry_spec),"exact original dry soil restored")
  for row in w._surfaces:
   check(is_equal_approx(row.mat.roughness,row.dry_rough) and row.mat.albedo_color==row.dry_color and is_equal_approx(row.mat.metallic_specular,row.dry_spec),"exact original dry pavement restored")
- print("PASS four horizon batches 1048 tris/24 trees/8 skyline shapes, four physics rays, 14484 ground faces; rain 4 tri at actual 240 cap/24Hz, six feathered puddles 216 tris, exact dry restoration; no FPS claim")
+ print("PASS four horizon batches 2216 tris/24 trees/8 skyline shapes, four physics rays, 14484 ground faces; rain 4 tri at actual 240 cap/24Hz, six feathered puddles 216 tris, exact dry restoration; no FPS claim")
  quit(0)
