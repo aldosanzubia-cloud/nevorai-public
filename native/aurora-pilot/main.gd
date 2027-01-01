@@ -700,7 +700,8 @@ func _on_city_hall_opened(value:bool)->void:
  refresh_hud()
 
 func _on_city_hall_work_requested()->void:
- if not is_instance_valid(city_hall) or not is_instance_valid(city_hall_ui):return
+ if not is_instance_valid(city_hall) or not is_instance_valid(city_hall_ui) or not city_hall_ui.opened:return
+ if offer_open or (is_instance_valid(phone) and phone.opened):return
  var res:Dictionary=city_hall.request_municipal_workshop_repair()
  city_hall_ui.sync_snapshot(city_hall.snapshot(),String(res.get("message","")))
  dialogue_label.text=String(res.get("message",""))
@@ -1132,7 +1133,7 @@ func _input(event:InputEvent) -> void:
    look_id=-1
    look_previous=Vector2.ZERO
  elif event is InputEventScreenDrag:
-  if is_instance_valid(city_hall_ui) and (city_hall_ui.opened or city_hall_ui.held_actions.has(event.index)):
+  if is_instance_valid(city_hall_ui) and city_hall_ui.handle_drag(event):
    get_viewport().set_input_as_handled()
    return
   if is_instance_valid(phone) and (phone.opened or phone.held_actions.has(event.index)):

@@ -93,7 +93,7 @@ func _build_desk() -> void:
  st.begin(Mesh.PRIMITIVE_TRIANGLES)
  st.set_material(mat)
  # Grounded stone plinth, civic counter facing east toward the plaza, bronze ledger trim, and notice lectern.
- _desk_box(st, Vector3(0.0, 0.06, 0.0), Vector3(1.18, 0.12, 1.56), Color("#6a7372"))
+ _desk_box(st, Vector3(-0.12, 0.0475, 0.0), Vector3(0.80, 0.145, 1.50), Color("#6a7372"))
  _desk_box(st, Vector3(-0.14, 0.54, 0.0), Vector3(0.64, 0.84, 1.38), Color("#2d4752"))
  _desk_box(st, Vector3(-0.10, 0.99, 0.0), Vector3(0.76, 0.08, 1.48), Color("#c6a46c"))
  _desk_box(st, Vector3(-0.38, 1.46, 0.0), Vector3(0.10, 0.88, 1.34), Color("#243942"))
@@ -110,24 +110,35 @@ func _build_desk() -> void:
  desk_body.name = "CityHallDeskCollider"
  desk_body.collision_layer = 1
  desk_body.collision_mask = 2
- var col := CollisionShape3D.new()
- var sh := BoxShape3D.new()
- sh.size = Vector3(0.84, 1.80, 1.50)
- col.shape = sh
- col.position = Vector3(-0.14, 0.90, 0.0)
- desk_body.add_child(col)
+ # Match the actual exposed solid desk components instead of an
+ # invisible full-height wall over the accessible counter.
+ _desk_shape(Vector3(-0.12, 0.0475, 0.0), Vector3(0.80, 0.145, 1.50))
+ _desk_shape(Vector3(-0.14, 0.54, 0.0), Vector3(0.64, 0.84, 1.38))
+ _desk_shape(Vector3(-0.10, 0.99, 0.0), Vector3(0.76, 0.08, 1.48))
+ _desk_shape(Vector3(-0.38, 1.46, 0.0), Vector3(0.10, 0.88, 1.34))
+ _desk_shape(Vector3(-0.32, 1.56, 0.0), Vector3(0.04, 0.52, 1.18))
  host.add_child(desk_body)
 
  desk_sign = Label3D.new()
  desk_sign.name = "CityHallSign"
- desk_sign.text = "AYUNTAMIENTO DE AURORA"
- desk_sign.position = Vector3(0.0, 2.26, 0.0)
- desk_sign.font_size = 34
- desk_sign.pixel_size = 0.0036
- desk_sign.outline_size = 6
+ desk_sign.text = "AYUNTAMIENTO\nDE AURORA"
+ desk_sign.position = Vector3(-0.294, 1.56, 0.0)
+ desk_sign.rotation.y = PI * 0.5
+ desk_sign.font_size = 32
+ desk_sign.pixel_size = 0.003
+ desk_sign.outline_size = 3
  desk_sign.modulate = Color(0.92, 0.97, 0.94)
- desk_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+ desk_sign.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+ desk_sign.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  host.add_child(desk_sign)
+
+func _desk_shape(center:Vector3, size_:Vector3)->void:
+ var col:=CollisionShape3D.new()
+ var shape:=BoxShape3D.new()
+ shape.size=size_
+ col.shape=shape
+ col.position=center
+ desk_body.add_child(col)
 
 func _append_box(st: SurfaceTool, center: Vector3, size_: Vector3, tint: Color) -> int:
  var h := size_ * 0.5
@@ -270,6 +281,8 @@ func desk_ready() -> bool:
  if desk_distance() > DESK_RANGE:
   return false
  var gy: float = terrain.ground_height(DESK_POS.x, DESK_POS.y)
+ if absf(player.position.y-gy)>0.55:
+  return false
  return _line_clear(Vector3(DESK_POS.x, gy + 1.15, DESK_POS.y))
 
 func talk_ready() -> bool:
@@ -290,7 +303,7 @@ func dialogue() -> String:
  officer_greetings += 1
  var civic: Dictionary = store.civic_snapshot()
  if officer_rain_active:
-  return "Elena Solís: Superviso los reportes durante la lluvia. Consulta el tablero del Ayuntamiento cuando gustes."
+  return "Elena Solís: Superviso reportes en el puesto exterior durante la lluvia. Puedes consultar el tablero."
  match civic.stage:
   "idle":
    return "Elena Solís: Soy delegada del Ayuntamiento. Abre el tablero municipal para revisar Aurora o solicitar la reparación del taller."
@@ -315,7 +328,7 @@ func request_municipal_workshop_repair() -> Dictionary:
  if is_instance_valid(workers):
   workers.sync()
  _update_officer_label()
- return {"ok": true, "message": "Obra municipal solicitada · Oren y Maia inician la reparación del taller (0 Vélix)."}
+ return {"ok": true, "message": "Solicitud guardada (0 Vélix). Oren y Maia repararán el taller."}
 
 func _update_officer_label() -> void:
  if not is_instance_valid(officer_label):

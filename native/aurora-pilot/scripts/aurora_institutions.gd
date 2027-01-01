@@ -39,7 +39,7 @@ const EMERGENCY_PHASE_LABELS := {
 
 static func catalog() -> Array[Dictionary]:
  return [
-  {"id": "city_hall", "name": "Ayuntamiento de Aurora", "status": "active", "officer": "Elena Solís", "responsibility": "Gobierno local, censo real de ciudad y solicitudes de obra municipal"},
+  {"id": "city_hall", "name": "Ayuntamiento de Aurora", "status": "active", "officer": "Elena Solís", "responsibility": "Puesto de gobierno ficticio, estado local del distrito y solicitudes de obra municipal"},
   {"id": "clinic", "name": "Clínica de Lúmina", "status": "active", "officer": "Nara", "responsibility": "Salud ciudadana, recuperación de fatiga y despacho médico presencial"},
   {"id": "bank", "name": "Banco de Aurora", "status": "planned", "officer": "", "responsibility": "Tesorería municipal, crédito y reservas de Vélix"},
   {"id": "security", "name": "Seguridad Cívica", "status": "planned", "officer": "", "responsibility": "Vigilancia de corredores y respuesta de orden local"},
@@ -90,7 +90,7 @@ static func city_snapshot(state, world_refs: Dictionary) -> Dictionary:
  if civic.stage == "complete" and commission.stage == "idle":
   needs.append("Pabellón del Mirador disponible con Maia en el taller (20 Vélix).")
  if needs.is_empty():
-  needs.append("Sin necesidades urgentes pendientes en el distrito.")
+  needs.append("Sin pendientes registrados por estos sistemas.")
 
  var active_names: Array[String] = []
  var planned_names: Array[String] = []
@@ -126,32 +126,33 @@ static func city_snapshot(state, world_refs: Dictionary) -> Dictionary:
   "planned_institutions": planned_names,
  }
 
-static func format_report(snap: Dictionary, compact := false) -> String:
- var civic: Dictionary = snap.civic
- var works: Dictionary = snap.works
- var comm: Dictionary = snap.commission
- var ph: Dictionary = snap.player_health
- var sh: Dictionary = snap.sair_health
- var civic_txt: String = CIVIC_STAGE_LABELS.get(civic.stage, String(civic.stage))
- var shelter_txt := "Restaurado" if works.built else "Pendiente (%d mad / %d pie)" % [works.wood, works.stone]
- var comm_txt: String = COMMISSION_STAGE_LABELS.get(comm.stage, String(comm.stage))
- var em_txt: String = EMERGENCY_PHASE_LABELS.get(snap.emergency_phase, String(snap.emergency_phase))
- var health_txt := "Explorador %d%% · Sair %d%%" % [ph.vitality, sh.vitality]
- var need_line: String = snap.needs[0] if not snap.needs.is_empty() else "Sin pendientes."
- if compact:
-  return "Clima: %s · Mercado: %.2f/80 · Saldo: %d VÉL\nObra taller: %s (%d/3)\nRefugio: %s · Pabellón: %s\nClínica: %s · %s\nPrioridad: %s" % [
-   snap.weather_name, snap.market_stock, snap.credits,
-   civic_txt, civic.installed,
-   shelter_txt, comm_txt,
-   em_txt, health_txt,
-   need_line,
-  ]
- var lines: Array[String] = [
-  "CIUDAD · Clima: %s · Mercado: %.2f/80 u. · Explorador: %d Vélix" % [snap.weather_name, snap.market_stock, snap.credits],
-  "OBRA MUNICIPAL (TALLER) · %s · Stock depósito: %d · En tránsito: %d" % [civic_txt, civic.stock, civic.collector + civic.builder],
-  "OTRAS OBRAS · Refugio: %s · Pabellón: %s · Huerto: %s" % [shelter_txt, comm_txt, GARDEN_STAGE_LABELS.get(snap.garden_stage, snap.garden_stage)],
-  "SERVICIOS ACTIVOS · Clínica: %s (%d atenciones) · %s" % [em_txt, ph.treatments + sh.treatments, health_txt],
-  "NECESIDAD PRIORITARIA · %s" % need_line,
-  "INSTITUCIONES · Activas: %s | Planificadas: %d" % [", ".join(snap.active_institutions), snap.planned_institutions.size()],
+# Keep short, readable sections and every real pending item accessible even
+# on the smallest landscape screens. No hidden or fabricated treasury figures.
+static func report_pages(snap:Dictionary)->Array[Dictionary]:
+ var civic:Dictionary=snap.civic
+ var works:Dictionary=snap.works
+ var comm:Dictionary=snap.commission
+ var ph:Dictionary=snap.player_health
+ var sh:Dictionary=snap.sair_health
+ var fab:Dictionary=snap.fabrication
+ var civic_txt:String=CIVIC_STAGE_LABELS.get(civic.stage,String(civic.stage))
+ var comm_txt:String=COMMISSION_STAGE_LABELS.get(comm.stage,String(comm.stage))
+ if comm.stage=="idle" and civic.stage=="complete":comm_txt="Disponible con Maia (20 Vélix)"
+ var em_txt:String=EMERGENCY_PHASE_LABELS.get(snap.emergency_phase,String(snap.emergency_phase))
+ var shelter_txt:String="Restaurado" if works.built else "Pendiente (%d madera / %d piedra)"%[works.wood,works.stone]
+ var pages:Array[Dictionary]=[
+  {"title":"Ciudad","text":"Clima: %s\nVélix del jugador: %d\nMercado: %.2f/80 u.\nSair: %s · %d provisiones\nHuerto: %s (%d%%)"%[snap.weather_name,snap.credits,snap.market_stock,{"market":"Al mercado","return":"Vuelve a casa","rest":"Descansa"}.get(snap.sair_goal,snap.sair_goal),snap.sair_supply,GARDEN_STAGE_LABELS.get(snap.garden_stage,snap.garden_stage),snap.garden_growth_pct]},
+  {"title":"Taller municipal","text":"Obra: %s\nInstalado: %d/3 u. · Depósito: %d\nEn tránsito: %d u.\nRegistro: %s"%[civic_txt,civic.installed,civic.stock,civic.collector+civic.builder,"Ayuntamiento" if not String(snap.city_hall.work_id).is_empty() else ("Oren / Maia" if civic.stage!="idle" else "Sin solicitud")]},
+  {"title":"Otras obras","text":"Refugio: %s\nPabellón: %s\nKit de materiales: %s\nImpacto: %s"%[shelter_txt,comm_txt,"Vendido" if fab.sold else ("Fabricado" if fab.crafted else "Pendiente"),"Registrado" if snap.impact_quest_stage=="recorded" else ("Pendiente de investigar" if snap.meteorite_impacted else "Sin impacto")]},
+  {"title":"Servicios","text":"Clínica: %s\nExplorador: %d%% · Sair: %d%%\nTratamientos: %d\nDespachos Nara (sesión): %d · Finalizados: %d"%[em_txt,ph.vitality,sh.vitality,ph.treatments+sh.treatments,snap.emergency_dispatches,snap.emergency_completed]},
+  {"title":"Instituciones","text":"Activas en Aurora:\n%s\nOtras %d instituciones planificadas, aún no operativas."%[" · ".join(snap.active_institutions),snap.planned_institutions.size()]},
  ]
- return "\n".join(lines)
+ for i in range(snap.needs.size()):
+  pages.append({"title":"Pendiente %d/%d"%[i+1,snap.needs.size()],"text":String(snap.needs[i])})
+ return pages
+
+static func format_report(snap:Dictionary, _compact:=false)->String:
+ var lines:Array[String]=[]
+ for page in report_pages(snap):
+  lines.append("%s\n%s"%[page.title,page.text])
+ return "\n\n".join(lines)

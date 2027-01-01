@@ -188,7 +188,7 @@ func run():
  m.weather.elapsed = 36.0
  m.weather.apply_phase(36.0)
  await frames(45)
- check(m.city_hall.officer_rain_active and m.city_hall.officer_station == 0, "Elena rain shelter routine active")
+ check(m.city_hall.officer_rain_active and m.city_hall.officer_station == 0, "Elena outdoor rain duty routine active")
  m.weather.elapsed = 0.0
  m.weather.apply_phase(0.0)
  await frames(20)
@@ -215,6 +215,11 @@ func run():
  await frames(4)
  check(m.city_hall.officer_greetings == 1 and "Elena Solís" in m.dialogue_label.text, "Elena dialogue triggered: " + m.dialogue_label.text)
 
+ # A stale signal with a physically nearby player must not activate the work.
+ var before_closed:Dictionary=m.pilot_state.state.duplicate(true)
+ m.city_hall_ui.work_requested.emit()
+ check(m.pilot_state.state==before_closed and not m.city_hall_ui.opened,"closed modal signal cannot request")
+
  # Open Ayuntamiento via real touch on offer_btn ("Abrir Ayuntamiento").
  check(m.offer_btn.visible and m.offer_btn.text == "Abrir Ayuntamiento", "offer_btn text: " + str(m.offer_btn.text))
  var p_open: Vector2 = m.offer_btn.get_global_rect().get_center()
@@ -228,7 +233,11 @@ func run():
  var report: String = m.city_hall_ui.report_label.text
  check(str(m.pilot_state.state.credits) in report, "live credits in report")
  check(m.weather.weather_name in report, "live weather in report")
- check("Sin iniciar" in report, "live civic stage in report")
+ check("Vélix del jugador" in report, "balance explicitly belongs to player")
+ var next_page:Vector2=m.city_hall_ui.next_button.get_global_rect().get_center()
+ touch(33,next_page,true);touch(33,next_page,false)
+ await frames(2)
+ check("Sin iniciar" in m.city_hall_ui.report_label.text, "live civic stage in next report page")
 
  # Test adaptive layouts across desktop, landscape phones, and portrait phones.
  check_modal_layouts()
@@ -249,6 +258,20 @@ func run():
  check(is_equal_approx(m.yaw, yaw_before), "camera blocked while City Hall open")
  check(m.avatar.position.distance_to(pos_before) < 0.02 and m.avatar.is_on_floor(), "movement/jump blocked while City Hall open")
 
+ # Pointer ownership prevents a duplicate press from changing an action,
+ # and drag-away cancels the original request even if it returns inside.
+ var before_pointer:Dictionary=m.pilot_state.state.duplicate(true)
+ var request_rect:Rect2=m.city_hall_ui.request_button.get_global_rect()
+ var close_rect:Rect2=m.city_hall_ui.close_button.get_global_rect()
+ var req_p:=request_rect.get_center()
+ var cls_p:=close_rect.get_center()
+ touch(48,cls_p,true);touch(48,req_p,true);touch(48,req_p,false)
+ check(m.city_hall_ui.opened and m.pilot_state.state==before_pointer,"duplicate ID cannot retarget close to request")
+ var background:Vector2=m.city_hall_ui.panel_rect.position+Vector2(1,1)
+ touch(49,background,true);touch(49,req_p,true);touch(49,req_p,false)
+ check(m.pilot_state.state==before_pointer,"background ownership cannot retarget request")
+ touch(50,req_p,true);drag(50,background,background-req_p);drag(50,req_p,req_p-background);touch(50,req_p,false)
+ check(m.pilot_state.state==before_pointer,"drag outside then return cannot request")
  # Request municipal workshop repair via real touch on City Hall button.
  check(not m.city_hall_ui.request_button.disabled, "request button enabled when idle")
  var p_req: Vector2 = m.city_hall_ui.request_button.get_global_rect().get_center()
