@@ -5,9 +5,13 @@ extends RefCounted
 const BASE_PIVOT_Y := 1.26
 const OUTDOOR_SPRING_LENGTH := 4.0
 const INDOOR_SPRING_LENGTH := 2.85
+# Small rooms need a shorter collision-aware third-person arm without
+# changing the existing marketplace/clinic or outdoor camera.
+const COMPACT_SPRING_LENGTH := 1.55
 const JOG_EXTRA_LENGTH := 0.22
 const BASE_FOV := 65.0
 const INDOOR_FOV := 62.5
+const COMPACT_FOV := 64.0
 const JOG_FOV_BOOST := 3.5
 
 const ROTATION_SMOOTH := 18.0
@@ -63,11 +67,11 @@ static func clip_speed_scale(clip:String, body_speed:float, on_floor:bool)->floa
   return 1.0
  return clampf(body_speed / (1.65 if clip == "Walk" else 3.7), 0.55, 1.25)
 
-func reset(pivot:Node3D, arm:SpringArm3D, camera:Camera3D, target_yaw:float, target_pitch:float, avatar_y:float, indoor:=false, body_visual:Node3D=null)->void:
+func reset(pivot:Node3D, arm:SpringArm3D, camera:Camera3D, target_yaw:float, target_pitch:float, avatar_y:float, indoor:=false, body_visual:Node3D=null, compact_indoor:=false)->void:
  smoothed_yaw = target_yaw
  smoothed_pitch = target_pitch
- smoothed_spring_length = INDOOR_SPRING_LENGTH if indoor else OUTDOOR_SPRING_LENGTH
- smoothed_fov = INDOOR_FOV if indoor else BASE_FOV
+ smoothed_spring_length = COMPACT_SPRING_LENGTH if compact_indoor else (INDOOR_SPRING_LENGTH if indoor else OUTDOOR_SPRING_LENGTH)
+ smoothed_fov = COMPACT_FOV if compact_indoor else (INDOOR_FOV if indoor else BASE_FOV)
  smoothed_world_y = avatar_y
  initialized = true
  body_bank = 0.0
@@ -126,11 +130,11 @@ func step_orientation(dt:float, pivot:Node3D, target_yaw:float, target_pitch:flo
  smoothed_pitch = lerpf(smoothed_pitch, target_pitch, rot_alpha)
  pivot.rotation = Vector3(smoothed_pitch, smoothed_yaw, 0.0)
 
-func update(dt:float, pivot:Node3D, arm:SpringArm3D, camera:Camera3D, target_yaw:float, target_pitch:float, avatar_y:float, body_speed:float, indoor:bool)->void:
+func update(dt:float, pivot:Node3D, arm:SpringArm3D, camera:Camera3D, target_yaw:float, target_pitch:float, avatar_y:float, body_speed:float, indoor:bool, compact_indoor:=false)->void:
  if not is_instance_valid(pivot) or not is_instance_valid(arm) or not is_instance_valid(camera):
   return
  if not initialized:
-  reset(pivot, arm, camera, target_yaw, target_pitch, avatar_y, indoor)
+  reset(pivot, arm, camera, target_yaw, target_pitch, avatar_y, indoor,null,compact_indoor)
   return
  var safe_dt := clampf(dt, 0.0, 0.1)
  var vert_alpha := 1.0 - exp(-VERTICAL_SMOOTH * safe_dt)
@@ -139,11 +143,11 @@ func update(dt:float, pivot:Node3D, arm:SpringArm3D, camera:Camera3D, target_yaw
  pivot.position.y = BASE_PIVOT_Y + vert_offset
 
  var speed_ratio := clampf((body_speed - 1.6) / (3.9 - 1.6), 0.0, 1.0)
- var target_length := INDOOR_SPRING_LENGTH if indoor else (OUTDOOR_SPRING_LENGTH + JOG_EXTRA_LENGTH * speed_ratio)
+ var target_length := COMPACT_SPRING_LENGTH if compact_indoor else (INDOOR_SPRING_LENGTH if indoor else (OUTDOOR_SPRING_LENGTH + JOG_EXTRA_LENGTH * speed_ratio))
  var spring_rate := SPRING_SMOOTH_IN if target_length < smoothed_spring_length else SPRING_SMOOTH_OUT
  smoothed_spring_length = lerpf(smoothed_spring_length, target_length, 1.0 - exp(-spring_rate * safe_dt))
  arm.spring_length = smoothed_spring_length
 
- var target_fov := INDOOR_FOV if indoor else (BASE_FOV + JOG_FOV_BOOST * speed_ratio)
+ var target_fov := COMPACT_FOV if compact_indoor else (INDOOR_FOV if indoor else (BASE_FOV + JOG_FOV_BOOST * speed_ratio))
  smoothed_fov = lerpf(smoothed_fov, target_fov, 1.0 - exp(-FOV_SMOOTH * safe_dt))
  camera.fov = smoothed_fov

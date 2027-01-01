@@ -216,7 +216,8 @@ func run():
  for node in m.bank.find_children("*", "", true, false):
   check(not (node is Light3D), "no extra light inside bank")
   if node is GeometryInstance3D:
-   check(node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "no extra shadow caster in bank")
+   var expected_caster:int=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if node==m.bank.structure_mesh else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+   check(node.cast_shadow==expected_caster, "only the original bank structural mesh casts a roof/wall shadow")
 
  # Verify Mateo Vidal grounded and subtle station shift when idle.
  await frames(240)
