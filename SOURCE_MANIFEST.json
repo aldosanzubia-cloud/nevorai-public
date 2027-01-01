@@ -9,15 +9,15 @@
   },
   "README.md": {
     "bytes": 1526,
-    "sha256": "af29c44de601012f6656740fe8393fb18d3a8d07cf6e5038fe7930fd1615b354"
+    "sha256": "f42087a683df15d0962c6f4fd3e5f92619b75cd67cf6b0a75c0540fdc66bd24b"
   },
   "THIRD_PARTY_NOTICES.md": {
     "bytes": 3764,
     "sha256": "67534814281acb82a850bd10d175330d7df2da28fb646b4d90b71e4c1768b023"
   },
   "native/aurora-pilot/README.md": {
-    "bytes": 14638,
-    "sha256": "c891b0e8c2144291af81b59d6ff410795b89219698f4762c3c32ce85b611323f"
+    "bytes": 15010,
+    "sha256": "0b7cb7dbef3814298d48d6e40fc92b1b8aa5e883c8c72a584562d0fe7f357c9d"
   },
   "native/aurora-pilot/asset-source/.gdignore": {
     "bytes": 0,
@@ -723,13 +723,17 @@
     "bytes": 5818,
     "sha256": "3bdef3d651539ba3690abaa0aad23598bbb0b37abc69802549f153ecf8f2f2e7"
   },
+  "native/aurora-pilot/docs/v64-reconstruccion-cooperativa.md": {
+    "bytes": 2188,
+    "sha256": "63094f393ffe465d0991185db906327d94e208118ce51f5c11c8016970d6d665"
+  },
   "native/aurora-pilot/export_presets.cfg": {
     "bytes": 1827,
-    "sha256": "8773ca808f0342c0125520fe0377f1d1b02712a6e0b39b7219f35b55b992692a"
+    "sha256": "4030aef9d85508c81f2d275d54d9fc32f9a5ac1e2bf15c526aba38e5b8225c7a"
   },
   "native/aurora-pilot/main.gd": {
-    "bytes": 82246,
-    "sha256": "403b70558bad82b4b1a0b13069fab832dc27f6a984fe821e382c3a3378e92e69"
+    "bytes": 82980,
+    "sha256": "45095f5a1792297a367772394c04d0b3f0d88a4c6aa0f55b13eb3e3d21936dc3"
   },
   "native/aurora-pilot/main.gd.uid": {
     "bytes": 20,
@@ -1068,8 +1072,8 @@
     "sha256": "9f9da94645e38758cd94e60296d42b4bb67aba023ccbd1611d97e6e624962ac7"
   },
   "native/aurora-pilot/scripts/aurora_incursion.gd": {
-    "bytes": 12684,
-    "sha256": "dc52a80f702624072f414727a8ac53804c133a07fc20f032310a5cd012ac3ca8"
+    "bytes": 13591,
+    "sha256": "d48cf1ab9ca7479d9dfb26e8a808ff761cacc5affebd8765f7af2f19b94cde95"
   },
   "native/aurora-pilot/scripts/aurora_incursion.gd.uid": {
     "bytes": 19,
@@ -1254,6 +1258,22 @@
   "native/aurora-pilot/scripts/aurora_rain_ripples.gd.uid": {
     "bytes": 20,
     "sha256": "21b1943d1dbf0f6b661dfe666205523b9301c0ea565533ab36a4769f6821f646"
+  },
+  "native/aurora-pilot/scripts/aurora_recovery_coop.gd": {
+    "bytes": 5527,
+    "sha256": "2c5e5fbd9b18af94196a8cd461733fdc5ea7b48e400f0d9b49651470792f8e05"
+  },
+  "native/aurora-pilot/scripts/aurora_recovery_coop.gd.uid": {
+    "bytes": 20,
+    "sha256": "2657313b66ab2b8c20e2b20ae5735b5273ad0d64d28de57fe95bd5314102c4e9"
+  },
+  "native/aurora-pilot/scripts/aurora_recovery_technician.gd": {
+    "bytes": 2771,
+    "sha256": "7c8bacbf5f053e27e19c85bbb67a35200abbf248a2cca7d8708ab152639d90e5"
+  },
+  "native/aurora-pilot/scripts/aurora_recovery_technician.gd.uid": {
+    "bytes": 20,
+    "sha256": "5fc6e40d89f0c22f4e8c56b2cfce82190e2e69ade235793cd1ffd1ebd8a713bd"
   },
   "native/aurora-pilot/scripts/aurora_rover.gd": {
     "bytes": 6836,
@@ -1987,6 +2007,10 @@
     "bytes": 20,
     "sha256": "542caf7e3bb4f6625ccbf771d4243576561d668d6af63399fc27db8c8bfebc61"
   },
+  "native/aurora-pilot/tests/recovery_cooperation_smoke.gd": {
+    "bytes": 5951,
+    "sha256": "8803d73556d1a47f4e5d67801ae07b33fa593c0559e0ed3d8d76658626e6d5e0"
+  },
   "native/aurora-pilot/tests/resident_animation_cadence_smoke.gd": {
     "bytes": 3857,
     "sha256": "2bd2a5e580998d8bc6861e841c236a987eaf55993ce952a724ad7db40d8034a9"
@@ -2195,9 +2219,17 @@
     "bytes": 19312,
     "sha256": "c98a1fd3896de9838dba454b9c6381ae4f9b4621ee6ebc3ac5dec0dc2a238809"
   },
+  "native/aurora-pilot/tests/v63_arena_repair_continuity.gd": {
+    "bytes": 14026,
+    "sha256": "6d07de984c0cabafe737b4329770a09d91cac25acc27056cbe1b0555da4f80e8"
+  },
   "native/aurora-pilot/tests/v63_veil_independent.gd": {
     "bytes": 7500,
     "sha256": "d0651146650ffc8d604448b6b0ed62fdd8b233b5d677700b6c248a623c3e021f"
+  },
+  "native/aurora-pilot/tests/v64_cooperation_independent.gd": {
+    "bytes": 21670,
+    "sha256": "df6d75d807c469e7971f7934ae45b306941e8ee29d72463028d15bb308d5146e"
   },
   "native/aurora-pilot/tests/visual_tuning_smoke.gd": {
     "bytes": 3872,

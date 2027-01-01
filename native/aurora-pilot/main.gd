@@ -302,7 +302,7 @@ func _ready() -> void:
  impact_quest.setup(pilot_state,avatar,inhabitants.members[0],expansion,meteorite)
  incursion=preload("res://scripts/aurora_incursion.gd").new()
  world.add_child(incursion)
- incursion.setup(avatar,expansion,quality)
+ incursion.setup(avatar,expansion,quality,Callable(self,"cooperation_blocked_now"))
  make_minimap()
  if arena_host_enabled:
   arena_marker=Label3D.new()
@@ -1226,6 +1226,11 @@ func _notification(what:int) -> void:
 func incursion_priority_hidden()->bool:
  return (is_instance_valid(escort) and not escort.hint().is_empty()) or (is_instance_valid(health) and not health.hint().is_empty()) or (is_instance_valid(emergency) and emergency.phase!="idle") or (is_instance_valid(meteorite) and meteorite.phase in ["warning","falling","waiting_clear","impact"])
 
+# Unlike a cached physics flag, this also denies a stale calibration action
+# during the same input tick that opened a modal or changed task priority.
+func cooperation_blocked_now()->bool:
+ return not is_inside_tree() or arena_transitioning or arena_input_locked or rover_input_suspended or offer_open or (is_instance_valid(incursion) and incursion.phase=="active") or (is_instance_valid(rover) and rover.riding) or (is_instance_valid(phone) and phone.opened) or (is_instance_valid(quality) and quality.menu_open) or (is_instance_valid(city_hall_ui) and city_hall_ui.opened) or (is_instance_valid(bank_ui) and bank_ui.opened) or incursion_priority_hidden()
+
 func refresh_hud() -> void:
  if not is_instance_valid(hud): return
  var loc=region_name()
@@ -1265,7 +1270,7 @@ func refresh_hud() -> void:
   var incursion_hint:String=incursion.hint()
   if not incursion_hint.is_empty():
    task=incursion_hint
-   restoration_visible=incursion.phase!="active" and incursion_hint==incursion.recovery.hint()
+   restoration_visible=incursion.phase!="active" and incursion_hint in [incursion.recovery.hint(),incursion.recovery_coop.hint()]
  var footer:String=pilot_state.save_status
  var defending:bool=is_instance_valid(incursion) and incursion.phase=="active"
  var fit_context:bool=defending or restoration_visible
