@@ -34,7 +34,7 @@ func run():
  var selected:int=m.emergency.selected_triangles
  require(m.emergency.art_loaded and m.emergency.mid_valid and m.emergency.model_triangles==10698 and m.emergency.mid_triangles==5348 and m.emergency.model_surfaces==3,"Nara exact authored close/mid resource budgets")
  require(selected in [10698,5348],"Nara selected rig index list")
- require(visible_triangles==34204+104+visible_discs*36+(selected-332)+1000+124+144+772+588+96+48+288+110+288+1168+72+168+220 and visible_surfaces==156+6+visible_discs-13+5+9+34+1+1+4+2+3+1+1+3+2,"V17 exact base, V18 stone surface split, four V20 cache meshes two V22 facade batches two V23 entrance batches, V24 crossing layer, V26 horizon 1168 triangles, and City Hall desk (72 tris/1 surf) + Elena Solis (168 tris/3 surfs), V29 planter/root net220/2 surfaces; grass separate")
+ require(visible_triangles==34204+104+visible_discs*36+(selected-332)+1000+124+144+772+588+96+48+288+110+288+1168+72+168+220+108+108+168 and visible_surfaces==156+6+visible_discs-13+5+9+34+1+1+4+2+3+1+1+3+2+1+1+3,"V17 exact base, V18 stone surface split, four V20 cache meshes two V22 facade batches two V23 entrance batches, V24 crossing layer, V26 horizon 1168 triangles, City Hall desk (72 tris/1 surf) + Elena Solis (168 tris/3 surfs), V29 planter/root net220/2 surfaces, and Banco de Aurora (216 tris/2 surfs) + Mateo Vidal (168 tris/3 surfs); grass separate")
  var event_triangles:=0
  var event_surfaces:=0
  var event_visible_nodes:=0
