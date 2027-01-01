@@ -14,6 +14,7 @@ static func deform(p:Vector3,head:bool,role:String)->Vector3:
   var width:=lerpf(.98,.875,upper)
   var depth:=lerpf(.99,.91,upper)
   var identity:=Vector3(1.025,1.0,.99) if role=="banker" else (Vector3(1.035,.99,1.02) if role=="police" else Vector3(.945,1.015,.965))
+  if role=="observer":identity=Vector3(.99,1.0,1.045)
   q.x=p.x*lerpf(1.0,width*identity.x,blend)
   q.z=p.z*lerpf(1.0,depth*identity.z,blend)
   q.y=p.y-(p.y-1.466)*.13*blend

@@ -1,0 +1,11 @@
+# V53 — Cira, observadora de Lúmina
+Cira ocupa una franja lateral del Observatorio, con un oficio visible: vigila las condiciones actuales y orienta al visitante. Camina entre dos puntos de suelo cubierto, espera entre recorridos, vuelve al puesto si hay una alerta de impacto o un visitante, y evita acercarse al visitante para no empujarlo. El acceso al panel y la ruta central quedan intactos. No se inventa pronóstico; el diálogo usa el nombre del clima y la fase real del meteorito, incluida la huella de un impacto completado. La señal contextual utiliza el botón de conversación existente. No añade menú, campos de guardado, recompensas ni operaciones de red.
+
+Arte original: adaptación del humanoide cívico existente (rig y clips acreditados en el proyecto), chaqueta cobre, hombros salvia, franja mineral y emblema anular de Lúmina en los colores de vértices; pantalones verdes oscuros y pelo cobrizo. Se conservan huesos, pesos, animaciones, UV y materiales, y las dos superficies existentes. Pose y escala diferenciadas. Cuatro índices LOD: 10 554, 5 670, 2 834 y 1 360 triángulos. Sin texturas, luces ni materiales adicionales. Una cápsula física, una etiqueta 3D limitada al interior.
+
+## Cómo probar
+1. Desde el personaje inicial, salir hacia el norte y caminar por el sendero hacia Lúmina (entrada sur, alrededor de x=11.2, z=1.5). Entrar por la rampa.
+2. Mirar el panel y usar **Consultar clima** como antes. Desplazarse hacia el lateral derecho visto entrando, unos 0.6 m hacia Cira; aparecerá **Hablar con Cira**. Espera junto al pasillo sin bloquearlo: Cira completa su breve ruta cuando no hay visitantes.
+3. Hablar en cielo despejado, lluvia y tormenta. La primera frase se ajusta al estado actual. Durante el evento y después del impacto se refiere a la alerta o al cráter; no ofrece un pronóstico.
+4. Salir y volver por el mismo acceso. El botón y etiqueta no aparecen fuera. Cambiar los tres perfiles de gráficos y repetir. Datos, créditos, avance y meteorito conservan su comportamiento.
+5. Prueba automatizada: `godot --headless --path . --fixed-fps 60 --script tests/weather_observer_smoke.gd -- 60` (también a 30 Hz). Godot headless valida la simulación, no los FPS de un teléfono.

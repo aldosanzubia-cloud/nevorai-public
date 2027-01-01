@@ -34,11 +34,11 @@ var animation_updates := 0
 func setup(role_:String, player_:CharacterBody3D)->bool:
  role=role_
  actor=player_
- if role not in ["banker","officer","police"]:return false
+ if role not in ["banker","officer","police","observer"]:return false
  rig=SOURCE.instantiate() as Node3D
  if not rig:return false
  add_child(rig)
- rig.scale=Vector3.ONE*(.96 if role=="banker" else (.97 if role=="police" else .92))
+ rig.scale=Vector3.ONE*(.96 if role=="banker" else (.97 if role=="police" else (.95 if role=="observer" else .92)))
  animation=_find_anim(rig)
  if not animation or not animation.has_animation("Idle") or not animation.has_animation("Walk"):return false
  var source_meshes:=rig.find_children("*","MeshInstance3D",true,false)
@@ -153,6 +153,7 @@ func _uniform_color(c:Color,p:Vector3)->Color:
  if coat:
   var fabric:=Color(.075,.14,.205) if role=="banker" else Color(.095,.27,.28)
   if role=="police":fabric=Color(.055,.105,.23)
+  if role=="observer":fabric=Color(.39,.24,.145)
   # Raised shoulder seam + epaulette use actual existing shoulder vertices,
   # with role-specific palette. No new draw call or overlay mesh.
   if p.y>1.28 and p.y<1.40 and absf(p.x)>.19:
@@ -167,9 +168,20 @@ func _uniform_color(c:Color,p:Vector3)->Color:
     var patch:float=(1.0-smoothstep(.012,.040,absf(p.x-.092)))*(1.0-smoothstep(.012,.045,absf(p.y-1.222)))
     fabric=fabric.lerp(Color(.92,.72,.24),patch*.93)
    else:fabric=Color(.77,.51,.17)
+  # Lúmina field staff wear copper-brown jackets, sage cuffs, pale
+  # chest piping and their own small observation-ring insignia.
+  if role=="observer":
+   if p.y>1.27 and absf(p.x)>.18 and p.y<1.40:fabric=Color(.42,.48,.40)
+   if p.y>1.08 and p.y<1.115 and p.z<-.055:fabric=Color(.71,.64,.47)
+   if p.y>1.18 and p.y<1.26 and p.x>.055 and p.x<.125 and p.z<-.075:
+    var radius:=Vector2(p.x-.092,p.y-1.222).length()
+    var ring:=smoothstep(.012,.020,radius)*(1.0-smoothstep(.027,.038,radius))
+    fabric=Color(.22,.31,.28).lerp(Color(.86,.69,.40),ring)
+   if p.y>1.28 and absf(p.x)<.10 and p.z<-.07:fabric=Color(.48,.52,.43)
   return Color(fabric.r*tone,fabric.g*tone,fabric.b*tone,c.a)
  if pants:
   tone=clampf(maxf(c.r,maxf(c.g,c.b))/.287,.78,1.25)
+  if role=="observer":return Color(.18*tone,.235*tone,.21*tone,c.a)
   return Color(.095*tone,.115*tone,.155*tone,c.a)
  if p.y<.15:
   tone=clampf((c.r+c.g+c.b)/.3,.6,1.4)
@@ -181,9 +193,11 @@ func _face_color(c:Color,p:Vector3)->Color:
  if hair:
   var tone:=clampf((c.r+c.g+c.b)/.57,.6,1.5)
   var h:=Color(.22,.215,.20) if role=="banker" else (Color(.065,.046,.035) if role=="police" else Color(.13,.062,.035))
+  if role=="observer":h=Color(.235,.095,.048)
   return Color(h.r*tone,h.g*tone,h.b*tone,c.a)
  if c.r>.60 and c.r>c.g*1.10 and c.g>c.b*1.07:
   var tint:=Color(.79,.77,.74) if role=="banker" else (Color(.83,.71,.62) if role=="police" else Color(.93,.88,.83))
+  if role=="observer":tint=Color(.88,.78,.69)
   return Color(c.r*tint.r,c.g*tint.g,c.b*tint.b,c.a)
  return c
 
