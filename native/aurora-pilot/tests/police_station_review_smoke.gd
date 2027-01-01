@@ -245,7 +245,8 @@ func run():
  main_scene.local_save_test_path=path
  root.add_child(main_scene)
  await frames(.5)
- check(main_scene.find_children("AuroraPoliceStation","Node3D",true,false).is_empty(),"police not incorrectly claimed installed in current map")
+ var main_stations:=main_scene.find_children("AuroraPoliceStation","Node3D",true,false)
+ check(main_stations.size()==1 and main_stations[0]==main_scene.police_station,"one validated station installed in the V44 main world")
  var saved:Dictionary=main_scene.pilot_state.state.duplicate(true)
  var save_bytes:=FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else PackedByteArray()
  root.remove_child(main_scene);main_scene.free()
@@ -253,6 +254,7 @@ func run():
  root.add_child(m)
  await frames(.7)
  st=m.station
+ check(st.global_position.is_equal_approx(Vector3.ZERO) and not is_instance_valid(main_scene),"standalone demo remains isolated at its own origin")
  space=m.avatar.get_world_3d().direct_space_state
  geometry()
  visual_portals()
@@ -274,5 +276,5 @@ func run():
  await frames(.2)
  check(reload_main.pilot_state.state==saved,"synthetic original main state survives independent demo session")
  check(not FileAccess.file_exists(path) or FileAccess.get_file_as_bytes(path)==save_bytes,"exact original save bytes survive")
- print("PASS" if failures==0 else "FAIL"," V42 independent police demo ",hz," Hz ",assertions," checks / ",failures," failures; ",travelled," meters real native touch; integrated=false")
+ print("PASS" if failures==0 else "FAIL"," V44 independent standalone police demo ",hz," Hz ",assertions," checks / ",failures," failures; ",travelled," meters real native touch; integrated=false")
  quit(1 if failures else 0)

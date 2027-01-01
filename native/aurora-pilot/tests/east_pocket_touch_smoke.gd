@@ -57,7 +57,7 @@ func run():
  var had_save:=FileAccess.file_exists(path)
  var old_bytes:=FileAccess.get_file_as_bytes(path) if had_save else PackedByteArray()
  await walk_x(0.0)
- await walk_z(44.0)
+ await walk_z(49.0)
  await walk_x(42.0)
  check(m.region_name()=="Lúmina · Nueva zona urbana","real contextual district HUD")
  # Push against actual outer east boundary then navigate around all three edges.
@@ -69,7 +69,7 @@ func run():
  await walk_z(53.0)
  await stick(Vector2(1,0),func():return m.avatar.position.z>=55.0,true)
  check(m.avatar.position.z>54.4,"south pocket physically contained")
- await walk_z(44.0)
+ await walk_z(49.0)
  await walk_x(0.0)
  await walk_z(38.0)
  check(m.region_name()!="Lúmina · Nueva zona urbana" and m.avatar.is_on_floor(),"return to unchanged original district")
