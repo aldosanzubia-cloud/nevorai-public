@@ -7,6 +7,10 @@ const SCAN_COUNT:=14
 var textures:Dictionary={}
 var visible_triangles:=0
 var visible_surfaces:=0
+var legacy_visible_triangles:=0
+var legacy_visible_surfaces:=0
+var plaza:Node3D
+var plaza_counts:Dictionary={}
 func _initialize():call_deferred("run")
 func require(ok:bool,msg:String)->void:
  if not ok:
@@ -15,7 +19,14 @@ func run():
  var m=load("res://main.tscn").instantiate()
  root.add_child(m)
  for i in range(30):await physics_frame
+ plaza=m.plaza_life
+ require(is_instance_valid(plaza) and plaza.members.size()==2 and plaza.get_child_count()==2,"V58 exact two civilian bodies")
+ for npc in plaza.members:
+  require(npc.art.loaded and npc.art.selected_triangles==1360 and npc.art.surfaces==2,"V58 selected original far rig budget")
+  plaza_counts[npc.name]=[0,0]
  inspect(m)
+ for npc in plaza.members:require(plaza_counts[npc.name]==[1360,2],"V58 actual visible far index geometry of "+npc.name)
+ require(visible_triangles==legacy_visible_triangles+2720 and visible_surfaces==legacy_visible_surfaces+4,"V58 complete selected aggregate is unchanged legacy geometry plus exactly two far civilians")
  require(textures.size()==SCAN_COUNT,"14 exact live scan material maps")
  var size:=0
  for tex in textures.values():
@@ -58,7 +69,7 @@ func run():
  require(is_instance_valid(observatory) and observatory.triangles==1168+70 and observatory.surfaces==3 and observatory.collider_count==11,"V51 exact observatory geometry plus V55 70 collector triangles")
  var observer=m.weather_observer
  require(is_instance_valid(observer) and observer.observer_art.loaded and observer.observer_art.triangle_levels==[10554,5670,2834,1360] and observer.observer_triangles==1360 and observer.observer_art.surfaces==2,"V53 Cira exact far selected resource budget")
- require(visible_triangles==observer.observer_triangles+observatory.triangles+rover.art.selected_triangles+guard.officer_triangles+station.selected_triangles+foundation.triangles+864-172+148+272+751+15+finish.triangles+van.art.selected_triangles+408+34204+104+visible_discs*36+(selected-332)+1000+124+144+772+588+96+48+288+110+288+1268+72+m.city_hall.officer_triangles+220-12+192+leaf_selected+108+108+m.bank.banker_triangles and visible_surfaces==observer.observer_art.surfaces+observatory.surfaces+rover.art.surfaces+guard.officer_art.surfaces+station.surface_count+foundation.surfaces+2+5+9+4+finish.surfaces+van.model_surfaces+156+6+visible_discs-13+5+9+34+1+1+4+2+3+1+1+m.city_hall.officer_art.surfaces+2+2+1+1+m.bank.banker_art.surfaces,"V17 exact base, V18 stone surface split, four V20 cache meshes two V22 facade batches two V23 entrance batches, V24 crossing layer, V43 horizon 1268 triangle delta, and City Hall desk (72 tris/1 surf) + Elena Solis (selected civic LOD/2 surfs), V29 planter/root net220/2 surfaces, V30 replaces twelve old card triangles with 192 twigs and selected leaf LOD/2 surfaces; V31 Banco de Aurora 216 tris/2 surfaces + Mateo selected civic LOD/2 surfaces; V34 original ambulance and V40 selected wheel LOD separately checked; V35 landmark adds 408 triangles in same surfaces; V36 bank finish 172 triangles / 4 surfaces; V37 hall 751 triangles / 4 surfaces and 15 net clipped context triangles; V38 door 272 triangles / 9 surfaces; V39 clinic door 148 triangles / 5 surfaces; V41 lamps net692 triangles / 2 surfaces; V51 original observatory 1168 triangles + V55 collectors 70 triangles / 3 surfaces; V53 Cira far 1360 triangles / 2 surfaces; grass separate")
+ require(legacy_visible_triangles==observer.observer_triangles+observatory.triangles+rover.art.selected_triangles+guard.officer_triangles+station.selected_triangles+foundation.triangles+864-172+148+272+751+15+finish.triangles+van.art.selected_triangles+408+34204+104+visible_discs*36+(selected-332)+1000+124+144+772+588+96+48+288+110+288+1268+72+m.city_hall.officer_triangles+220-12+192+leaf_selected+108+108+m.bank.banker_triangles and legacy_visible_surfaces==observer.observer_art.surfaces+observatory.surfaces+rover.art.surfaces+guard.officer_art.surfaces+station.surface_count+foundation.surfaces+2+5+9+4+finish.surfaces+van.model_surfaces+156+6+visible_discs-13+5+9+34+1+1+4+2+3+1+1+m.city_hall.officer_art.surfaces+2+2+1+1+m.bank.banker_art.surfaces,"V17 exact base, V18 stone surface split, four V20 cache meshes two V22 facade batches two V23 entrance batches, V24 crossing layer, V43 horizon 1268 triangle delta, and City Hall desk (72 tris/1 surf) + Elena Solis (selected civic LOD/2 surfs), V29 planter/root net220/2 surfaces, V30 replaces twelve old card triangles with 192 twigs and selected leaf LOD/2 surfaces; V31 Banco de Aurora 216 tris/2 surfaces + Mateo selected civic LOD/2 surfaces; V34 original ambulance and V40 selected wheel LOD separately checked; V35 landmark adds 408 triangles in same surfaces; V36 bank finish 172 triangles / 4 surfaces; V37 hall 751 triangles / 4 surfaces and 15 net clipped context triangles; V38 door 272 triangles / 9 surfaces; V39 clinic door 148 triangles / 5 surfaces; V41 lamps net692 triangles / 2 surfaces; V51 original observatory 1168 triangles + V55 collectors 70 triangles / 3 surfaces; V53 Cira far 1360 triangles / 2 surfaces; grass separate")
  var event_triangles:=0
  var event_surfaces:=0
  var event_visible_nodes:=0
@@ -76,7 +87,7 @@ func run():
  for b in grasses.batches:grass_instances+=b.multimesh.visible_instance_count
  require(grasses.batches.size()==5 and grass_instances>=40 and grass_instances<=140 and grasses.triangle_count==4,"Equilibrado grass bounded instancing cap (not actual on-screen culling)")
  require(m.get_node("LuminaSlice/AuroraClinicArt").triangles==410 and m.emergency.marker_triangles==144,"V12 unchanged clinic and rendezvous geometry")
- print("V53 selected base MeshInstance geometry ",visible_triangles," triangles / ",visible_surfaces," surfaces; grass cap ",grass_instances*grasses.triangle_count," instanced base triangles; no GPU raster claim")
+ print("V58 legacy MeshInstance geometry ",legacy_visible_triangles," triangles / ",legacy_visible_surfaces," surfaces; complete including plaza ",visible_triangles," / ",visible_surfaces,"; grass cap ",grass_instances*grasses.triangle_count," instanced base triangles; no GPU raster claim")
  var ctx:Node=m.get_node("LuminaSlice/OriginalWorldContext")
  require(ctx.get_child_count()==15,"all original material batches retained")
  var earth=ctx.get_node("Context_earth_1_0")
@@ -109,16 +120,30 @@ func run():
  print("PASS all 14 scan textures VRAM-compressed and fully mipmapped: %d→%d encoded bytes, exact original dimensions/geometry/PBR contracts retained; no GPU/FPS claim" % [V7_SCAN_BYTES,size])
  m.queue_free()
  quit(0)
-func inspect(node:Node)->void:
+func inspect(node:Node,inside_plaza:=false,citizen:Node=null)->void:
+ # Still inspect every material throughout the entire scene. Track exact
+ # legacy geometry independently of the two new civilian subtrees.
+ if node==plaza:inside_plaza=true
+ if inside_plaza and node in plaza.members:citizen=node
  if node is MeshInstance3D and node.mesh!=null:
   for i in range(node.mesh.get_surface_count()):
    if node.is_visible_in_tree():
     visible_surfaces+=1
     var arr:Array=node.mesh.surface_get_arrays(i)
+    var tris:=0
     if not arr.is_empty():
-     visible_triangles+=(arr[Mesh.ARRAY_INDEX].size() if arr[Mesh.ARRAY_INDEX]!=null and arr[Mesh.ARRAY_INDEX].size()>0 else arr[Mesh.ARRAY_VERTEX].size())/3
+     tris=int((arr[Mesh.ARRAY_INDEX].size() if arr[Mesh.ARRAY_INDEX]!=null and arr[Mesh.ARRAY_INDEX].size()>0 else arr[Mesh.ARRAY_VERTEX].size())/3)
+    visible_triangles+=tris
+    if inside_plaza:
+     require(is_instance_valid(citizen),"V58 no additional visible plaza mesh outside the two citizen bodies")
+     var counts:Array=plaza_counts[citizen.name]
+     counts[0]+=tris
+     counts[1]+=1
+    else:
+     legacy_visible_triangles+=tris
+     legacy_visible_surfaces+=1
    var mat:Material=node.get_active_material(i)
    if mat is StandardMaterial3D:
     for tex in [mat.albedo_texture,mat.roughness_texture,mat.normal_texture,mat.metallic_texture,mat.ao_texture]:
      if tex!=null and tex.resource_path.begins_with("res://assets/scans/"):textures[tex.resource_path]=tex
- for child in node.get_children():inspect(child)
+ for child in node.get_children():inspect(child,inside_plaza,citizen)
