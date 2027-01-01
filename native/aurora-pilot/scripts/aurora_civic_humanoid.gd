@@ -4,6 +4,7 @@ extends Node3D
 ## original mesh resources are never edited; role art uses local vertex colors
 ## and bounded imported index LODs. No new textures, lights or colliders.
 const SOURCE = preload("res://assets/explorer-lod.glb")
+const Tailoring = preload("res://scripts/aurora_civic_tailoring.gd")
 const BODY_NAME := "Mesh_0"
 const HEAD_NAME := "Original_V138_head"
 const PACK_NAME := "Original_V138_pack"
@@ -102,13 +103,10 @@ func _prepare(mesh:MeshInstance3D)->bool:
   var p:=positions[i]
   var c:=colors[i]
   colors[i]=_face_color(c,p) if head else _uniform_color(c,p)
-  if head:
-   # Tiny head-only variation, within the original skin/rig envelope. No
-   # scale change to weighted limbs or original skeletal joint transforms.
-   var factor:=Vector3(1.025,1.0,.99) if role=="banker" else (Vector3(1.035,.99,1.02) if role=="police" else Vector3(.945,1.015,.965))
-   var pivot:=Vector3(0,1.585,0)
-   positions[i]=(p-pivot)*factor+pivot
-   normals[i]=(normals[i]/factor).normalized()
+  var adjusted:=Tailoring.deform(p,head,role)
+  if adjusted!=p:
+   positions[i]=adjusted
+   normals[i]=Tailoring.corrected_normal(p,normals[i],head,role)
  arrays[Mesh.ARRAY_COLOR]=colors
  arrays[Mesh.ARRAY_VERTEX]=positions
  arrays[Mesh.ARRAY_NORMAL]=normals
@@ -147,20 +145,28 @@ func _prepare(mesh:MeshInstance3D)->bool:
  return true
 
 func _uniform_color(c:Color,p:Vector3)->Color:
- var coat:=p.y>.89 and c.r>.27 and c.r>c.g*1.18 and c.g>c.b*1.18
+ # Include dark tan cloth/collar on the existing mesh. Skin and gloves
+ # remain excluded. Tailor details at real geometry locations.
+ var coat:=p.y>.89 and c.r>.22 and c.r<.65 and c.r>c.g*1.12 and c.g>c.b*1.11
  var pants:=p.y<.95 and c.g>c.r*1.12 and c.g>c.b*1.07
  var tone:=clampf(maxf(c.r,maxf(c.g,c.b))/.52,.55,1.2)
  if coat:
   var fabric:=Color(.075,.14,.205) if role=="banker" else Color(.095,.27,.28)
-  if role=="police":
-   fabric=Color(.055,.105,.23)
-   if p.y>1.20 and absf(p.x)>.13:fabric=Color(.12,.36,.50)
-  # Subtle ivory inset collar and narrow bronze civic identifier, not a
-  # new texture/overlay. Exact vertices continue to use original shading.
-  if p.y>1.23 and absf(p.x)<.105 and p.z<-.075:
-   fabric=Color(.34,.53,.65) if role=="police" else Color(.76,.79,.74)
-  elif p.y>1.105 and p.y<1.21 and p.x>.055 and p.x<.125 and p.z<-.075:
-   fabric=Color(.96,.75,.24) if role=="police" else Color(.77,.51,.17)
+  if role=="police":fabric=Color(.055,.105,.23)
+  # Raised shoulder seam + epaulette use actual existing shoulder vertices,
+  # with role-specific palette. No new draw call or overlay mesh.
+  if p.y>1.28 and p.y<1.40 and absf(p.x)>.19:
+   fabric=Color(.12,.31,.47) if role=="police" else (Color(.11,.19,.27) if role=="banker" else Color(.13,.31,.31))
+  # Narrow placket seam, collar and compact high badge.
+  if p.z<-.10 and absf(p.x)<.027 and p.y>1.025 and p.y<1.28:
+   fabric=Color(.035,.072,.135) if role=="police" else fabric.darkened(.24)
+  if p.y>1.28 and absf(p.x)<.10 and p.z<-.07:
+   fabric=Color(.14,.23,.34) if role=="police" else Color(.76,.79,.74)
+  if p.y>1.18 and p.y<1.26 and p.x>.055 and p.x<.125 and p.z<-.075:
+   if role=="police":
+    var patch:float=(1.0-smoothstep(.012,.040,absf(p.x-.092)))*(1.0-smoothstep(.012,.045,absf(p.y-1.222)))
+    fabric=fabric.lerp(Color(.92,.72,.24),patch*.93)
+   else:fabric=Color(.77,.51,.17)
   return Color(fabric.r*tone,fabric.g*tone,fabric.b*tone,c.a)
  if pants:
   tone=clampf(maxf(c.r,maxf(c.g,c.b))/.287,.78,1.25)

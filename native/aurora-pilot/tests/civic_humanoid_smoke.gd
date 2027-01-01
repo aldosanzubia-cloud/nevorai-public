@@ -2,6 +2,7 @@ extends SceneTree
 # Validates real imported and instantiated resources, not a synthetic FPS test.
 const Source = preload("res://assets/explorer-lod.glb")
 const Art = preload("res://scripts/aurora_civic_humanoid.gd")
+const Tailoring = preload("res://scripts/aurora_civic_tailoring.gd")
 var checks:=0
 func _initialize():call_deferred("run")
 func require(ok:bool,label:String)->void:
@@ -61,8 +62,14 @@ func run()->void:
     require(variant.surface_get_material(0)==mat,"reuse original material resource")
     require(arrays[Mesh.ARRAY_COLOR]!=source_arrays[Mesh.ARRAY_COLOR],"office color distinct from explorer")
     for i in range(arrays[Mesh.ARRAY_VERTEX].size()):
-     var delta:Vector3=arrays[Mesh.ARRAY_VERTEX][i]-source_arrays[Mesh.ARRAY_VERTEX][i]
-     require(delta.length()<.019,"unchanged body and bounded head-only alteration")
+     var original_position:Vector3=source_arrays[Mesh.ARRAY_VERTEX][i]
+     var expected:Vector3=Tailoring.deform(original_position,mi==1,art.role)
+     require(arrays[Mesh.ARRAY_VERTEX][i].distance_to(expected)<.00001,"exact bounded V46 bind-pose tailoring")
+     if original_position==expected:
+      require(arrays[Mesh.ARRAY_NORMAL][i].distance_to(source_arrays[Mesh.ARRAY_NORMAL][i])<.001,"unchanged region normals")
+     else:
+      var expected_normal:=Tailoring.corrected_normal(original_position,source_arrays[Mesh.ARRAY_NORMAL][i],mi==1,art.role)
+      require(arrays[Mesh.ARRAY_NORMAL][i].distance_to(expected_normal)<.002,"normal is corrected against local deformation")
     for index in arrays[Mesh.ARRAY_INDEX]:require(index>=0 and index<arrays[Mesh.ARRAY_VERTEX].size(),"valid LOD indices")
   # Verify motion drives blend from actual speed, the shared physical body
   # remains untouched by visual update. Manual visual test isolates physics.
