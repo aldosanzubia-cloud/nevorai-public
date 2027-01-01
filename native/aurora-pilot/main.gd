@@ -229,7 +229,7 @@ func _ready() -> void:
  var grasses=preload("res://scripts/aurora_grass_tufts.gd").new()
  grasses.name="AuroraGrassTufts"
  world.add_child(grasses)
- grasses.setup(expansion,quality,world.get_node_or_null("AuroraLandscape"),avatar)
+ grasses.setup(expansion,quality,world.get_node_or_null("AuroraLandscape"),avatar,weather)
  make_hud()
  meteorite=Meteorite.new()
  meteorite.name="AuroraMeteorite"
