@@ -56,7 +56,7 @@ func setup(state, actor: CharacterBody3D, expansion: Node3D, climate: Node, refs
  if terrain.matched_context:
   municipal_hall=preload("res://scripts/aurora_municipal_hall.gd").new()
   add_child(municipal_hall)
-  municipal_hall.setup(terrain)
+  municipal_hall.setup(terrain,player)
  _build_desk()
  _build_officer()
 
