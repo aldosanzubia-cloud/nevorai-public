@@ -10,6 +10,9 @@ var visible_surfaces:=0
 var legacy_visible_triangles:=0
 var legacy_visible_surfaces:=0
 var plaza:Node3D
+var shelter:Node3D
+var shelter_triangles:=0
+var shelter_surfaces:=0
 var plaza_counts:Dictionary={}
 func _initialize():call_deferred("run")
 func require(ok:bool,msg:String)->void:
@@ -20,13 +23,16 @@ func run():
  root.add_child(m)
  for i in range(30):await physics_frame
  plaza=m.plaza_life
+ shelter=m.plaza_shelter
+ require(is_instance_valid(shelter) and shelter.enabled,"V62 actual twin rain shelter")
  require(is_instance_valid(plaza) and plaza.members.size()==2 and plaza.get_child_count()==2,"V58 exact two civilian bodies")
  for npc in plaza.members:
   require(npc.art.loaded and npc.art.selected_triangles==1360 and npc.art.surfaces==2,"V58 selected original far rig budget")
   plaza_counts[npc.name]=[0,0]
  inspect(m)
  for npc in plaza.members:require(plaza_counts[npc.name]==[1360,2],"V58 actual visible far index geometry of "+npc.name)
- require(visible_triangles==legacy_visible_triangles+2720 and visible_surfaces==legacy_visible_surfaces+4,"V58 complete selected aggregate is unchanged legacy geometry plus exactly two far civilians")
+ require(shelter_triangles==912 and shelter_surfaces==2 and shelter_triangles==shelter.triangles and shelter_surfaces==shelter.surfaces,"V62 actual new shelter geometry separately measured")
+ require(visible_triangles==legacy_visible_triangles+2720+shelter_triangles and visible_surfaces==legacy_visible_surfaces+4+shelter_surfaces,"V58 exact legacy + two far civilians, V62 shelter explicitly additive")
  require(textures.size()==SCAN_COUNT,"14 exact live scan material maps")
  var size:=0
  for tex in textures.values():
@@ -120,10 +126,11 @@ func run():
  print("PASS all 14 scan textures VRAM-compressed and fully mipmapped: %d→%d encoded bytes, exact original dimensions/geometry/PBR contracts retained; no GPU/FPS claim" % [V7_SCAN_BYTES,size])
  m.queue_free()
  quit(0)
-func inspect(node:Node,inside_plaza:=false,citizen:Node=null)->void:
+func inspect(node:Node,inside_plaza:=false,citizen:Node=null,inside_shelter:=false)->void:
  # Still inspect every material throughout the entire scene. Track exact
  # legacy geometry independently of the two new civilian subtrees.
  if node==plaza:inside_plaza=true
+ if node==shelter:inside_shelter=true
  if inside_plaza and node in plaza.members:citizen=node
  if node is MeshInstance3D and node.mesh!=null:
   for i in range(node.mesh.get_surface_count()):
@@ -139,6 +146,9 @@ func inspect(node:Node,inside_plaza:=false,citizen:Node=null)->void:
      var counts:Array=plaza_counts[citizen.name]
      counts[0]+=tris
      counts[1]+=1
+    elif inside_shelter:
+     shelter_triangles+=tris
+     shelter_surfaces+=1
     else:
      legacy_visible_triangles+=tris
      legacy_visible_surfaces+=1
@@ -146,4 +156,4 @@ func inspect(node:Node,inside_plaza:=false,citizen:Node=null)->void:
    if mat is StandardMaterial3D:
     for tex in [mat.albedo_texture,mat.roughness_texture,mat.normal_texture,mat.metallic_texture,mat.ao_texture]:
      if tex!=null and tex.resource_path.begins_with("res://assets/scans/"):textures[tex.resource_path]=tex
- for child in node.get_children():inspect(child,inside_plaza,citizen)
+ for child in node.get_children():inspect(child,inside_plaza,citizen,inside_shelter)

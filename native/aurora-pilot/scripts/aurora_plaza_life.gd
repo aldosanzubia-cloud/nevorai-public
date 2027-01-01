@@ -14,14 +14,14 @@ var weather:Node
 var player:CharacterBody3D
 var enabled:=false
 
-func setup(avatar:CharacterBody3D,weather_node:Node,quality:Node,ground:Node3D)->bool:
+func setup(avatar:CharacterBody3D,weather_node:Node,quality:Node,ground:Node3D,coverage:=Callable())->bool:
  player=avatar
  weather=weather_node
  for spec in [["artisan",NEMI,"Nemi"],["visitor",IVO,"Ivo"]]:
   var npc:=Citizen.new()
   npc.name=spec[2]
   add_child(npc)
-  if not npc.setup(spec[0],spec[1],avatar,ground,quality):
+  if not npc.setup(spec[0],spec[1],avatar,ground,quality,coverage):
    return false
   members.append(npc)
  members[0].peer=members[1]
