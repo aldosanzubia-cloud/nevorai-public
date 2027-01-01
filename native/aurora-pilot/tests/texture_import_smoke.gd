@@ -41,7 +41,9 @@ func run():
  require(is_instance_valid(van) and van.enabled and van.model_triangles==1110 and van.model_surfaces==9,"V34 original compact ambulance budget")
  var finish=m.bank.branch_host.get_node("BankInteriorFinish")
  require(finish.triangles==172 and finish.surfaces==4,"V36 flush bank surface budget")
- require(visible_triangles==finish.triangles+van.model_triangles+408+34204+104+visible_discs*36+(selected-332)+1000+124+144+772+588+96+48+288+110+288+1168+72+m.city_hall.officer_triangles+220-12+192+leaf_selected+108+108+m.bank.banker_triangles and visible_surfaces==finish.surfaces+van.model_surfaces+156+6+visible_discs-13+5+9+34+1+1+4+2+3+1+1+m.city_hall.officer_art.surfaces+2+2+1+1+m.bank.banker_art.surfaces,"V17 exact base, V18 stone surface split, four V20 cache meshes two V22 facade batches two V23 entrance batches, V24 crossing layer, V26 horizon 1168 triangles, and City Hall desk (72 tris/1 surf) + Elena Solis (selected civic LOD/2 surfs), V29 planter/root net220/2 surfaces, V30 replaces twelve old card triangles with 192 twigs and selected leaf LOD/2 surfaces; V31 Banco de Aurora 216 tris/2 surfaces + Mateo selected civic LOD/2 surfaces; V34 ambulance budget separately checked; V35 landmark adds 408 triangles in same surfaces; V36 bank finish 172 triangles / 4 surfaces; grass separate")
+ var hall=m.city_hall.municipal_hall
+ require(hall.floor_triangles==205 and hall.structure_triangles==546 and hall.surfaces==4 and hall.colliders==23,"V37 exact municipal hall budget")
+ require(visible_triangles==751+15+finish.triangles+van.model_triangles+408+34204+104+visible_discs*36+(selected-332)+1000+124+144+772+588+96+48+288+110+288+1168+72+m.city_hall.officer_triangles+220-12+192+leaf_selected+108+108+m.bank.banker_triangles and visible_surfaces==4+finish.surfaces+van.model_surfaces+156+6+visible_discs-13+5+9+34+1+1+4+2+3+1+1+m.city_hall.officer_art.surfaces+2+2+1+1+m.bank.banker_art.surfaces,"V17 exact base, V18 stone surface split, four V20 cache meshes two V22 facade batches two V23 entrance batches, V24 crossing layer, V26 horizon 1168 triangles, and City Hall desk (72 tris/1 surf) + Elena Solis (selected civic LOD/2 surfs), V29 planter/root net220/2 surfaces, V30 replaces twelve old card triangles with 192 twigs and selected leaf LOD/2 surfaces; V31 Banco de Aurora 216 tris/2 surfaces + Mateo selected civic LOD/2 surfaces; V34 ambulance budget separately checked; V35 landmark adds 408 triangles in same surfaces; V36 bank finish 172 triangles / 4 surfaces; V37 hall 751 triangles / 4 surfaces and 15 net clipped context triangles; grass separate")
  var event_triangles:=0
  var event_surfaces:=0
  var event_visible_nodes:=0
@@ -59,7 +61,7 @@ func run():
  for b in grasses.batches:grass_instances+=b.multimesh.visible_instance_count
  require(grasses.batches.size()==5 and grass_instances>=40 and grass_instances<=140 and grasses.triangle_count==4,"Equilibrado grass bounded instancing cap (not actual on-screen culling)")
  require(m.get_node("LuminaSlice/AuroraClinicArt").triangles==410 and m.emergency.marker_triangles==144,"V12 unchanged clinic and rendezvous geometry")
- print("V36 selected base MeshInstance geometry ",visible_triangles," triangles / ",visible_surfaces," surfaces; grass cap ",grass_instances*grasses.triangle_count," instanced base triangles; no GPU raster claim")
+ print("V37 selected base MeshInstance geometry ",visible_triangles," triangles / ",visible_surfaces," surfaces; grass cap ",grass_instances*grasses.triangle_count," instanced base triangles; no GPU raster claim")
  var ctx:Node=m.get_node("LuminaSlice/OriginalWorldContext")
  require(ctx.get_child_count()==15,"all original material batches retained")
  var earth=ctx.get_node("Context_earth_1_0")
@@ -71,7 +73,7 @@ func run():
  var orm:Image=soil_mat.roughness_texture.get_image()
  require(orm.is_compressed() and orm.get_width()==128 and orm.get_mipmap_count()==7 and orm.get_data_size()==10936 and soil_mat.roughness_texture_channel==BaseMaterial3D.TEXTURE_CHANNEL_GREEN and soil_mat.metallic==0.0,"roughness only sampled from green")
  print("Soil ORM encoded bytes: ",orm.get_data_size())
- require(earth.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()==1215 and earth.mesh.get_surface_count()==1,"earth geometry exact except twenty replaced planter faces")
+ require(earth.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()==1233 and earth.mesh.get_surface_count()==1,"earth geometry exact except twenty replaced planter faces and six net triangles from V37 municipal hall ground clip")
  m.weather.apply_phase(0.0)
  var roughness_targets={"asphalt":.90,"plain_asphalt":.90,"marketpaving":.80,"paving":.80,"earth":.95,"concretewall":.85,"woodfloor":.70}
  var checked_keys:=0

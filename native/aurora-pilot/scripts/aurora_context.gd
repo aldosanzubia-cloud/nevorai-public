@@ -1,5 +1,6 @@
 extends Node3D
 const SHIFT=0.0
+const MunicipalHall=preload("res://scripts/aurora_municipal_hall.gd")
 const MARKET_CONTEXT_SHA="720b23febc401154d3ca0ddb84f4ff2148f4af953e7e4645f2dd367b3dd39e43"
 var replace_market_interior:=false
 var removed_market_faces:=0
@@ -79,8 +80,29 @@ func _ready():
    elif abs(n.y)>0.92:outward=Vector3.UP
    var flip=outward.dot(n)<0.0
    if flip:n=-n
-   for k in ([0,i,i+1] if flip else [0,i+1,i]):
-    var v=vec(p[k]);var uv=Vector2.ZERO
+   var keys:Array=[0,i,i+1] if flip else [0,i+1,i]
+   var clipped:bool=exact_context and face_index in MunicipalHall.CUT_CONTEXT_FACES
+   var originals:=PackedVector3Array()
+   for k:int in keys:originals.append(vec(p[k]))
+   var rendered:=PackedVector3Array()
+   if clipped:
+    var inside:PackedVector3Array=MunicipalHall.inside_polygon(originals)
+    # Only split triangles with a positive-area parcel intersection.
+    var cut:=false
+    for j:int in range(1,inside.size()-1):
+     if (inside[j]-inside[0]).cross(inside[j+1]-inside[0]).length_squared()>1e-10:
+      cut=true
+      break
+    if cut:
+     for poly:PackedVector3Array in MunicipalHall.outside_polygons(originals):
+      for j:int in range(1,poly.size()-1):
+       if (poly[j]-poly[0]).cross(poly[j+1]-poly[0]).length_squared()>1e-10:
+        rendered.append_array(PackedVector3Array([poly[0],poly[j],poly[j+1]]))
+    else:rendered=originals
+   else:rendered=originals
+   for q:int in range(rendered.size()):
+    var k:int=keys[q] if not clipped else 0
+    var v:Vector3=rendered[q];var uv=Vector2.ZERO
     if f.get("pineUV") is Array and k<f.pineUV.size():uv=Vector2(f.pineUV[k][0],f.pineUV[k][1])
     elif key=="leafCard":uv=[Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,1)][k%4]
     else:
@@ -92,8 +114,17 @@ func _ready():
     # Continuous world-space macro tint, identical at shared vertices.
     # The baked tile combines grass clusters and granular earth at one sample.
     if key=="earth":
-     var variation:=.97+.04*sin(v.x*.24+v.z*.17)+.025*cos(v.z*.31-v.x*.11)
-     tint=Color(clampf(col.r*variation,0,1),clampf(col.g*variation,0,1),clampf(col.b*variation,0,1),col.a)
+     if clipped:
+      # Interpolate the exact original vertex tints so the retained
+      # outside surface shades identically across the newly split edges.
+      var e0:Vector3=originals[1]-originals[0]
+      var e1:Vector3=originals[2]-originals[0]
+      var d:Vector3=v-originals[0]
+      var det:float=e0.dot(e0)*e1.dot(e1)-e0.dot(e1)*e0.dot(e1)
+      var w1:float=(e1.dot(e1)*d.dot(e0)-e0.dot(e1)*d.dot(e1))/det
+      var w2:float=(e0.dot(e0)*d.dot(e1)-e0.dot(e1)*d.dot(e0))/det
+      tint=_earth_tint(originals[0],col)*(1.0-w1-w2)+_earth_tint(originals[1],col)*w1+_earth_tint(originals[2],col)*w2
+     else:tint=_earth_tint(v,col)
     st.set_normal(n);st.set_uv(uv);st.set_color(tint);st.add_vertex(v)
     if key=="earth" and alpha>.98:meteorite_earth_vertices+=1
  for id in buckets:
@@ -101,6 +132,9 @@ func _ready():
   if MAPS.has(id.get_slice(":",0)):st.generate_tangents()
   var mi=MeshInstance3D.new();mi.name="Context_"+id.replace(":","_");mi.mesh=st.commit();add_child(mi)
   if id.get_slice(":",0)=="earth":meteorite_earth_mesh=mi
+func _earth_tint(v:Vector3,col:Color)->Color:
+ var variation:=.97+.04*sin(v.x*.24+v.z*.17)+.025*cos(v.z*.31-v.x*.11)
+ return Color(clampf(col.r*variation,0,1),clampf(col.g*variation,0,1),clampf(col.b*variation,0,1),col.a)
 func vec(v)->Vector3:return Vector3(v[0],v[1]-SHIFT,v[2])
 func make_material(key:String,alpha:float)->StandardMaterial3D:
  var m=StandardMaterial3D.new();m.vertex_color_use_as_albedo=true;m.vertex_color_is_srgb=true;m.roughness=0.83;m.cull_mode=BaseMaterial3D.CULL_DISABLED

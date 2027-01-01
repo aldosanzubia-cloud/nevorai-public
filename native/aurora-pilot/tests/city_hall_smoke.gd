@@ -179,7 +179,10 @@ func run():
  for node in m.city_hall.find_children("*", "", true, false):
   check(not (node is Light3D), "no extra light inside city hall")
   if node is GeometryInstance3D:
-   check(node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "no extra shadow caster in city hall")
+   if node==m.city_hall.municipal_hall.structural_mesh:
+    check(node.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_ON,"single opaque municipal hall structural caster")
+   else:
+    check(node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "no extra shadow caster in city hall")
 
  # Verify Elena's autonomous routine (station dwell + patrol movement) while player is at spawn.
  await frames(260)
