@@ -32,6 +32,7 @@ var police_station:Node3D
 var police_officer:Node3D
 var observatory:Node3D
 var weather_observer:Node3D
+var minimap:Control
 var rover:CharacterBody3D
 var rover_input_suspended:=false
 const Resident=preload("res://scripts/market_resident.gd")
@@ -260,6 +261,7 @@ func _ready() -> void:
  impact_quest=ImpactQuest.new()
  world.add_child(impact_quest)
  impact_quest.setup(pilot_state,avatar,inhabitants.members[0],expansion,meteorite)
+ make_minimap()
  refresh_hud()
 
 func setup_actions() -> void:
@@ -819,6 +821,26 @@ func make_hud() -> void:
  get_viewport().size_changed.connect(clear_touch)
  get_viewport().size_changed.connect(sync_quality_layout)
 
+func make_minimap()->void:
+ var places:Array=[]
+ for item in [["M","Mercado",world.get_node_or_null("MarketFloor")],["C","Clínica",world.get_node_or_null("ClinicFloor")],["B","Banco",bank.branch_host if is_instance_valid(bank) else null],["P","Comisaría",police_station]]:
+  if is_instance_valid(item[2]):
+   var p:Vector3=item[2].global_position
+   places.append({"id":item[0],"label":item[1],"point":Vector2(p.x,p.z)})
+ if is_instance_valid(city_hall) and is_instance_valid(city_hall.desk_body):
+  places.append({"id":"A","label":"Ayuntamiento","point":State.CITY_HALL_POINT})
+ if is_instance_valid(observatory):
+  var center:Vector2=observatory.PLOT.get_center()
+  var p:Vector3=observatory.to_global(Vector3(center.x,observatory.FLOOR,center.y))
+  places.append({"id":"O","label":"Observatorio","point":Vector2(p.x,p.z)})
+ if is_instance_valid(civic_buildings):
+  for pair in [["D","Depósito","depot"],["T","Taller","workshop"]]:
+   if civic_buildings.heights.has(pair[2]):
+    places.append({"id":pair[0],"label":pair[1],"point":civic_buildings.STATIONS[pair[2]]})
+ minimap=preload("res://scripts/aurora_minimap.gd").new()
+ touch_hud.add_child(minimap)
+ minimap.setup(touch_hud,avatar,body_visual,expansion,world.get_node_or_null("AuroraLandscape"),places,world.get_node_or_null("OriginalWorldContext"))
+
 func _on_quality_menu_changed()->void:
  # Old gameplay button presses must not survive a utility layout transition.
  if is_instance_valid(touch_hud):touch_hud.clear_actions()
@@ -1173,6 +1195,11 @@ func refresh_hud() -> void:
    touch_hud.reflow_for_quality(quality_rect)
   var next_look_hint:bool=not offer_open and not civic_modal and touch_hud.look_layout_clear and not quality_rect.intersects(touch_hud.look_hint.get_global_rect())
   if touch_hud.look_hint.visible!=next_look_hint:touch_hud.look_hint.visible=next_look_hint
+ if is_instance_valid(minimap):
+  var q_rect:Rect2=quality.panel.get_global_rect() if is_instance_valid(quality) and quality.panel.visible else Rect2()
+  var phone_rect:Rect2=phone.open_button.get_global_rect() if is_instance_valid(phone) and phone.open_button.is_visible_in_tree() else Rect2()
+  minimap.facing_node=rover if is_instance_valid(rover) and rover.riding else body_visual
+  minimap.sync_layout(q_rect,phone_rect,offer_open or civic_modal or (is_instance_valid(phone) and phone.opened) or (is_instance_valid(quality) and quality.menu_open))
  var next_offer_text:String=("Sembrar semilla" if stage=="empty" else "Cosechar fibra") if garden_available else ("Escanear eco" if gear.has("scanner") else "Ver escáner")
  var next_offer_visible:bool=((scan_available or garden_available) if gear.has("scanner") else trade_range()) and not offer_open
  var next_offer_disabled:bool=not next_offer_visible or (not gear.has("scanner") and credits<SCANNER_COST)
