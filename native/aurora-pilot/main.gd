@@ -34,6 +34,7 @@ const Emergency=preload("res://scripts/aurora_emergency.gd")
 var emergency:CharacterBody3D
 var emergency_phase:="idle"
 var emergency_status:=""
+var emergency_vehicle_status:=""
 const Works=preload("res://scripts/aurora_works.gd")
 var works:Node3D
 const Fabrication=preload("res://scripts/aurora_fabrication.gd")
@@ -156,6 +157,10 @@ func _ready() -> void:
  emergency=Emergency.new()
  emergency.setup(avatar,expansion,Callable(health,"aid_ready"),Callable(health,"accept_aid"))
  world.add_child(emergency)
+ var ambulance=preload("res://scripts/aurora_ambulance.gd").new()
+ ambulance.setup(emergency,expansion)
+ world.add_child(ambulance)
+ emergency.ambulance=ambulance
  inhabitants=Inhabitants.new()
  inhabitants.name="DistrictInhabitants"
  world.add_child(inhabitants)
@@ -175,6 +180,7 @@ func _ready() -> void:
  audio.name="SpatialFoley"
  add_child(audio)
  audio.setup(avatar,resident,weather)
+ ambulance.art.configure_audio(audio)
  audio.civic_shelter=Callable(civic_workers,"covered")
  quality=MobileQuality.new()
  quality.name="MobileQuality"
@@ -744,6 +750,7 @@ func _update_phone_response(message:String)->void:
  if not is_instance_valid(phone) or not is_instance_valid(emergency):return
  emergency_phase=emergency.phase
  emergency_status=emergency.status_text()
+ emergency_vehicle_status=emergency.ambulance.status_text() if is_instance_valid(emergency.ambulance) else ""
  phone.set_response_status(message,emergency.phase!="idle",emergency.phase in ["responding","waiting"])
 
 func _request_emergency(service:String)->void:
@@ -757,7 +764,8 @@ func _sync_emergency_status()->void:
  if not is_instance_valid(emergency) or not is_instance_valid(phone):return
  # Keep explicit rejected/cancelled messages rather than overriding idle
  # responses each frame. Once dispatched track the actual responder.
- if emergency.phase!=emergency_phase or (emergency.phase!="idle" and emergency.status_text()!=emergency_status):
+ var vehicle_status:String=emergency.ambulance.status_text() if is_instance_valid(emergency.ambulance) else ""
+ if emergency.phase!=emergency_phase or (emergency.phase!="idle" and emergency.status_text()!=emergency_status) or vehicle_status!=emergency_vehicle_status:
   _update_phone_response(emergency.status_text())
 
 func _on_phone_opened(value:bool)->void:
