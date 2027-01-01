@@ -127,7 +127,7 @@ func run():
  require(selected_area>115.2 and selected_area<115.4,"approximately 115.2 m² newly textured road and sidewalks")
  require(ctx.get_node("Context_plain_asphalt_1_0").mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()==24,"four overlay patches are unchanged and not absorbed")
  require(ctx.get_node("Context_paving_1_0").mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()==60,"ten unrelated plain paving faces retained")
- require(ctx.get_child_count()==15 and m.expansion.ground_faces==14484,"same context draw batches and physical ground faces")
+ require(ctx.get_child_count()==15 and m.expansion.legacy_ground_faces==14484 and m.expansion.ground_faces==15844,"same context draw batches and physical ground faces")
  m.weather.set_process(false);m.weather.apply_phase(0)
  var dry_road:=asphalt.albedo_color;var dry_paving:=paving.albedo_color
  require(is_equal_approx(asphalt.roughness,.90) and is_equal_approx(paving.roughness,.80),"new segments have same dry materials as central section")

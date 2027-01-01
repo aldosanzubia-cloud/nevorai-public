@@ -1,10 +1,17 @@
 extends Node3D
-## Visual-only relief at and outside the unchanged physical boundary. Four
+## Visual-only relief at and outside the connected physical boundary. Four
 ## connected spatial batches keep the draw-count small; no new colliders.
 const CX:=0.0
 const CZ:=17.0
 const HALF_X:=23.93
 const HALF_Z:=37.93
+# The eastern extension is a notch in the old rectangular boundary.
+# Keep the west/south/north meshes exactly as authored. Only east changes.
+const POCKET_NORTH:=30.07
+const POCKET_EAST:=43.93
+const EAST_STEPS:=[13,5,7,5]
+const EAST_TREE_SITES:=[[0,.24],[0,.68],[1,.50],[2,.25],[2,.75],[3,.50]]
+const EAST_CITY_SITES:=[[0,.47],[1,.57],[2,.50],[3,.48]]
 const OFFSETS:=[0.0,.38,2.9,8.0,18.0,36.0]
 const COLORS:=[Color(.45,.41,.32),Color(.49,.45,.35),Color(.34,.40,.27),Color(.27,.35,.28),Color(.32,.41,.36),Color(.38,.45,.43)]
 var triangles:=0
@@ -25,7 +32,8 @@ func setup(ground:Node3D)->void:
  material.albedo_texture=load("res://assets/terrain/aurora-earth-detail.png")
  material.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
  for side in range(4):
-  make_side(side)
+  if side==2 and terrain.east_pocket_enabled:make_east_pocket()
+  else:make_side(side)
 
 func noise_at(p:Vector2)->float:
  return .5+.24*sin(p.x*.19+p.y*.15)+.18*cos(p.y*.28-p.x*.21)
@@ -45,6 +53,60 @@ func ring(p:Vector2,r:int)->Vector3:
  var g:float=terrain.ground_height(p.x,p.y)
  var height:float=[-.035,.70,2.6+1.25*n,4.3+3.0*n,5.3+5.2*n,5.6+4.0*n][r]
  return Vector3(x,g+height,z)
+
+# Clockwise along the four portions of the new eastern perimeter.
+# Ring offsets use the same old miter at the northeast/southeast joints;
+# the inner notch miter moves north-east, never into the new parcel.
+func east_perimeter(edge:int,t:float)->Vector2:
+ match edge:
+  0:return Vector2(HALF_X,lerpf(CZ-HALF_Z,POCKET_NORTH,t))
+  1:return Vector2(lerpf(HALF_X,POCKET_EAST,t),POCKET_NORTH)
+  2:return Vector2(POCKET_EAST,lerpf(POCKET_NORTH,CZ+HALF_Z,t))
+  _:return Vector2(lerpf(POCKET_EAST,HALF_X,t),CZ+HALF_Z)
+
+func east_ring(edge:int,t:float,r:int)->Vector3:
+ var p:=east_perimeter(edge,t)
+ var n:=noise_at(p)
+ var off:float=OFFSETS[r]
+ var z:=p.y+off*(2.0*t-1.0) if edge==2 else p.y+(off if edge==3 else -off)
+ var g:float=terrain.ground_height(p.x,p.y)
+ var height:float=[-.035,.70,2.6+1.25*n,4.3+3.0*n,5.3+5.2*n,5.6+4.0*n][r]
+ return Vector3(p.x+off,g+height,z)
+
+func make_east_pocket()->void:
+ bank_faces.clear()
+ st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES);st.set_material(material)
+ for edge in range(EAST_STEPS.size()):
+  var steps:int=EAST_STEPS[edge]
+  for i in range(steps):
+   var a:=float(i)/steps
+   var b:=float(i+1)/steps
+   var pa:=east_perimeter(edge,a)
+   var pb:=east_perimeter(edge,b)
+   for r in range(5):
+    var v0:=east_ring(edge,a,r);var v1:=east_ring(edge,b,r)
+    var v2:=east_ring(edge,b,r+1);var v3:=east_ring(edge,a,r+1)
+    tri(v0,v1,v2,shade(pa,r),shade(pb,r),shade(pb,r+1))
+    tri(v0,v2,v3,shade(pa,r),shade(pb,r+1),shade(pa,r+1))
+ for i in range(EAST_TREE_SITES.size()):
+  var edge:int=EAST_TREE_SITES[i][0]
+  var t:float=EAST_TREE_SITES[i][1]
+  var p:=east_perimeter(edge,t)
+  var n:=noise_at(p)
+  tree(east_ring(edge,t,3),.95+n*.5,3.2+n*1.4,n,12+i)
+  forest_count+=1
+ for i in range(EAST_CITY_SITES.size()):
+  var edge:int=EAST_CITY_SITES[i][0]
+  var t:float=EAST_CITY_SITES[i][1]
+  var p:=east_perimeter(edge,t)
+  var n:=noise_at(p)
+  city(east_ring(edge,t,4),2.5+n*1.5,3.1+n*5.0,n,4+i)
+  city_count+=1
+ var node:=MeshInstance3D.new();node.name="HorizonSector2"
+ node.mesh=st.commit()
+ node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ add_child(node)
+ bank_faces.clear()
 
 func shade(p:Vector2,r:int)->Color:
  return (COLORS[r] as Color).lerp(Color(.55,.51,.40),noise_at(p)*.25)

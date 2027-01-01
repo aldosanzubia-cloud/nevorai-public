@@ -48,7 +48,7 @@ func run():
  print("bounds floor=",m.civic_buildings.heights," triangles=",m.civic_buildings.triangle_count," physical shapes=",m.civic_buildings.collision_count)
  check(m.civic_buildings.collision_count==26,"26 physical shapes")
  var args:=OS.get_cmdline_user_args();m.quality.set_mode(int(args[0]) if not args.is_empty() else 1,false)
- check(m.expansion.ground_faces==14484 and m.expansion.core_ground_faces==4680,"old terrain counts")
+ check(m.expansion.legacy_ground_faces==14484 and m.expansion.ground_faces==15844 and m.expansion.core_ground_faces==4680,"old terrain counts")
  check(absf(m.civic_buildings.floor_top("depot")-.326069128)<.0001 and absf(m.civic_buildings.floor_top("workshop")-.056457295)<.0001,"exact restored floor elevations")
  await walk_x(0);await walk_z(2.8);await walk_x(-12);await walk_z(-1.2)
  await verify_region("depot",m.civic_buildings.floor_top("depot"))
