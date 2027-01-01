@@ -75,6 +75,7 @@ var escort:Node3D
 const CivicWorkers=preload("res://scripts/aurora_civic_workers.gd")
 var civic_workers:Node3D
 var plaza_life:Node3D
+var incursion:Node3D
 const CityHall=preload("res://scripts/aurora_city_hall.gd")
 var city_hall:Node3D
 const CityHallUI=preload("res://scripts/aurora_city_hall_ui.gd")
@@ -284,6 +285,9 @@ func _ready() -> void:
  impact_quest=ImpactQuest.new()
  world.add_child(impact_quest)
  impact_quest.setup(pilot_state,avatar,inhabitants.members[0],expansion,meteorite)
+ incursion=preload("res://scripts/aurora_incursion.gd").new()
+ world.add_child(incursion)
+ incursion.setup(avatar,expansion,quality)
  make_minimap()
  refresh_hud()
 
@@ -1106,6 +1110,10 @@ func interact_primary()->bool:
   var escort_text:String=escort.interact()
   if not escort_text.is_empty():
    dialogue_label.text=escort_text;talk_timer=5.0;refresh_hud();return true
+ if not offer_open and not rover_input_suspended and not (is_instance_valid(quality) and quality.menu_open) and is_instance_valid(incursion) and not (not gear.has("scanner") and trade_range()) and not scan_ready() and not garden_ready():
+  var incursion_text:String=incursion.interact()
+  if not incursion_text.is_empty():
+   dialogue_label.text=incursion_text;talk_timer=5.0;refresh_hud();return true
  if not gear.has("scanner"):return open_trade()
  if garden_ready():return interact_garden()
  if not scan_ready():return false
@@ -1206,6 +1214,7 @@ func refresh_hud() -> void:
  if is_instance_valid(meteorite) and not meteorite.hint().is_empty() and (meteorite.phase!="complete" or not is_instance_valid(impact_quest) or pilot_state.impact_quest_snapshot().stage=="idle"):task=meteorite.hint()
  if is_instance_valid(rover) and rover.riding:task="Circuito este · %.0f km/h%s" % [rover.speed*3.6," · Límite / obstáculo" if rover.blocked else ""]
  if is_instance_valid(escort) and not escort.hint().is_empty() and not (is_instance_valid(rover) and rover.riding) and not (is_instance_valid(emergency) and emergency.phase!="idle") and not (is_instance_valid(health) and not health.hint().is_empty()) and not (is_instance_valid(meteorite) and meteorite.phase in ["warning","falling","waiting_clear","impact"]):task=escort.hint()
+ if is_instance_valid(incursion) and not incursion.hint().is_empty() and not (is_instance_valid(escort) and not escort.hint().is_empty()) and not (is_instance_valid(health) and not health.hint().is_empty()) and not (is_instance_valid(emergency) and emergency.phase!="idle") and not (is_instance_valid(meteorite) and meteorite.phase in ["warning","falling","waiting_clear","impact"]) and not (is_instance_valid(rover) and rover.riding):task=incursion.hint()
  var status_text="%d Vélix · %s · %s\n%s\n%s" % [credits,loc,weather.weather_name if is_instance_valid(weather) else "Despejado",task,pilot_state.save_status]
  if hud.text!=status_text:hud.text=status_text
  var hall_modal:bool=is_instance_valid(city_hall_ui) and city_hall_ui.opened
@@ -1277,9 +1286,13 @@ func refresh_hud() -> void:
   if not escort_action.is_empty():
    next_offer_text="Escoltar a Aylin" if escort_action=="start" else "Cancelar escolta"
    next_offer_visible=true;next_offer_disabled=false
+ if not next_offer_visible and not offer_open and not civic_modal and not rover_input_suspended and not (is_instance_valid(phone) and phone.opened) and not (is_instance_valid(quality) and quality.menu_open) and is_instance_valid(incursion):
+  var defense_action:String=incursion.ready_action()
+  if not defense_action.is_empty():
+   next_offer_text=incursion.action_title(defense_action);next_offer_visible=true;next_offer_disabled=false
  if offer_btn.text!=next_offer_text:
   # A held press must not become a different action or start/cancel a mission.
-  if offer_btn.text in ["Escoltar a Aylin","Cancelar escolta"] or next_offer_text in ["Escoltar a Aylin","Cancelar escolta"]:
+  if offer_btn.text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa"] or next_offer_text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa"]:
    for index in touch_hud.held_actions.keys():
     if touch_hud.held_actions[index]==offer_btn:touch_hud.held_actions.erase(index)
   offer_btn.text=next_offer_text
@@ -1412,6 +1425,8 @@ func _physics_process(dt:float) -> void:
  elif walked_inside and avatar.position.x<5.1: walked_exit=true
  if is_instance_valid(escort):
   escort.step(dt,modal_blocked or (is_instance_valid(quality) and quality.menu_open) or rover_input_suspended,driving)
+ if is_instance_valid(incursion):
+  incursion.step(dt,modal_blocked or (is_instance_valid(quality) and quality.menu_open) or rover_input_suspended,driving,is_instance_valid(escort) and escort.phase=="active")
  advance_garden(dt)
  if is_instance_valid(health):health.sample(dt,body_speed,inside_market() or inside_clinic() or covered_civic_space(avatar.global_position))
  _sync_emergency_status()
