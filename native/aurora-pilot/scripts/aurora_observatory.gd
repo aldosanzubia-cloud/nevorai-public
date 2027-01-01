@@ -33,6 +33,25 @@ var _foundation:SurfaceTool
 var _walls:SurfaceTool
 var _detail:SurfaceTool
 var _console_count:=0
+# V52 presentation only. It follows actual simulation sources; the screen
+# never creates weather, events, save data, HUD or collision geometry.
+const READOUT_PERIOD:=0.25
+const READOUT_DISTANCES:=[2.7,3.5,4.2]
+const SHORT_IMPACT:={
+ "idle":"SIN IMPACTO", "warning":"ALERTA", "falling":"EN DESCENSO",
+ "waiting_clear":"EVACUAR ZONA", "impact":"IMPACTO CONFIRMADO",
+ "complete":"CRÁTER REGISTRADO", "error":"NO DISPONIBLE"
+}
+var readout:Node3D
+var readout_weather:Label3D
+var readout_impact:Label3D
+var readout_updates:=0
+var readout_samples:=0
+var _readout_actor:Node3D
+var _readout_weather_source:Node
+var _readout_impact_source:Node
+var _readout_quality:Node
+var _readout_clock:Timer
 
 func _clip(poly:PackedVector3Array,axis:int,edge:float,greater:bool)->PackedVector3Array:
  var out:=PackedVector3Array()
@@ -239,7 +258,9 @@ func _build(grid:Array[PackedVector3Array])->void:
  # Atlas-free opaque painted window/recess framing on the inner wall. All
  # instrument art is flush to the wall or above head height walkway.
  _box(_detail,CONSOLE,Vector3(.23,.72,1.40),DARK,true)
- _box(_detail,CONSOLE+Vector3(.121,.10,0),Vector3(.012,.36,1.17),GLASS)
+ # Only the console glass darkens into a readable monitor. All 36
+ # existing box vertices and other exterior glass remain unchanged.
+ _box(_detail,CONSOLE+Vector3(.121,.10,0),Vector3(.012,.36,1.17),Color(.018,.035,.042))
  for z in [-.46,-.23,0.0,.23,.46]:
   _box(_detail,CONSOLE+Vector3(.129,-.26,z),Vector3(.015,.039,.09),METAL)
  var center:=Vector3(13.53,2.27,18.8)
@@ -267,6 +288,70 @@ func _commit(s:SurfaceTool,label:String)->void:
  var mesh:=s.commit()
  var n:=MeshInstance3D.new();n.name=label;n.mesh=mesh;n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;add_child(n)
  triangles+=mesh.surface_get_array_len(0)/3;surfaces+=1
+
+func configure_readout(actor:Node3D,weather:Node,meteorite:Node,quality:Node)->void:
+ if not enabled or is_instance_valid(readout):return
+ if not is_instance_valid(actor) or not is_instance_valid(weather) or not is_instance_valid(meteorite) or not is_instance_valid(quality):return
+ _readout_actor=actor;_readout_weather_source=weather;_readout_impact_source=meteorite;_readout_quality=quality
+ readout=Node3D.new();readout.name="ConsoleReadout";readout.visible=false;add_child(readout)
+ _readout_line("ReadoutTitle",1.66,24,"LÚMINA · ESTADO LOCAL",Color("#c8dcd6"))
+ readout_weather=_readout_line("WeatherReadout",1.55,30,"",Color("#e4f7ee"))
+ readout_impact=_readout_line("ImpactReadout",1.44,28,"",Color("#e4f7ee"))
+ _readout_clock=Timer.new()
+ _readout_clock.name="ConsoleRefresh"
+ _readout_clock.process_callback=Timer.TIMER_PROCESS_PHYSICS
+ _readout_clock.wait_time=READOUT_PERIOD
+ add_child(_readout_clock)
+ _readout_clock.timeout.connect(_sample_readout)
+ _sample_readout()
+ _readout_clock.start()
+
+func _readout_line(label_name:String,y:float,px:int,initial_text:String,tint:Color)->Label3D:
+ var line:=Label3D.new();line.name=label_name
+ line.font=ThemeDB.fallback_font
+ line.font_size=px;line.pixel_size=.0021;line.outline_size=0
+ line.shaded=false;line.no_depth_test=false
+ line.billboard=BaseMaterial3D.BILLBOARD_DISABLED
+ line.alpha_cut=Label3D.ALPHA_CUT_DISCARD
+ # Mounted 2mm in front of the existing glass face at X=13.707.
+ line.position=Vector3(CONSOLE.x+.129,y,CONSOLE.z);line.rotation.y=PI/2
+ line.text=initial_text;line.modulate=tint
+ readout.add_child(line)
+ return line
+
+func _sample_readout()->void:
+ if not is_instance_valid(readout):return
+ readout_samples+=1
+ if not enabled or not is_instance_valid(_readout_actor) or not is_instance_valid(_readout_weather_source) or not is_instance_valid(_readout_impact_source) or not is_instance_valid(_readout_quality):
+  readout.visible=false
+  return
+ var p:=_readout_actor.global_position
+ var q:=_model_point(p)
+ var limit:float=READOUT_DISTANCES[clampi(int(_readout_quality.current_mode),0,2)]
+ # The screen is only needed inside the existing observatory. Do not
+ # touch font meshes or status text when the actor is elsewhere.
+ var wanted:=covered(p) and Vector2(q.x,q.z).distance_squared_to(Vector2(CONSOLE.x,CONSOLE.z))<=limit*limit
+ if not wanted:
+  readout.visible=false
+  return
+ var weather_name:String=_readout_weather_source.weather_name
+ var phase:String=_readout_impact_source.phase
+ var wt: String="CLIMA · "+weather_name.to_upper()
+ var it: String="METEORITO · "+String(SHORT_IMPACT.get(phase,"NO DISPONIBLE"))
+ var alert:=phase in ["warning","falling","waiting_clear","impact","error"]
+ var wc:=Color("#a9e8f5") if weather_name in ["Lluvia","Tormenta eléctrica"] else Color("#e4f7ee")
+ var ic:=Color("#ffd29a") if alert else (Color("#acdfeb") if phase=="complete" else Color("#e4f7ee"))
+ var changed:=false
+ if readout_weather.text!=wt:
+  readout_weather.text=wt;changed=true
+ if readout_impact.text!=it:
+  readout_impact.text=it;changed=true
+ if readout_weather.modulate!=wc:
+  readout_weather.modulate=wc;changed=true
+ if readout_impact.modulate!=ic:
+  readout_impact.modulate=ic;changed=true
+ if changed:readout_updates+=1
+ readout.visible=true
 
 func covered(p:Vector3)->bool:
  if not enabled or not p.is_finite():return false

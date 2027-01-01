@@ -234,6 +234,7 @@ func _ready() -> void:
  meteorite.name="AuroraMeteorite"
  world.add_child(meteorite)
  meteorite.setup(pilot_state,avatar,expansion,world.get_node_or_null("OriginalWorldContext"),phone,audio,quality)
+ if is_instance_valid(observatory):observatory.configure_readout(avatar,weather,meteorite,quality)
  if is_instance_valid(police_station):
   var guard:=preload("res://scripts/aurora_police_officer.gd").new()
   world.add_child(guard)
