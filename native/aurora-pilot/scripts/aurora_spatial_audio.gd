@@ -34,6 +34,7 @@ var player_steps:=0
 var resident_steps:=0
 var purchase_events:=0
 var scan_events:=0
+var player_driving:=false
 var surface_steps:={"dry":0,"wet":0,"interior":0}
 
 func setup(avatar:CharacterBody3D,resident:CharacterBody3D,weather:Node,path:=PREFS_PATH)->void:
@@ -129,8 +130,13 @@ func _physics_process(dt:float)->void:
  _rain_shelter.global_position=center
  _apply_rain(_rain_open,_open_gain)
  _apply_rain(_rain_shelter,_shelter_gain)
- _footstep(_avatar,_actor_step,dt,false)
+ if not player_driving:_footstep(_avatar,_actor_step,dt,false)
  if is_instance_valid(_resident):_footstep(_resident,_resident_step,dt,true)
+
+func set_player_driving(value:bool)->void:
+ player_driving=value
+ if is_instance_valid(_avatar):_foot.erase(_avatar.get_instance_id())
+ if value and is_instance_valid(_actor_step):_actor_step.stop()
 
 func _apply_rain(source:AudioStreamPlayer3D,gain:float)->void:
  if gain<=.003:
