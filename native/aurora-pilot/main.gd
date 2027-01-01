@@ -25,6 +25,10 @@ const CivicBuildings=preload("res://scripts/aurora_civic_buildings.gd")
 var civic_buildings:Node3D
 var clinic_loaded:=false
 var clinic_door:Node3D
+# V44: site and station exist only on validated V43 east terrain.
+const PoliceFoundation=preload("res://scripts/aurora_police_foundation.gd")
+var police_foundation:Node3D
+var police_station:Node3D
 const Resident=preload("res://scripts/market_resident.gd")
 const Weather=preload("res://scripts/aurora_weather.gd")
 const Echo=preload("res://scripts/aurora_echo.gd")
@@ -125,6 +129,13 @@ func _ready() -> void:
  add_child(world)
  make_lighting()
  make_market()
+ if expansion.east_pocket_enabled:
+  var candidate:=PoliceFoundation.new()
+  if candidate.setup(expansion):
+   police_foundation=candidate
+   world.add_child(police_foundation)
+   police_station=police_foundation.station
+  else:candidate.free()
  civic_buildings=CivicBuildings.new()
  world.add_child(civic_buildings)
  civic_buildings.setup(expansion)
@@ -192,6 +203,9 @@ func _ready() -> void:
  quality.name="MobileQuality"
  add_child(quality)
  quality.setup(district_sun,weather)
+ if is_instance_valid(police_station):
+  police_station.set_observer(avatar,camera)
+  police_station.set_quality_mode(quality.current_mode)
  resident.animation_quality=quality
  emergency.animation_quality=quality
  if is_instance_valid(bank.banker_art):bank.banker_art.quality=quality
@@ -623,19 +637,27 @@ func inside_bank()->bool:
 func inside_city_hall()->bool:
  return is_instance_valid(city_hall) and is_instance_valid(city_hall.municipal_hall) and is_instance_valid(avatar) and city_hall.municipal_hall.covered(avatar.global_position)
 
+func inside_police_station()->bool:
+ return is_instance_valid(police_station) and is_instance_valid(avatar) and police_station.inside_building(avatar.global_position)
+
+func police_compact_room()->bool:
+ return is_instance_valid(police_station) and is_instance_valid(avatar) and police_station.inside_compact_room(avatar.global_position)
+
 # Weather, audio and health use the same position-based physical shelter predicates.
 # Preserve all existing shelters; entering the hall is not treatment.
 func covered_civic_space(feet:Vector3)->bool:
- return (is_instance_valid(civic_workers) and civic_workers.covered(feet)) or (is_instance_valid(bank) and bank.inside_bank(feet)) or (is_instance_valid(city_hall) and is_instance_valid(city_hall.municipal_hall) and city_hall.municipal_hall.covered(feet))
+ return (is_instance_valid(civic_workers) and civic_workers.covered(feet)) or (is_instance_valid(bank) and bank.inside_bank(feet)) or (is_instance_valid(city_hall) and is_instance_valid(city_hall.municipal_hall) and city_hall.municipal_hall.covered(feet)) or (is_instance_valid(police_station) and police_station.covered(feet))
 
 func inside_interior()->bool:
- return inside_market() or inside_clinic() or inside_bank() or inside_city_hall() or (is_instance_valid(civic_buildings) and civic_buildings.inside_building(avatar.position))
+ return inside_market() or inside_clinic() or inside_bank() or inside_city_hall() or inside_police_station() or (is_instance_valid(civic_buildings) and civic_buildings.inside_building(avatar.position))
 
 func region_name()->String:
  if inside_market():return "Interior · Mercado"
  if inside_clinic():return "Interior · Clínica"
  if inside_bank():return "Interior · Banco"
  if inside_city_hall():return "Interior · Ayuntamiento"
+ if inside_police_station():return "Comisaría · "+police_station.zone_name(avatar.global_position)
+ if is_instance_valid(police_station) and police_station.covered(avatar.global_position):return "Comisaría · Pórtico"
  if is_instance_valid(civic_buildings):
   var civic_id:String=civic_buildings.inside_id(avatar.position)
   if civic_id=="depot":return "Interior · Depósito"
@@ -1214,7 +1236,7 @@ func _physics_process(dt:float) -> void:
   avatar.velocity=Vector3.ZERO
   recovery_count+=1
   clear_touch()
-  camera_rig.reset(pivot,arm,camera,yaw,pitch,avatar.position.y,inside_interior(),body_visual,inside_bank() or inside_city_hall())
+  camera_rig.reset(pivot,arm,camera,yaw,pitch,avatar.position.y,inside_interior(),body_visual,inside_bank() or inside_city_hall() or police_compact_room())
  # Render locomotion from actual travelled distance, not an unfulfilled input
  # against a wall. Recovery jumps never become movement/animation speed.
  var travelled:=Vector2(avatar.position.x-previous_position.x,avatar.position.z-previous_position.z)
@@ -1235,7 +1257,7 @@ func _physics_process(dt:float) -> void:
    animation_player.play(locomotion_clip,CameraRig.transition_blend(animation_player.current_animation,locomotion_clip))
   animation_player.speed_scale=CameraRig.clip_speed_scale(locomotion_clip,body_speed,grounded)
  camera_rig.update_body_feel(dt,body_visual,body_speed,turn_delta,avatar.velocity.y,grounded)
- camera_rig.update(dt,pivot,arm,camera,yaw,pitch,avatar.position.y,body_speed,inside_interior(),inside_bank() or inside_city_hall())
+ camera_rig.update(dt,pivot,arm,camera,yaw,pitch,avatar.position.y,body_speed,inside_interior(),inside_bank() or inside_city_hall() or police_compact_room())
  if inside_market(): walked_inside=true
  elif walked_inside and avatar.position.x<5.1: walked_exit=true
  advance_garden(dt)
@@ -1250,6 +1272,8 @@ func _physics_process(dt:float) -> void:
   city_hall_sync_timer=0.0
  if is_instance_valid(camera) and is_instance_valid(quality):
   district_lod.update(avatar.global_position,camera.global_position,quality.current_mode)
+  if is_instance_valid(police_station) and police_station.quality_mode!=quality.current_mode:
+   police_station.set_quality_mode(quality.current_mode)
   update_north_canopy(avatar.global_position,camera.global_position,quality.current_mode)
   if is_instance_valid(emergency.ambulance) and is_instance_valid(emergency.ambulance.art):
    emergency.ambulance.art.update_lod(avatar.global_position,camera.global_position,quality.current_mode)

@@ -39,6 +39,15 @@ func seam(f:PackedVector3Array,lo:float,hi:float)->Array:
  return result
 func ray(a:Vector3,b:Vector3)->Dictionary:
  return m.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a,b,1))
+# Preserve V43's 1911 original collision probes even where new civic floors/roof now
+# occupy the airspace; test the underlying pocket separately from station collisions.
+func terrain_ray(a:Vector3,b:Vector3)->Dictionary:
+ var q:=PhysicsRayQueryParameters3D.create(a,b,1)
+ var excluded:Array[RID]=[]
+ if is_instance_valid(m.police_foundation):
+  for body:Node in m.police_foundation.find_children("*","StaticBody3D",true,false):excluded.append(body.get_rid())
+ q.exclude=excluded
+ return m.get_world_3d().direct_space_state.intersect_ray(q)
 func name_hit(a:Vector3,b:Vector3)->String:
  var r:=ray(a,b)
  return "" if r.is_empty() else str(r.collider.name)
@@ -97,7 +106,7 @@ func structural():
  for x in range(49,88):
   for z in range(61,110):
    var p:=Vector2(x*.5,z*.5)
-   var hit:=ray(Vector3(p.x,2.5,p.y),Vector3(p.x,-2.,p.y))
+   var hit:=terrain_ray(Vector3(p.x,2.5,p.y),Vector3(p.x,-2.,p.y))
    check(not hit.is_empty() and hit.collider==pocket,"unbroken new physical floor "+str(p))
    probes+=1
    if not hit.is_empty():check(absf(hit.position.y-expansion.ground_height(p.x,p.y))<.06,"physical vs authored height "+str(p))
@@ -176,13 +185,13 @@ func run():
  await load_world()
  check(m.pilot_state.state==saved and FileAccess.get_file_as_bytes(path)==bytes,"load-only legacy save byte identical")
  await walk(0,0.0)
- await walk(2,43.5)
+ await walk(2,49.0)
  await walk(0,43.5)
  await walk(2,53.6)
  await walk(0,26.0)
  await walk(2,33.0)
  await walk(0,24.6)
- await walk(2,43.4)
+ await walk(2,49.0)
  await walk(0,0.0)
  check(m.recovery_count==0 and m.avatar.is_on_floor(),"round trip real main controls")
  check(m.pilot_state.state.schema_version==saved.schema_version and m.pilot_state.state.credits==saved.credits and m.pilot_state.state.xp==saved.xp,"exploration has no reward or schema change")
