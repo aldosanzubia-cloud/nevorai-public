@@ -320,6 +320,7 @@ func make_market() -> void:
   ctx.name="OriginalWorldContext"
   ctx.replace_market_interior=market_art_loaded
   ctx.replace_tower_facade=true
+  ctx.replace_planter_beds=true
   world.add_child(ctx)
   context_loaded=ctx.get_child_count()>0
  # Connected district terrain uses the existing authored street and landscape.
@@ -376,6 +377,12 @@ func make_market() -> void:
  entry_identity.setup(world.get_node_or_null("AuroraMarket"),world.get_node_or_null("AuroraClinic"))
  make_outer_district()
  var original_context=world.get_node_or_null("OriginalWorldContext")
+ var grounded_beds:bool=original_context!=null and original_context.removed_planter_faces==20
+ if grounded_beds:
+  var beds=preload("res://scripts/aurora_planter_beds.gd").new()
+  beds.name="AuroraPlanterBeds"
+  world.add_child(beds)
+  beds.setup(expansion)
  if original_context!=null and original_context.removed_tower_faces==22:
   var tower=preload("res://scripts/aurora_tower_art.gd").new()
   tower.name="AuroraTowerArt"
@@ -384,7 +391,7 @@ func make_market() -> void:
   var tree=preload("res://scripts/aurora_north_tree.gd").new()
   tree.name="AuroraNorthernTree"
   world.add_child(tree)
-  tree.setup(expansion)
+  tree.setup(expansion,grounded_beds)
  var landscape=preload("res://scripts/aurora_landscape.gd").new()
  landscape.name="AuroraLandscape"
  world.add_child(landscape)

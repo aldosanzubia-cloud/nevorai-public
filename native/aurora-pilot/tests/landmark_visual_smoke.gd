@@ -13,7 +13,7 @@ func run():
  root.add_child(m)
  for i in range(30):await physics_frame
  var ctx=m.world.get_node("OriginalWorldContext")
- check(ctx.removed_tower_faces==22 and ctx.removed_market_faces==160,"only exact source faces replaced")
+ check(ctx.removed_tower_faces==22 and ctx.removed_market_faces==160 and ctx.removed_planter_faces==20,"only exact source faces replaced")
  var tower=m.world.get_node("AuroraTowerArt")
  var mesh:Mesh=tower.get_node("RecessedGlassAndStone").mesh
  var aabb:=mesh.get_aabb()
@@ -30,7 +30,7 @@ func run():
  var tree=m.world.get_node("AuroraNorthernTree")
  var tree_mesh:Mesh=tree.get_node("RootedTrunkAndForks").mesh
  var taabb:=tree_mesh.get_aabb()
- check(count_triangles(tree_mesh)==tree.triangles and tree.triangles<=160,"bounded trunk geometry")
+ check(count_triangles(tree_mesh)==tree.triangles and tree.triangles==260,"bounded trunk geometry")
  check(taabb.position.y<tree.root_y+.01 and taabb.end.y>4.2 and tree.trunk_top.distance_to(Vector3(-6.94,4.15,8.31))<.01,"root connected to canopy")
  check(is_equal_approx(tree.root_y,m.expansion.ground_height(-6.5,7)+.25),"embedded in original planter")
  check(tree.find_children("*","CollisionShape3D",true,false).size()==0,"no new tree collider")

@@ -49,6 +49,6 @@ func run():
  var tex:Texture2D=earth.get_active_material(0).albedo_texture
  var img:=tex.get_image()
  check(tex.resource_path=="res://assets/terrain/aurora-earth-layers-v15.png" and img.is_compressed() and img.get_mipmap_count()==10 and img.get_width()==1024,"actual compressed baked layer and full mips")
- check(earth.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()==1335,"same earth geometry")
+ check(earth.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()==1215,"earth geometry exact except twenty replaced planter faces")
  print("PASS V13 live tuning config; ACES .90/2, horizon-derived ambient .73/.90, contact visible ",selected," ×36 triangles and grounded-only, ground 699064 encoded bytes, fog31..90m .26/.38; no GPU/FPS evidence")
  quit(0)

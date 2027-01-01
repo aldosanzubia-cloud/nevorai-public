@@ -9,15 +9,15 @@
   },
   "README.md": {
     "bytes": 1526,
-    "sha256": "b7ed5e8af9a84c78ad6a2e27104c5a700eb68266297d82a276e644aaa1e86166"
+    "sha256": "a5d72bf2f94fdd48076019b9ad13db57c4eef2ca86203a71990a40cabd50803f"
   },
   "THIRD_PARTY_NOTICES.md": {
     "bytes": 3118,
     "sha256": "0829ec7c8c80f3c10d9b2155fdbcc825a0ef57c5854b4a777c0a1afa0bcf1135"
   },
   "native/aurora-pilot/README.md": {
-    "bytes": 3960,
-    "sha256": "89162d6671c0acfbb1fe0ec9d565760e918103a138bbb55822f44443402519a6"
+    "bytes": 4089,
+    "sha256": "b8887cc55ce5d245132b204b01354ecbc9229c93cde455a75bfb806b5589c29a"
   },
   "native/aurora-pilot/asset-source/.gdignore": {
     "bytes": 0,
@@ -499,6 +499,10 @@
     "bytes": 3520,
     "sha256": "1b9d31f8c28a122440ed75340323bf5390c72c9f9eb19f69916f1b4ed432147a"
   },
+  "native/aurora-pilot/docs/V29_PLANTER_BEDS.md": {
+    "bytes": 688,
+    "sha256": "03c2adc608fd7a077fe1f4ec1d4944c252825ad96e84283221256ac7fd6a6c62"
+  },
   "native/aurora-pilot/docs/provenance/market-lab.json": {
     "bytes": 11061,
     "sha256": "544b60d15b8a674e861cfcff0d4ebe65b0ed992b719f9a173bf7b3697fafa695"
@@ -517,11 +521,11 @@
   },
   "native/aurora-pilot/export_presets.cfg": {
     "bytes": 1749,
-    "sha256": "1eaf5be83c3e1b78b2f6545169885713bf237883fb4211abd58685326a9b5f24"
+    "sha256": "0bf575d1140161341f83c7331c9e3f22adc2f50fcc09def2d6bd0882428b68fc"
   },
   "native/aurora-pilot/main.gd": {
-    "bytes": 54638,
-    "sha256": "300935e389dc90fd35d08cdd6cbfc669bc060ceea3cd1e0698726cea2f5cae5e"
+    "bytes": 54942,
+    "sha256": "970a5558862ee3079684383bf930952f451f313525c8af1c86776b78ba5d5462"
   },
   "native/aurora-pilot/main.gd.uid": {
     "bytes": 20,
@@ -632,8 +636,8 @@
     "sha256": "11578aabf2d50de4db856c0747370dce3821dfa28171f783e26a1d5b18dfc12b"
   },
   "native/aurora-pilot/scripts/aurora_context.gd": {
-    "bytes": 10848,
-    "sha256": "58a5a0efd8f2c735e4898758aaa6f3540046f07872d20f946bf5aff6fb671a9f"
+    "bytes": 11226,
+    "sha256": "715c5c416c559b552590f5405b74dadc86ae746dde581856cbe855369f49002f"
   },
   "native/aurora-pilot/scripts/aurora_context.gd.uid": {
     "bytes": 20,
@@ -784,8 +788,8 @@
     "sha256": "1fdb2d75379eb8fca459d4d0f445cc4fd640f8107b51c69b5277825455e33d45"
   },
   "native/aurora-pilot/scripts/aurora_north_tree.gd": {
-    "bytes": 2018,
-    "sha256": "472f90ed84398335c9f306423efe04cf3b942eb904d98b217d036896b8ad2b1a"
+    "bytes": 3343,
+    "sha256": "8aa08167300acf78389fda2a481d0a3718cdb0cb699c96bd76987e85d743515e"
   },
   "native/aurora-pilot/scripts/aurora_north_tree.gd.uid": {
     "bytes": 19,
@@ -798,6 +802,14 @@
   "native/aurora-pilot/scripts/aurora_phone.gd.uid": {
     "bytes": 19,
     "sha256": "9a9fb1ea9e8940fadcf154c785956a60e0929326d9402bda46562dd435cef0b0"
+  },
+  "native/aurora-pilot/scripts/aurora_planter_beds.gd": {
+    "bytes": 4289,
+    "sha256": "b4b651696f61dd23f5f2f1a8517a39ceb92c63aef3245a385d4d20b02277fbd2"
+  },
+  "native/aurora-pilot/scripts/aurora_planter_beds.gd.uid": {
+    "bytes": 20,
+    "sha256": "f662373ee1e9fb1a46837a23eed9f9a47acca6855f04f89970a14a4adeb58283"
   },
   "native/aurora-pilot/scripts/aurora_spatial_audio.gd": {
     "bytes": 7522,
@@ -1136,8 +1148,8 @@
     "sha256": "bd0f4ff6003a65086ce9403b6a5e2f4cee1a431b8b975d845d1ae7a2fc5eba87"
   },
   "native/aurora-pilot/tests/landmark_visual_smoke.gd": {
-    "bytes": 2756,
-    "sha256": "719dcfde246aa956bbc93ce7fca61946b64b1f2ec2a5979d301a4c188fadaa5f"
+    "bytes": 2790,
+    "sha256": "734a4177343e2e7e7b415f432a26a9b0fb28c71d1ae418c9f9c4eef1dc9be5db"
   },
   "native/aurora-pilot/tests/landmark_visual_smoke.gd.uid": {
     "bytes": 20,
@@ -1223,6 +1235,14 @@
     "bytes": 20,
     "sha256": "8df7552ba31691cd128c6928a044399f83ee5f2344304ecf890a2d6d142e2c87"
   },
+  "native/aurora-pilot/tests/planter_beds_smoke.gd": {
+    "bytes": 5995,
+    "sha256": "d45a8ee33f6a82f040cde73158605169b9de9016bdbd53f104b34c8dba1117e6"
+  },
+  "native/aurora-pilot/tests/planter_beds_smoke.gd.uid": {
+    "bytes": 20,
+    "sha256": "ff4ca3c97363caf71398ed6a86d03d7c81cda353045ae9b71c2edd13718c3f8b"
+  },
   "native/aurora-pilot/tests/resident_animation_cadence_smoke.gd": {
     "bytes": 3857,
     "sha256": "2bd2a5e580998d8bc6861e841c236a987eaf55993ce952a724ad7db40d8034a9"
@@ -1284,8 +1304,8 @@
     "sha256": "59692fa36bac4469746b502e2cb5c47df6ab85befc25db4cafacbe0289740c9f"
   },
   "native/aurora-pilot/tests/texture_import_smoke.gd": {
-    "bytes": 7387,
-    "sha256": "8832b42cd65904a08313192a20216b23b341c7a139e68cf2a84d311c1637e11e"
+    "bytes": 7447,
+    "sha256": "471bfd13bc03885e198ba4a880b0dba745931deb7b5c46a524b12c5d10527afa"
   },
   "native/aurora-pilot/tests/texture_import_smoke.gd.uid": {
     "bytes": 20,
@@ -1312,8 +1332,8 @@
     "sha256": "8f55564cc63be7d062bbf88d318c45332970803f2840f85f6c5c52674091cb1c"
   },
   "native/aurora-pilot/tests/visual_tuning_smoke.gd": {
-    "bytes": 3799,
-    "sha256": "4527368034fbc895a1343ee1a46c0abafe3fe0a175993eb72329cec333906c70"
+    "bytes": 3837,
+    "sha256": "b81b486c851eedf8637214f09c61f0fafc9c907a1be6b6c98aece86f135f89c2"
   },
   "native/aurora-pilot/tests/visual_tuning_smoke.gd.uid": {
     "bytes": 18,
