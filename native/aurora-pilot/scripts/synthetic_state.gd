@@ -51,17 +51,18 @@ func _has_exact_keys(d:Dictionary,keys:Array)->bool:
 func validate_snapshot(d:Dictionary)->bool:
  var keys:Array=["schema_version","kind","revision","city","credits","xp","gear","log","local_market_stock","residents"]
  var version:Variant=d.get("schema_version")
- if typeof(version)!=TYPE_INT or version<1 or version>11:return false
+ if typeof(version)!=TYPE_INT or version<1 or version>12:return false
  if version>=2:keys.append_array(["discovery_receipt","resources"])
  if version>=3:keys.append("garden")
  if version>=4:keys.append("works")
  if version>=5:keys.append("health")
- if version==6 or (version==7 and d.has("civic")) or version==8 or ((version==9 or version==10) and d.has("civic")) or version==11:keys.append("civic")
+ if version==6 or (version==7 and d.has("civic")) or version==8 or ((version==9 or version==10 or version==12) and d.has("civic")) or version==11:keys.append("civic")
  if version==7 or (version>=8 and d.has("meteorite")):keys.append("meteorite")
  if version==8 or (version>=9 and d.has("commission")):keys.append("commission")
  if version==9 or (version>=10 and d.has("fabrication")):keys.append("fabrication")
  if version==10 or (version>=11 and d.has("impact_quest")):keys.append("impact_quest")
- if version==11:keys.append("city_hall")
+ if version==11 or (version>=12 and d.has("city_hall")):keys.append("city_hall")
+ if version==12:keys.append("bank")
  if not _has_exact_keys(d,keys) or d.get("kind")!="native.synthetic" or d.get("city")!="0-0":return false
  if typeof(d.get("credits"))!=TYPE_INT or typeof(d.get("revision"))!=TYPE_INT or typeof(d.get("xp"))!=TYPE_INT:return false
  var owned:Variant=d.get("gear")
@@ -126,7 +127,7 @@ func validate_snapshot(d:Dictionary)->bool:
    if record.condition!=("fatigued" if fatigued else "well") or record.vitality!=((72 if person=="player" else 75) if fatigued else 100):return false
    any_episode=any_episode or record.episodes>0
   if version==5 and not any_episode:return false
- if (version==6 or (version==7 and d.has("civic")) or version==8 or ((version==9 or version==10) and d.has("civic")) or version==11) and not civic_valid(d.get("civic")):return false
+ if (version==6 or (version==7 and d.has("civic")) or version==8 or ((version==9 or version==10 or version==12) and d.has("civic")) or version==11) and not civic_valid(d.get("civic")):return false
  if (version==7 or (version>=8 and d.has("meteorite"))) and not meteorite_valid(d.get("meteorite")):return false
  if version>=8 and d.has("commission"):
   if not d.has("civic") or d.civic.stage!="complete" or not commission_valid(d.get("commission")):return false
@@ -144,12 +145,18 @@ func validate_snapshot(d:Dictionary)->bool:
   if recorded and owned!=["scanner"]:return false
   expected_revision+=1+int(recorded)
   expected_xp+=IMPACT_QUEST_XP if recorded else 0
- if version==11:
+ if version==11 or (version>=12 and d.has("city_hall")):
   if not d.has("civic") or not city_hall_valid(d.get("city_hall")):return false
   expected_revision+=1
- if d.credits!=expected_credits or d.revision!=expected_revision or d.xp!=expected_xp:return false
+ var bank_balance:=0
+ if version==12:
+  if not bank_valid(d.get("bank")):return false
+  bank_balance=d.bank.balance
+  expected_revision+=d.bank.seq
+ if d.credits<0 or d.credits+bank_balance!=expected_credits or d.revision!=expected_revision or d.xp!=expected_xp:return false
  var logs:Variant=d.get("log")
  if typeof(logs)!=TYPE_ARRAY or logs.size()!=d.revision+1:return false
+ if version==12 and not bank_history_valid(d.bank,logs):return false
  for e in logs:
   if typeof(e)!=TYPE_DICTIONARY or typeof(e.get("text"))!=TYPE_STRING or e.text.length()>120 or e.get("year")!=1:return false
  var stock:Variant=d.get("local_market_stock")
@@ -614,3 +621,77 @@ func city_hall_request_civic_work(player_pos:Vector2,officer_pos:Vector2,grounde
  next.revision+=1
  next.log.push_front({"text":"Ayuntamiento: obra municipal del taller solicitada con Elena Solís.","year":1})
  return validate_snapshot(next) and apply_change(next)
+
+# Schema 12 is opt-in only when the player confirms a real Vélix deposit or
+# withdrawal at Banco de Aurora. Conserves wallet + bank total exactly; no
+# loans, no interest, no real money, and sequence-guarded against duplicates.
+const BANK_POINT:=Vector2(7.35,13.0)
+const BANK_COUNTER_POINT:=Vector2(6.55,13.0)
+const BANK_ACCESS_RADIUS:=2.45
+const BANK_OFFICER:="mateo"
+const BANK_OFFICER_BOUNDS:=Rect2(6.85,11.4,1.9,3.2)
+# Access is on the west/customer side of the counter, through the west entrance.
+const BANK_CUSTOMER_SIDE:=Rect2(4.05,11.75,2.66,2.5)
+const BANK_MAX_TOTAL:=180+ECHO_REWARD+FAB_SALE
+func bank_row(balance:int=0,deposits:int=0,withdrawals:int=0,seq:int=0)->Dictionary:
+ return {"balance":balance,"deposits":deposits,"withdrawals":withdrawals,"seq":seq}
+func bank_snapshot()->Dictionary:
+ return state.get("bank",bank_row()).duplicate(true)
+func bank_valid(data:Variant)->bool:
+ if typeof(data)!=TYPE_DICTIONARY or not _has_exact_keys(data,["balance","deposits","withdrawals","seq"]):return false
+ for key in ["balance","deposits","withdrawals","seq"]:
+  if typeof(data[key])!=TYPE_INT:return false
+ if data.balance<0 or data.balance>BANK_MAX_TOTAL or data.deposits<1 or data.deposits>2147483647 or data.withdrawals<0 or data.withdrawals>2147483647:return false
+ if data.seq!=data.deposits+data.withdrawals or data.seq>2147483647:return false
+ if data.withdrawals==0 and data.balance<data.deposits:return false
+ return true
+# Verify the existing human-readable bank receipts, not just counters. This
+# is consistency validation, not authentication against arbitrary save editing.
+func bank_history_valid(row:Dictionary,logs:Array)->bool:
+ var bal:=0
+ var deposits:=0
+ var withdrawals:=0
+ for i in range(logs.size()-1,-1,-1):
+  var entry:Variant=logs[i]
+  if not (entry is Dictionary) or not (entry.get("text") is String):return false
+  var msg:String=entry.text
+  var deposit:=msg.begins_with("Depositaste ")
+  var withdraw:=msg.begins_with("Retiraste ")
+  if not deposit and not withdraw:continue
+  var prefix:="Depositaste " if deposit else "Retiraste "
+  const suffix:=" Vélix del Banco de Aurora."
+  var tail:=" Vélix en el Banco de Aurora." if deposit else suffix
+  if not msg.ends_with(tail):return false
+  var amount_text:=msg.substr(prefix.length(),msg.length()-prefix.length()-tail.length())
+  if amount_text.length()<1 or amount_text.length()>str(BANK_MAX_TOTAL).length() or not amount_text.is_valid_int():return false
+  var amount:=amount_text.to_int()
+  if amount<1 or amount>BANK_MAX_TOTAL or amount_text!=str(amount):return false
+  bal+=amount if deposit else -amount
+  if bal<0 or bal>BANK_MAX_TOTAL:return false
+  deposits+=int(deposit)
+  withdrawals+=int(withdraw)
+ return bal==row.balance and deposits==row.deposits and withdrawals==row.withdrawals
+static func bank_position_valid(pos:Vector2)->bool:
+ return pos.is_finite() and BANK_CUSTOMER_SIDE.has_point(pos) and pos.distance_to(BANK_COUNTER_POINT)<=BANK_ACCESS_RADIUS
+func bank_transfer(kind:String,amount:int,expected_seq:int,player_pos:Vector2,officer_pos:Vector2,grounded:bool,visible_line:bool,confirmed:bool,expected_revision:int)->bool:
+ if kind not in ["deposit","withdraw"] or amount<=0 or not grounded or not visible_line or not confirmed:return false
+ if not player_pos.is_finite() or not officer_pos.is_finite():return false
+ if not bank_position_valid(player_pos) or not BANK_OFFICER_BOUNDS.has_point(officer_pos):return false
+ var current:Dictionary=bank_snapshot()
+ if expected_seq!=current.seq or expected_revision!=state.revision or current.seq>=2147483647:return false
+ if kind=="deposit" and amount>state.credits:return false
+ if kind=="withdraw" and amount>current.balance:return false
+ var next:=state.duplicate(true)
+ next.schema_version=maxi(state.schema_version,12)
+ if not next.has("works"):next.works=empty_works()
+ if not next.has("health"):next.health={"player":empty_health(),"sair":empty_health()}
+ var next_balance:int=current.balance+amount if kind=="deposit" else current.balance-amount
+ next.credits=state.credits-amount if kind=="deposit" else state.credits+amount
+ var next_deposits:int=current.deposits+(1 if kind=="deposit" else 0)
+ var next_withdrawals:int=current.withdrawals+(1 if kind=="withdraw" else 0)
+ next.bank=bank_row(next_balance,next_deposits,next_withdrawals,current.seq+1)
+ next.revision+=1
+ var msg:String=("Depositaste %d Vélix en el Banco de Aurora." if kind=="deposit" else "Retiraste %d Vélix del Banco de Aurora.") % amount
+ next.log.push_front({"text":msg,"year":1})
+ return validate_snapshot(next) and apply_change(next)
+

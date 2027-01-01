@@ -41,7 +41,7 @@ static func catalog() -> Array[Dictionary]:
  return [
   {"id": "city_hall", "name": "Ayuntamiento de Aurora", "status": "active", "officer": "Elena Solís", "responsibility": "Puesto de gobierno ficticio, estado local del distrito y solicitudes de obra municipal"},
   {"id": "clinic", "name": "Clínica de Lúmina", "status": "active", "officer": "Nara", "responsibility": "Salud ciudadana, recuperación de fatiga y despacho médico presencial"},
-  {"id": "bank", "name": "Banco de Aurora", "status": "planned", "officer": "", "responsibility": "Tesorería municipal, crédito y reservas de Vélix"},
+  {"id": "bank", "name": "Banco de Aurora", "status": "active", "officer": "Mateo Vidal", "responsibility": "Depósitos y retiros ficticios de Vélix; sin préstamos ni intereses"},
   {"id": "security", "name": "Seguridad Cívica", "status": "planned", "officer": "", "responsibility": "Vigilancia de corredores y respuesta de orden local"},
   {"id": "civil_protection", "name": "Protección Civil", "status": "planned", "officer": "", "responsibility": "Alertas climáticas, refugios y coordinación ante impactos"},
   {"id": "fire_service", "name": "Bomberos de Aurora", "status": "planned", "officer": "", "responsibility": "Prevención y control de incendios urbanos y forestales"},
@@ -141,7 +141,7 @@ static func report_pages(snap:Dictionary)->Array[Dictionary]:
  var em_txt:String=EMERGENCY_PHASE_LABELS.get(snap.emergency_phase,String(snap.emergency_phase))
  var shelter_txt:String="Restaurado" if works.built else "Pendiente (%d madera / %d piedra)"%[works.wood,works.stone]
  var pages:Array[Dictionary]=[
-  {"title":"Ciudad","text":"Clima: %s\nVélix del jugador: %d\nMercado: %.2f/80 u.\nSair: %s · %d provisiones\nHuerto: %s (%d%%)"%[snap.weather_name,snap.credits,snap.market_stock,{"market":"Al mercado","return":"Vuelve a casa","rest":"Descansa"}.get(snap.sair_goal,snap.sair_goal),snap.sair_supply,GARDEN_STAGE_LABELS.get(snap.garden_stage,snap.garden_stage),snap.garden_growth_pct]},
+  {"title":"Ciudad","text":"Clima: %s\nVélix en cartera: %d\nMercado: %.2f/80 u.\nSair: %s · %d provisiones\nHuerto: %s (%d%%)"%[snap.weather_name,snap.credits,snap.market_stock,{"market":"Al mercado","return":"Vuelve a casa","rest":"Descansa"}.get(snap.sair_goal,snap.sair_goal),snap.sair_supply,GARDEN_STAGE_LABELS.get(snap.garden_stage,snap.garden_stage),snap.garden_growth_pct]},
   {"title":"Taller municipal","text":"Obra: %s\nInstalado: %d/3 u. · Depósito: %d\nEn tránsito: %d u.\nRegistro: %s"%[civic_txt,civic.installed,civic.stock,civic.collector+civic.builder,"Ayuntamiento" if not String(snap.city_hall.work_id).is_empty() else ("Oren / Maia" if civic.stage!="idle" else "Sin solicitud")]},
   {"title":"Otras obras","text":"Refugio: %s\nPabellón: %s\nKit de materiales: %s\nImpacto: %s"%[shelter_txt,comm_txt,"Vendido" if fab.sold else ("Fabricado" if fab.crafted else "Pendiente"),"Registrado" if snap.impact_quest_stage=="recorded" else ("Pendiente de investigar" if snap.meteorite_impacted else "Sin impacto")]},
   {"title":"Servicios","text":"Clínica: %s\nExplorador: %d%% · Sair: %d%%\nTratamientos: %d\nDespachos Nara (sesión): %d · Finalizados: %d"%[em_txt,ph.vitality,sh.vitality,ph.treatments+sh.treatments,snap.emergency_dispatches,snap.emergency_completed]},
