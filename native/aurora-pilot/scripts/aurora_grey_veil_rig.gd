@@ -95,12 +95,15 @@ var _last_visible_floor_y: float = 0.0
 
 var _gcache_valid: bool = false
 var _gcache_floor_key: int = -1
+var _gcache_uniform_floor: bool = false
 var _gcache_lod: int = -1
 var _gcache_pos: Vector3 = Vector3.ZERO
 var _gcache_yaw: float = 0.0
+var _gcache_basis: Basis = Basis.IDENTITY
 var _gcache_extra_lift: float = 0.0
 var _gcache_bone_origins: PackedVector3Array = PackedVector3Array()
-var _gcache_bone_up_y: PackedFloat32Array = PackedFloat32Array()
+var _gcache_bone_up: PackedVector3Array = PackedVector3Array()
+var _gcache_support_poses: Array[Transform3D] = []
 var _deformed_pw_cache: PackedVector3Array = PackedVector3Array()
 
 
@@ -316,7 +319,7 @@ func setup(role_name: String, accent_color: Color) -> bool:
 			cb_list.append(ci)
 	_contact_bone_ids = PackedInt32Array(cb_list)
 	_gcache_bone_origins.resize(_contact_bone_ids.size())
-	_gcache_bone_up_y.resize(_contact_bone_ids.size())
+	_gcache_bone_up.resize(_contact_bone_ids.size())
 
 	_build_role_armor()
 	_build_contact_shadow()
@@ -1146,6 +1149,9 @@ func _build_skin_support_cache() -> void:
 	_bind_xform_cache.resize(bind_n)
 	for i in range(bind_n):
 		_bind_xform_cache[i] = Transform3D.IDENTITY
+	_gcache_support_poses.resize(_support_bind_ids.size())
+	for i in range(_support_bind_ids.size()):
+		_gcache_support_poses[i] = Transform3D.IDENTITY
 	_deformed_pw_cache.resize(max_support_cnt)
 
 
@@ -1154,9 +1160,14 @@ var _bind_xform_cache: Array[Transform3D] = []
 
 func _ground_rig_to_floor(_pose_mode: String, extra_lift: float = 0.0) -> void:
 	## Grounds the active LOD's real deformed (LBS-skinned) lower-body vertices cleanly onto
-	## the visible pavement/medallion/curb surface via XZ spatial vertical rays, skipping work
-	## ONLY when floor visibility state, LOD, actor XZ/yaw, extra_lift, and all contact leg
-	## bones are unchanged.
+	## the visible pavement/medallion/curb surface via XZ spatial vertical rays.
+	## Cache policy:
+	##   - Strictly inside a proven uniform horizontal region with >= 25 mm XZ safety margin
+	##     (_gcache_uniform_floor == true): tiny sub-millimeter tolerances are mathematically
+	##     unable to cross any step/curb discontinuity.
+	##   - Near ANY non-uniform cell, curb, medallion edge, mixed floor, or uncertain transform
+	##     (_gcache_uniform_floor == false): NEVER reuse an approximate cache; require exact
+	##     zero-delta equality on actor transform, lift, and all lower-body support bone poses.
 	if not is_inside_tree() or not is_instance_valid(rig) or not is_instance_valid(skeleton):
 		return
 	var lv: int = clampi(selected_level, 0, 2)
@@ -1168,22 +1179,37 @@ func _ground_rig_to_floor(_pose_mode: String, extra_lift: float = 0.0) -> void:
 	var t_skin0 := Time.get_ticks_usec()
 	var cur_gpos: Vector3 = global_position
 	var cur_yaw: float = global_rotation.y
+	var cur_basis: Basis = global_transform.basis
 	var cur_floor_key: int = _get_floor_state_key()
 	var cb_n: int = _contact_bone_ids.size()
+	var sb_n: int = _support_bind_ids.size()
 
-	# Exact pose/position/floor-visibility cache check: invalidates immediately on ANY detail toggle even when stationary
-	if _gcache_valid and cur_floor_key >= 0 and _gcache_floor_key == cur_floor_key and _gcache_lod == lv and absf(extra_lift - _gcache_extra_lift) < 0.0002 and cur_gpos.distance_squared_to(_gcache_pos) < 1e-6 and absf(cur_yaw - _gcache_yaw) < 0.004:
-		var bones_unchanged := true
-		for i in range(cb_n):
-			var gp: Transform3D = skeleton.get_bone_global_pose(_contact_bone_ids[i])
-			var co: Vector3 = _gcache_bone_origins[i]
-			if absf(gp.origin.y - co.y) > 0.0006 or absf(gp.origin.x - co.x) > 0.005 or absf(gp.origin.z - co.z) > 0.005 or absf(gp.basis.y.y - _gcache_bone_up_y[i]) > 0.004:
-				bones_unchanged = false
-				break
-		if bones_unchanged:
-			ground_cache_hits += 1
-			total_ground_skin_usec += Time.get_ticks_usec() - t_skin0
-			return
+	if _gcache_valid and cur_floor_key >= 0 and _gcache_floor_key == cur_floor_key and _gcache_lod == lv:
+		if _gcache_uniform_floor:
+			if absf(extra_lift - _gcache_extra_lift) < 0.0002 and absf(cur_gpos.y - _gcache_pos.y) < 0.0002 and cur_gpos.distance_squared_to(_gcache_pos) < 1e-6 and absf(cur_yaw - _gcache_yaw) < 0.004 and cur_basis.y.distance_squared_to(_gcache_basis.y) < 1e-6:
+				var bones_unchanged := true
+				for i in range(cb_n):
+					var gp: Transform3D = skeleton.get_bone_global_pose(_contact_bone_ids[i])
+					var co: Vector3 = _gcache_bone_origins[i]
+					if absf(gp.origin.y - co.y) > 0.0006 or absf(gp.origin.x - co.x) > 0.005 or absf(gp.origin.z - co.z) > 0.005 or gp.basis.y.distance_squared_to(_gcache_bone_up[i]) > 0.000064:
+						bones_unchanged = false
+						break
+				if bones_unchanged:
+					ground_cache_hits += 1
+					total_ground_skin_usec += Time.get_ticks_usec() - t_skin0
+					return
+		else:
+			if extra_lift == _gcache_extra_lift and cur_gpos == _gcache_pos and cur_yaw == _gcache_yaw and cur_basis == _gcache_basis and _gcache_support_poses.size() == sb_n:
+				var exact_bones := true
+				for i in range(sb_n):
+					var si: int = _skin_bind_skel_idx[_support_bind_ids[i]]
+					if si >= 0 and skeleton.get_bone_global_pose(si) != _gcache_support_poses[i]:
+						exact_bones = false
+						break
+				if exact_bones:
+					ground_cache_hits += 1
+					total_ground_skin_usec += Time.get_ticks_usec() - t_skin0
+					return
 
 	ground_cache_misses += 1
 	# Compute unlifted skeleton world transform WITHOUT dirtying rig.position.y mid-frame
@@ -1241,26 +1267,36 @@ func _ground_rig_to_floor(_pose_mode: String, extra_lift: float = 0.0) -> void:
 		return
 
 	# Exact O(1) uniform-footprint fast path when all 1x1 m cells under the actor share one proven flat height;
-	# otherwise cast exact vertical rays beneath every near-floor support vertex (with exact max_y cell pruning).
+	# otherwise cast exact vertical rays beneath every near-floor support vertex (with exact max_y cell pruning
+	# ONLY under the horizontal fixed-plaza precondition; non-identity transforms disable pruning completely).
 	var max_req_lift: float
 	var floor_under_min: float
 	var shadow_vis_y: float = -999.0
 	var has_floor_grid: bool = (_floor_node != null and is_instance_valid(_floor_node) and _floor_node.has_method("get_uniform_floor_y_for_aabb"))
-	var uni_y: float = _floor_node.get_uniform_floor_y_for_aabb(minf(min_x, cur_gpos.x), maxf(max_x, cur_gpos.x), minf(min_z, cur_gpos.z), maxf(max_z, cur_gpos.z)) if has_floor_grid else -999.0
+	var plaza_horizontal: bool = (has_floor_grid and _floor_node.global_transform.basis == Basis.IDENTITY)
+	var aabb_min_x: float = minf(min_x, cur_gpos.x)
+	var aabb_max_x: float = maxf(max_x, cur_gpos.x)
+	var aabb_min_z: float = minf(min_z, cur_gpos.z)
+	var aabb_max_z: float = maxf(max_z, cur_gpos.z)
+	var uni_y: float = _floor_node.get_uniform_floor_y_for_aabb(aabb_min_x, aabb_max_x, aabb_min_z, aabb_max_z) if plaza_horizontal else -999.0
+	var cache_uniform_safe: bool = false
 	if uni_y > -500.0:
 		max_req_lift = uni_y - low_all.y
 		floor_under_min = uni_y
 		shadow_vis_y = uni_y
+		# Only allow sub-millimeter tolerant caching if a ±25 mm expanded footprint is ALSO proven uniform at uni_y
+		var uni_pad_y: float = _floor_node.get_uniform_floor_y_for_aabb(aabb_min_x - 0.025, aabb_max_x + 0.025, aabb_min_z - 0.025, aabb_max_z + 0.025)
+		cache_uniform_safe = (uni_pad_y > -500.0 and absf(uni_pad_y - uni_y) <= 1e-5)
 	else:
 		var vis_all: float = _sample_visible_floor_y(low_all)
 		max_req_lift = vis_all - low_all.y
 		floor_under_min = vis_all
-		var near_floor_cap: float = low_all.y + 0.055
+		var near_floor_cap: float = (low_all.y + 0.055) if plaza_horizontal else INF
 		for i in range(vert_n):
 			var pw: Vector3 = _deformed_pw_cache[i]
 			if pw.y > near_floor_cap:
 				continue
-			if has_floor_grid and (_floor_node.get_cell_max_floor_y(pw) - pw.y) <= max_req_lift:
+			if plaza_horizontal and (_floor_node.get_cell_max_floor_y(pw) - pw.y) <= max_req_lift:
 				continue
 			var vis_i: float = _sample_visible_floor_y(pw)
 			var req_i: float = vis_i - pw.y
@@ -1280,17 +1316,26 @@ func _ground_rig_to_floor(_pose_mode: String, extra_lift: float = 0.0) -> void:
 		if absf(shadow_y - contact_shadow.position.y) > 0.0002:
 			contact_shadow.position.y = shadow_y
 
-	# Save exact grounding cache snapshot including live floor visibility state
-	_gcache_valid = (cur_floor_key >= 0)
+	# Save grounding cache snapshot (tolerant only inside ±25 mm proven uniform flat region; exact zero-delta near edges; never cached on non-horizontal plaza)
+	_gcache_valid = (cur_floor_key >= 0 and plaza_horizontal)
 	_gcache_floor_key = cur_floor_key
+	_gcache_uniform_floor = cache_uniform_safe
 	_gcache_lod = lv
 	_gcache_pos = cur_gpos
 	_gcache_yaw = cur_yaw
+	_gcache_basis = cur_basis
 	_gcache_extra_lift = extra_lift
-	for i in range(cb_n):
-		var gp: Transform3D = skeleton.get_bone_global_pose(_contact_bone_ids[i])
-		_gcache_bone_origins[i] = gp.origin
-		_gcache_bone_up_y[i] = gp.basis.y.y
+	if cache_uniform_safe:
+		for i in range(cb_n):
+			var gp: Transform3D = skeleton.get_bone_global_pose(_contact_bone_ids[i])
+			_gcache_bone_origins[i] = gp.origin
+			_gcache_bone_up[i] = gp.basis.y
+	else:
+		if _gcache_support_poses.size() != sb_n:
+			_gcache_support_poses.resize(sb_n)
+		for i in range(sb_n):
+			var si: int = _skin_bind_skel_idx[_support_bind_ids[i]]
+			_gcache_support_poses[i] = skeleton.get_bone_global_pose(si) if si >= 0 else Transform3D.IDENTITY
 
 	total_ground_ray_usec += Time.get_ticks_usec() - t_ray0
 

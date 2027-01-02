@@ -636,19 +636,79 @@ func _raycast_local_cell_tris(lx: float, lz: float, cell_tris: PackedInt32Array,
 	return best_y if is_finite(best_y) else 0.0
 
 
-func _tri_covers_cell_exact(ti: int, x0: float, z0: float, x1: float, z1: float) -> bool:
-	## Because every triangle is convex, a single flat triangle strictly covers 100% of
-	## [x0, x1]x[z0, z1] (with a 1 mm safety margin against boundary rounding) iff all 4
-	## expanded cell corners hit that exact same triangle via Geometry3D.
-	var v0: Vector3 = _tri_v0[ti]
-	var v1: Vector3 = _tri_v1[ti]
-	var v2: Vector3 = _tri_v2[ti]
-	if absf(v0.y - v1.y) > 1e-5 or absf(v0.y - v2.y) > 1e-5:
+func _clip_poly_halfplane(poly: Array[Vector2], axis: int, bound: float, keep_ge: bool) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var n: int = poly.size()
+	if n == 0:
+		return out
+	for i in range(n):
+		var a: Vector2 = poly[i]
+		var b: Vector2 = poly[(i + 1) % n]
+		var va: float = a.x if axis == 0 else a.y
+		var vb: float = b.x if axis == 0 else b.y
+		var in_a: bool = (va >= bound) if keep_ge else (va <= bound)
+		var in_b: bool = (vb >= bound) if keep_ge else (vb <= bound)
+		if in_a:
+			out.append(a)
+			if not in_b:
+				var t: float = (bound - va) / (vb - va)
+				out.append(a.lerp(b, t))
+		elif in_b:
+			var t: float = (bound - va) / (vb - va)
+			out.append(a.lerp(b, t))
+	return out
+
+
+func _clip_tri_area_in_rect(ti: int, x0: float, z0: float, x1: float, z1: float) -> float:
+	## Exact 2D area of triangle ti intersected with [x0, x1] x [z0, z1] via Sutherland-Hodgman clipping.
+	var poly: Array[Vector2] = [
+		Vector2(_tri_v0[ti].x, _tri_v0[ti].z),
+		Vector2(_tri_v1[ti].x, _tri_v1[ti].z),
+		Vector2(_tri_v2[ti].x, _tri_v2[ti].z),
+	]
+	poly = _clip_poly_halfplane(poly, 0, x0, true)
+	poly = _clip_poly_halfplane(poly, 0, x1, false)
+	poly = _clip_poly_halfplane(poly, 1, z0, true)
+	poly = _clip_poly_halfplane(poly, 1, z1, false)
+	var m: int = poly.size()
+	if m < 3:
+		return 0.0
+	var area2: float = 0.0
+	for i in range(m):
+		var p: Vector2 = poly[i]
+		var q: Vector2 = poly[(i + 1) % m]
+		area2 += p.x * q.y - q.x * p.y
+	return absf(area2) * 0.5
+
+
+func _tri_sep_axis(a0: Vector2, a1: Vector2, a2: Vector2, b0: Vector2, b1: Vector2, b2: Vector2) -> bool:
+	var edges := [[a0, a1, a2], [a1, a2, a0], [a2, a0, a1]]
+	for e: Array in edges:
+		var p0: Vector2 = e[0]
+		var p1: Vector2 = e[1]
+		var p2: Vector2 = e[2]
+		var d: Vector2 = p1 - p0
+		var n := Vector2(-d.y, d.x)
+		if n.length_squared() < 1e-12:
+			continue
+		if (p2 - p0).dot(n) > 0.0:
+			n = -n
+		if (b0 - p0).dot(n) >= -1e-7 and (b1 - p0).dot(n) >= -1e-7 and (b2 - p0).dot(n) >= -1e-7:
+			return true
+	return false
+
+
+func _tris_overlap_2d_interior(ti: int, tj: int) -> bool:
+	var a0 := Vector2(_tri_v0[ti].x, _tri_v0[ti].z)
+	var a1 := Vector2(_tri_v1[ti].x, _tri_v1[ti].z)
+	var a2 := Vector2(_tri_v2[ti].x, _tri_v2[ti].z)
+	var b0 := Vector2(_tri_v0[tj].x, _tri_v0[tj].z)
+	var b1 := Vector2(_tri_v1[tj].x, _tri_v1[tj].z)
+	var b2 := Vector2(_tri_v2[tj].x, _tri_v2[tj].z)
+	if _tri_sep_axis(a0, a1, a2, b0, b1, b2):
 		return false
-	var m := 0.001
-	for pt: Vector2 in [Vector2(x0 - m, z0 - m), Vector2(x1 + m, z0 - m), Vector2(x0 - m, z1 + m), Vector2(x1 + m, z1 + m)]:
-		if _exact_hit_tri_local(Vector3(pt.x, 1.0, pt.y), ti) < -100.0:
-			return false
+	if _tri_sep_axis(b0, b1, b2, a0, a1, a2):
+		return false
 	return true
 
 
@@ -656,14 +716,14 @@ func _compute_uniform_cell_height(x0: float, z0: float, cell_tris: PackedInt32Ar
 	## Airtight mathematical uniformity proof (zero false positives):
 	## Marks a 1x1 m cell uniform at constant height h ONLY when:
 	##   1) No visible triangle overlapping the cell has max_y > h + 1e-6, AND
-	##   2) Either ONE single horizontal triangle at y == h covers all 4 corners of the cell
-	##      (exact by convexity of a triangle), OR ALL overlapping visible triangles are flat
-	##      at the exact same height h (e.g. pure courtyard slab interior) and cover all 4 corners.
+	##   2) Either a pairwise-disjoint set S of flat horizontal triangles at y == h covers
+	##      100% of the padded cell [x0-1mm, x1+1mm] x [z0-1mm, z1+1mm] (proven by exact
+	##      Sutherland-Hodgman clipped area sum == area(C_pad) + all 4 corners hitting S),
+	##      OR ALL overlapping visible triangles are flat at y == 0 inside the main courtyard slab.
 	var x1 := x0 + 1.0
 	var z1 := z0 + 1.0
 	var max_cell_y: float = -INF
 	var min_cell_y: float = INF
-	var single_cover := false
 	for ti: int in cell_tris:
 		if _tri_is_detail[ti] != 0 and not show_detail:
 			continue
@@ -675,17 +735,54 @@ func _compute_uniform_cell_height(x0: float, z0: float, cell_tris: PackedInt32Ar
 			min_cell_y = tmin
 	if not is_finite(max_cell_y):
 		return 0.0
-	# Check if any single flat triangle at max_cell_y covers all 4 corners
+
+	# Collect flat horizontal triangles at max_cell_y that actually intersect the padded cell
+	var m := 0.001
+	var px0 := x0 - m
+	var pz0 := z0 - m
+	var px1 := x1 + m
+	var pz1 := z1 + m
+	var pad_area := (px1 - px0) * (pz1 - pz0)
+	var top_tris: Array[int] = []
+	var area_sum: float = 0.0
 	for ti: int in cell_tris:
 		if _tri_is_detail[ti] != 0 and not show_detail:
 			continue
-		if absf(_tri_max_y[ti] - max_cell_y) <= 1e-5:
-			if _tri_covers_cell_exact(ti, x0, z0, x1, z1):
-				single_cover = true
+		var v0: Vector3 = _tri_v0[ti]
+		var v1: Vector3 = _tri_v1[ti]
+		var v2: Vector3 = _tri_v2[ti]
+		if absf(v0.y - max_cell_y) <= 1e-5 and absf(v1.y - max_cell_y) <= 1e-5 and absf(v2.y - max_cell_y) <= 1e-5:
+			var a: float = _clip_tri_area_in_rect(ti, px0, pz0, px1, pz1)
+			if a > 1e-9:
+				top_tris.append(ti)
+				area_sum += a
+
+	if not top_tris.is_empty() and area_sum >= pad_area - 1e-5:
+		# Verify pairwise disjointness of top_tris (no interior overlap that could inflate area_sum)
+		var disjoint := true
+		var tn: int = top_tris.size()
+		for i in range(tn):
+			for j in range(i + 1, tn):
+				if _tris_overlap_2d_interior(top_tris[i], top_tris[j]):
+					disjoint = false
+					break
+			if not disjoint:
 				break
-	if single_cover:
-		return max_cell_y
-	# Otherwise, ONLY allow uniform fast-path if ALL triangles in the cell share identical flat height
+		if disjoint:
+			var corners_ok := true
+			for pt: Vector2 in [Vector2(px0, pz0), Vector2(px1, pz0), Vector2(px0, pz1), Vector2(px1, pz1)]:
+				var hit_any := false
+				for ti: int in top_tris:
+					if _exact_hit_tri_local(Vector3(pt.x, 1.0, pt.y), ti) > -100.0:
+						hit_any = true
+						break
+				if not hit_any:
+					corners_ok = false
+					break
+			if corners_ok:
+				return max_cell_y
+
+	# Otherwise, ONLY allow uniform fast-path if ALL triangles in the cell share identical flat y == 0
 	# AND the cell sits strictly inside the main courtyard slab ([-11.98, +11.98] x [-12.58, +13.38])
 	if absf(max_cell_y - min_cell_y) <= 1e-5 and absf(max_cell_y) <= 1e-5:
 		if x0 >= -11.98 and x1 <= 11.98 and z0 >= -12.58 and z1 <= 13.38:
@@ -727,7 +824,7 @@ func _build_walkable_floor_cache() -> void:
 		_tri_max_y[i] = float(item[0])
 		_tri_is_detail[i] = int(item[4])
 
-	# Build 25x28 XZ spatial grid (1.0 m cells) with pre-sorted triangle indices + airtight uniform lookup
+	# Build 25x28 XZ spatial grid (1.0 m cells) with exact triangle-cell intersection + airtight uniform lookup
 	var total_cells := FLOOR_GRID_COLS * FLOOR_GRID_ROWS
 	_grid_cells.resize(total_cells)
 	_grid_uniform_y_base.resize(total_cells)
@@ -745,6 +842,8 @@ func _build_walkable_floor_cache() -> void:
 			var my_detail: float = 0.0
 			for ti in range(n):
 				if _tri_max_x[ti] < x0 or _tri_min_x[ti] > x1 or _tri_max_z[ti] < z0 or _tri_min_z[ti] > z1:
+					continue
+				if _clip_tri_area_in_rect(ti, x0 - 0.002, z0 - 0.002, x1 + 0.002, z1 + 0.002) <= 0.0:
 					continue
 				cell_list.append(ti)
 				var ty: float = _tri_max_y[ti]
@@ -800,13 +899,16 @@ func get_uniform_floor_y_for_aabb(min_x: float, max_x: float, min_z: float, max_
 
 func get_cell_max_floor_y(world_pos: Vector3) -> float:
 	## Exact mathematical upper bound on raycast_visible_floor_y(world_pos) for branch pruning.
+	## Precondition: the plaza is horizontal and fixed (global_transform.basis == Basis.IDENTITY).
+	## For any rotated/tilted/scaled or out-of-grid transform, returns INF so callers never prune
+	## and always fall back to exact vertical raycasts.
 	var gt: Transform3D = global_transform
 	if gt.basis != Basis.IDENTITY:
-		return gt.origin.y + 0.16
+		return INF
 	var cx: int = int(floorf((world_pos.x - gt.origin.x) - FLOOR_GRID_MIN_X))
 	var cz: int = int(floorf((world_pos.z - gt.origin.z) - FLOOR_GRID_MIN_Z))
 	if cx < 0 or cx >= FLOOR_GRID_COLS or cz < 0 or cz >= FLOOR_GRID_ROWS:
-		return gt.origin.y + 0.16
+		return INF
 	var show_detail: bool = is_instance_valid(detail_batch_node) and detail_batch_node.visible
 	var ci: int = cz * FLOOR_GRID_COLS + cx
 	return gt.origin.y + (_grid_max_y_detail[ci] if show_detail else _grid_max_y_base[ci])

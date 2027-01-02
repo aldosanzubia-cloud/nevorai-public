@@ -347,10 +347,67 @@ func _verify_deformed_vertex_grounding_all_lods(enc: Node3D, dt: float) -> void:
 		check(enc.kael.rig_ctrl.ground_cache_misses > misses_before_on, "Kael LOD%d stationary detail OFF->ON invalidates grounding cache immediately" % lv)
 		check(float(aud_on1.max_penetration_m) <= 0.004, "Kael LOD%d stationary detail OFF->ON zero curb penetration (pen=%.4fm)" % [lv, float(aud_on1.max_penetration_m)])
 		check(float(aud_v_on1.max_penetration_m) <= 0.004, "Vesper LOD%d stationary detail OFF->ON zero curb penetration (pen=%.4fm)" % [lv, float(aud_v_on1.max_penetration_m)])
-		# Next stationary frame with unchanged detail state SHOULD still hit cache
-		var hits_before: int = enc.kael.rig_ctrl.ground_cache_hits
+		# Exact zero-delta call on curb hits cache, while ANY micro-displacement/micro-yaw MUST invalidate immediately!
+		var hits_exact_before: int = enc.kael.rig_ctrl.ground_cache_hits
+		enc.kael.rig_ctrl._ground_rig_to_floor("idle", 0.0)
+		check(enc.kael.rig_ctrl.ground_cache_hits > hits_exact_before, "Kael LOD%d exact zero-delta call on curb hits cache" % lv)
+
+		# Exact AG-050-OPT border micro-displacement repro: Kael yaw=PI/2, z=8.9, x=1.220 -> 1.2207 m (0.7 mm)
+		# Plus micro-shift / micro-yaw / pose-change stress sweep across detail ON -> OFF -> ON
+		enc.kael.global_position = enc.to_global(Vector3(1.220, 0.0, 8.9))
+		enc.kael.rotation = Vector3(0.0, PI * 0.5, 0.0)
+		enc.plaza_art.detail_batch_node.visible = true
+		enc.kael.rig_ctrl.reset_pose()
 		enc.kael.rig_ctrl.step_animation(dt, "idle", 0.0, false)
-		check(enc.kael.rig_ctrl.ground_cache_hits > hits_before, "Kael LOD%d unchanged stationary frame hits grounding cache" % lv)
+		var misses_before_micro: int = enc.kael.rig_ctrl.ground_cache_misses
+		enc.kael.global_position = enc.to_global(Vector3(1.2207, 0.0, 8.9))
+		enc.kael.rig_ctrl.step_animation(dt, "idle", 0.0, false)
+		var cached_rig_y: float = enc.kael.rig_ctrl.rig.position.y
+		var aud_micro: Dictionary = enc.kael.compute_exact_skinned_ground_audit()
+		# Force fresh calculation on the exact same state and verify cached == fresh
+		enc.kael.rig_ctrl._gcache_valid = false
+		enc.kael.rig_ctrl._ground_rig_to_floor("idle", 0.0)
+		var fresh_rig_y: float = enc.kael.rig_ctrl.rig.position.y
+		var cached_fresh_diff: float = absf(cached_rig_y - fresh_rig_y)
+		total_samples += 1
+		worst_pen = maxf(worst_pen, float(aud_micro.max_penetration_m))
+		check(enc.kael.rig_ctrl.ground_cache_misses > misses_before_micro, "Kael LOD%d 0.7mm border shift (1.220->1.2207) invalidates near-edge cache" % lv)
+		check(cached_fresh_diff <= 0.0005, "Kael LOD%d 0.7mm border shift cached==fresh (diff=%.6fm)" % [lv, cached_fresh_diff])
+		check(float(aud_micro.max_penetration_m) <= 0.004, "Kael LOD%d 0.7mm border shift zero curb penetration (pen=%.4fm)" % [lv, float(aud_micro.max_penetration_m)])
+
+		# Micro-yaw (0.002 rad) + micro-XZ (0.5 mm) + pose-change (idle -> alert -> defeated) sweep on curb & medallion edges
+		for det_state: bool in [true, false, true]:
+			enc.plaza_art.detail_batch_node.visible = det_state
+			for step_case: Array in [
+				[Vector3(1.2204, 0.0, 8.9), PI * 0.5 + 0.002, "idle"],
+				[Vector3(1.2209, 0.0, 8.9005), PI * 0.5 - 0.002, "alert"],
+				[Vector3(1.2212, 0.0, 8.9), PI * 0.5, "defeated"],
+				[Vector3(3.0996, 0.0, -0.6), 0.002, "idle"],
+				[Vector3(3.1003, 0.0, -0.6), -0.002, "chase"],
+			]:
+				enc.kael.global_position = enc.to_global(step_case[0])
+				enc.kael.rotation = Vector3(0.0, float(step_case[1]), 0.0)
+				enc.kael.rig_ctrl.step_animation(dt, str(step_case[2]), 0.0, false)
+				var y_cached: float = enc.kael.rig_ctrl.rig.position.y
+				var aud_edge: Dictionary = enc.kael.compute_exact_skinned_ground_audit()
+				enc.kael.rig_ctrl._gcache_valid = false
+				enc.kael.rig_ctrl._ground_rig_to_floor(str(step_case[2]), 0.0)
+				var y_fresh: float = enc.kael.rig_ctrl.rig.position.y
+				total_samples += 1
+				worst_pen = maxf(worst_pen, float(aud_edge.max_penetration_m))
+				check(absf(y_cached - y_fresh) <= 0.0005, "Kael LOD%d det=%s edge micro-step cached==fresh (diff=%.6fm)" % [lv, str(det_state), absf(y_cached - y_fresh)])
+				check(float(aud_edge.max_penetration_m) <= 0.004, "Kael LOD%d det=%s edge micro-step zero penetration (pen=%.4fm)" % [lv, str(det_state), float(aud_edge.max_penetration_m)])
+
+		# Proven uniform courtyard interior: stationary Idle hits tolerant cache cleanly across frames
+		enc.plaza_art.detail_batch_node.visible = true
+		enc.kael.global_position = enc.to_global(Vector3(5.5, 0.0, 5.5))
+		enc.kael.rotation = Vector3.ZERO
+		enc.kael.rig_ctrl.reset_pose()
+		enc.kael.rig_ctrl.step_animation(dt, "idle", 0.0, false)
+		var hits_uni_before: int = enc.kael.rig_ctrl.ground_cache_hits
+		for _u in range(4):
+			enc.kael.rig_ctrl.step_animation(dt, "idle", 0.0, false)
+		check(enc.kael.rig_ctrl.ground_cache_hits > hits_uni_before, "Kael LOD%d proven uniform courtyard interior hits grounding cache" % lv)
 
 	enc.kael.rotation = saved_k_rot
 	enc.vesper.rotation = saved_v_rot
