@@ -207,38 +207,153 @@ func _verify_visible_vs_colliders(enc: Node3D) -> void:
 	check(ped_in and not ped_out, "DiagnosticPedestalCol raycast boundary matches visual half-extent (0.29m)")
 
 
+func _verify_relay_visuals(enc: Node3D, expected_phase: String, label: String) -> void:
+	check(is_instance_valid(enc.relay_core_mat) and is_instance_valid(enc.relay_ring_mat), "%s relay materials exist" % label)
+	if not is_instance_valid(enc.relay_core_mat) or not is_instance_valid(enc.relay_ring_mat):
+		return
+	if expected_phase == "victory":
+		check(enc.relay_core_mat.albedo_color.is_equal_approx(Color("#29dff0")) and enc.relay_core_mat.emission.is_equal_approx(Color("#29dff0")), "%s relay core turns victory cyan (got %s)" % [label, str(enc.relay_core_mat.albedo_color)])
+		check(is_equal_approx(enc.relay_core_mat.emission_energy_multiplier, 1.35), "%s relay core victory emission == 1.35 (got %.3f)" % [label, enc.relay_core_mat.emission_energy_multiplier])
+		check(enc.relay_ring_mat.albedo_color.is_equal_approx(Color("#f0cf7b")) and enc.relay_ring_mat.emission.is_equal_approx(Color("#f0cf7b")), "%s relay ring turns victory gold (got %s)" % [label, str(enc.relay_ring_mat.albedo_color)])
+		check(is_equal_approx(enc.relay_ring_mat.emission_energy_multiplier, 1.15), "%s relay ring victory emission == 1.15 (got %.3f)" % [label, enc.relay_ring_mat.emission_energy_multiplier])
+		check(enc.citizen_badge.text.find("A salvo") >= 0, "%s Elian badge shows 'A salvo' (got '%s')" % [label, enc.citizen_badge.text])
+	elif expected_phase == "defeat":
+		check(enc.relay_core_mat.albedo_color.is_equal_approx(Color("#d94a44")) and enc.relay_core_mat.emission.is_equal_approx(Color("#d94a44")), "%s relay core turns defeat red (got %s)" % [label, str(enc.relay_core_mat.albedo_color)])
+		check(is_equal_approx(enc.relay_core_mat.emission_energy_multiplier, 0.42), "%s relay core defeat emission == 0.42 (got %.3f)" % [label, enc.relay_core_mat.emission_energy_multiplier])
+		check(enc.relay_ring_mat.albedo_color.is_equal_approx(Color("#5d3840")) and enc.relay_ring_mat.emission.is_equal_approx(Color("#5d3840")), "%s relay ring turns defeat dark crimson (got %s)" % [label, str(enc.relay_ring_mat.albedo_color)])
+		check(is_equal_approx(enc.relay_ring_mat.emission_energy_multiplier, 0.25), "%s relay ring defeat emission == 0.25 (got %.3f)" % [label, enc.relay_ring_mat.emission_energy_multiplier])
+
+
 func _verify_deformed_vertex_grounding_all_lods(enc: Node3D, dt: float) -> void:
 	## Audits:
-	##   A) Exact parity between spatial XZ floor grid and reference Geometry3D.ray_intersects_triangle
-	##      across 600 points (medallion octagons, step borders, approach curbs, courtyard) in LOD0 & LOD2.
-	##   B) 100% of active-LOD deformed (LBS-skinned) vertices against vertical rays onto the visible
+	##   A) Dense parity between spatial XZ floor grid and reference Geometry3D.ray_intersects_triangle
+	##      across >6,500 queries (full plaza + perimeter + outside-grid + curb/medallion seams + varied ray_top_y)
+	##      with detail_batch_node.visible ON and OFF (max_err <= 0.1 mm, 0 false hits).
+	##   B) Stationary detail OFF<->ON cache invalidation & narrow copper curb straddling (e.g. Kael at
+	##      XZ (1.38, 8.9), yaw=PI/2) across ALL 3 LODs (0, 1, 2).
+	##   C) 100% of active-LOD deformed (LBS-skinned) vertices against exact vertical rays onto visible
 	##      pavement/medallion across movement and full animation transitions in LOD0, LOD1, LOD2.
 	var med_pos: Vector3 = enc.to_global(enc.CITIZEN_POS)
 	var med_y0: float = enc.plaza_art.raycast_visible_floor_y(med_pos)
 	check(med_y0 >= 0.038 and med_y0 <= 0.048, "vertical ray hits raised central medallion top under Elian (y=%.4fm)" % med_y0)
 	check(enc.plaza_art.get_walkable_floor_triangle_count() >= 40, "visible floor triangle cache populated (%d tris)" % enc.plaza_art.get_walkable_floor_triangle_count())
 
-	# A) Spatial XZ grid vs reference brute-force vertical raycast parity (300 pts x 2 detail modes = 600 queries)
+	# A) Dense floor parity: full 2D grid ([-13,+13]x[-14,+14.5] @ 0.5m) + seams + borders + outside-grid + varied ray_top_y
 	var max_parity_err: float = 0.0
+	var parity_queries: int = 0
+	var parity_mismatches: int = 0
+	var worst_parity_desc: String = ""
+	var special_pts: Array[Vector3] = [
+		Vector3(-1.132999629, 0.0, 5.849953512),
+		Vector3(-11.1, 0.0, -10.9),
+		Vector3(1.13, 0.0, 8.9),
+		Vector3(1.18, 0.0, 8.9),
+		Vector3(1.23, 0.0, 8.9),
+		Vector3(1.231, 0.0, 8.9),
+		Vector3(-1.18, 0.0, 8.9),
+		Vector3(-12.5, 0.0, -13.5),
+		Vector3(12.5, 0.0, 14.5),
+		Vector3(-15.0, 0.0, 0.0),
+		Vector3(15.0, 0.0, 16.0),
+		Vector3(0.0, 0.0, -16.0),
+		Vector3(0.0, 0.0, 1.5),
+	]
+	for k in range(32):
+		var ang := TAU * float(k) / 32.0
+		for rad: float in [3.05, 3.12, 4.25, 4.32]:
+			special_pts.append(Vector3(cos(ang) * rad, 0.0, -0.6 + sin(ang) * rad))
+
 	for detail_on: bool in [true, false]:
 		enc.plaza_art.detail_batch_node.visible = detail_on
-		for i in range(300):
-			var a := TAU * float(i) / 300.0
-			var r := 0.25 + fmod(float(i) * 0.41, 10.5)
-			var wpt: Vector3 = enc.to_global(Vector3(cos(a) * r, 0.0, -0.6 + sin(a) * r))
-			var fast_y: float = enc.plaza_art.raycast_visible_floor_y(wpt)
-			var ref_y: float = enc.plaza_art.raycast_visible_floor_y_exact(wpt)
-			var err: float = absf(fast_y - ref_y)
-			if err > max_parity_err:
-				max_parity_err = err
+		for xi in range(53):
+			var lx: float = -13.0 + float(xi) * 0.5
+			for zi in range(58):
+				var lz: float = -14.0 + float(zi) * 0.5
+				var wpt: Vector3 = enc.to_global(Vector3(lx, 0.0, lz))
+				var fast_y: float = enc.plaza_art.raycast_visible_floor_y(wpt)
+				var ref_y: float = enc.plaza_art.raycast_visible_floor_y_exact(wpt)
+				var err: float = absf(fast_y - ref_y)
+				parity_queries += 1
+				if err > 0.0001:
+					parity_mismatches += 1
+				if err > max_parity_err:
+					max_parity_err = err
+					worst_parity_desc = "detail=%s local=(%.4f,%.4f) fast=%.5f exact=%.5f" % [str(detail_on), lx, lz, fast_y, ref_y]
+		for sp: Vector3 in special_pts:
+			var wpt: Vector3 = enc.to_global(sp)
+			for rtop: float in [0.01, 0.02, 0.03, 0.04, 0.045, 0.45, 2.0]:
+				var fast_y: float = enc.plaza_art.raycast_visible_floor_y(wpt, rtop)
+				var ref_y: float = enc.plaza_art.raycast_visible_floor_y_exact(wpt, rtop)
+				var err: float = absf(fast_y - ref_y)
+				parity_queries += 1
+				if err > 0.0001:
+					parity_mismatches += 1
+				if err > max_parity_err:
+					max_parity_err = err
+					worst_parity_desc = "detail=%s local=%s rtop=%.3f fast=%.5f exact=%.5f" % [str(detail_on), str(sp), rtop, fast_y, ref_y]
 	enc.plaza_art.detail_batch_node.visible = true
-	check(max_parity_err <= 0.0001, "spatial XZ floor grid matches brute-force Geometry3D raycast exactly across 600 pts (max_err=%.6fm)" % max_parity_err)
+	check(parity_mismatches == 0 and max_parity_err <= 0.0001, "dense floor parity across %d queries (mismatches=%d max_err=%.6fm %s)" % [parity_queries, parity_mismatches, max_parity_err, worst_parity_desc])
+	check(absf(enc.plaza_art.raycast_visible_floor_y(enc.to_global(Vector3(-1.132999629, 0.0, 5.849953512))) - enc.global_position.y) <= 0.0001, "exact seam repro (-1.133, 5.850) has zero false curb hit")
+	check(absf(enc.plaza_art.raycast_visible_floor_y(enc.to_global(Vector3(-11.1, 0.0, -10.9))) - enc.global_position.y) <= 0.0001, "exact border repro (-11.1, -10.9) has zero false strip hit")
 
 	var worst_pen: float = 0.0
 	var worst_clr: float = 0.0
 	var total_samples: int = 0
 	var saved_k_pos: Vector3 = enc.kael.global_position
+	var saved_k_rot: Vector3 = enc.kael.rotation
 	var saved_v_pos: Vector3 = enc.vesper.global_position
+	var saved_v_rot: Vector3 = enc.vesper.rotation
+
+	# B) Stationary detail OFF<->ON cache invalidation & copper curb straddling across ALL 3 LODs
+	#    Exact repro: Kael stationary at XZ (1.38, 8.9), yaw=PI/2 overhanging 10 cm curb (y=0.026 m)
+	for lv in range(3):
+		enc.kael.rig_ctrl.select_lod(lv)
+		enc.vesper.rig_ctrl.select_lod(lv)
+		enc.kael.global_position = enc.to_global(Vector3(1.38, 0.0, 8.9))
+		enc.kael.rotation = Vector3(0.0, PI * 0.5, 0.0)
+		enc.vesper.global_position = enc.to_global(Vector3(-1.38, 0.0, 8.9))
+		enc.vesper.rotation = Vector3(0.0, -PI * 0.5, 0.0)
+		enc.plaza_art.detail_batch_node.visible = true
+		enc.kael.rig_ctrl.reset_pose()
+		enc.vesper.rig_ctrl.reset_pose()
+		enc.kael.rig_ctrl.step_animation(dt, "idle", 0.0, false)
+		enc.vesper.rig_ctrl.step_animation(dt, "idle", 0.0, false)
+		# Check BEFORE toggle (catches pre-toggle narrow-curb overhang penetration)
+		var aud_on0: Dictionary = enc.kael.compute_exact_skinned_ground_audit()
+		var aud_v_on0: Dictionary = enc.vesper.compute_exact_skinned_ground_audit()
+		total_samples += 2
+		worst_pen = maxf(worst_pen, maxf(float(aud_on0.max_penetration_m), float(aud_v_on0.max_penetration_m)))
+		check(float(aud_on0.max_penetration_m) <= 0.004, "Kael LOD%d curb-straddle pre-toggle zero penetration (pen=%.4fm)" % [lv, float(aud_on0.max_penetration_m)])
+		check(float(aud_v_on0.max_penetration_m) <= 0.004, "Vesper LOD%d curb-straddle pre-toggle zero penetration (pen=%.4fm)" % [lv, float(aud_v_on0.max_penetration_m)])
+		# Toggle detail ON -> OFF while completely stationary: MUST invalidate cache immediately
+		var misses_before_off: int = enc.kael.rig_ctrl.ground_cache_misses
+		enc.plaza_art.detail_batch_node.visible = false
+		enc.kael.rig_ctrl.step_animation(dt, "idle", 0.0, false)
+		enc.vesper.rig_ctrl.step_animation(dt, "idle", 0.0, false)
+		var aud_off: Dictionary = enc.kael.compute_exact_skinned_ground_audit()
+		total_samples += 1
+		worst_pen = maxf(worst_pen, float(aud_off.max_penetration_m))
+		check(enc.kael.rig_ctrl.ground_cache_misses > misses_before_off, "Kael LOD%d stationary detail ON->OFF invalidates grounding cache immediately" % lv)
+		check(float(aud_off.max_penetration_m) <= 0.004 and float(aud_off.min_clearance_m) <= 0.015, "Kael LOD%d stationary detail ON->OFF settles cleanly on y=0 (pen=%.4fm clr=%.4fm)" % [lv, float(aud_off.max_penetration_m), float(aud_off.min_clearance_m)])
+		# Toggle detail OFF -> ON while completely stationary: MUST invalidate cache immediately (zero 25 mm curb sinking!)
+		var misses_before_on: int = enc.kael.rig_ctrl.ground_cache_misses
+		enc.plaza_art.detail_batch_node.visible = true
+		enc.kael.rig_ctrl.step_animation(dt, "idle", 0.0, false)
+		enc.vesper.rig_ctrl.step_animation(dt, "idle", 0.0, false)
+		var aud_on1: Dictionary = enc.kael.compute_exact_skinned_ground_audit()
+		var aud_v_on1: Dictionary = enc.vesper.compute_exact_skinned_ground_audit()
+		total_samples += 2
+		worst_pen = maxf(worst_pen, maxf(float(aud_on1.max_penetration_m), float(aud_v_on1.max_penetration_m)))
+		check(enc.kael.rig_ctrl.ground_cache_misses > misses_before_on, "Kael LOD%d stationary detail OFF->ON invalidates grounding cache immediately" % lv)
+		check(float(aud_on1.max_penetration_m) <= 0.004, "Kael LOD%d stationary detail OFF->ON zero curb penetration (pen=%.4fm)" % [lv, float(aud_on1.max_penetration_m)])
+		check(float(aud_v_on1.max_penetration_m) <= 0.004, "Vesper LOD%d stationary detail OFF->ON zero curb penetration (pen=%.4fm)" % [lv, float(aud_v_on1.max_penetration_m)])
+		# Next stationary frame with unchanged detail state SHOULD still hit cache
+		var hits_before: int = enc.kael.rig_ctrl.ground_cache_hits
+		enc.kael.rig_ctrl.step_animation(dt, "idle", 0.0, false)
+		check(enc.kael.rig_ctrl.ground_cache_hits > hits_before, "Kael LOD%d unchanged stationary frame hits grounding cache" % lv)
+
+	enc.kael.rotation = saved_k_rot
+	enc.vesper.rotation = saved_v_rot
 
 	for lv in range(3):
 		enc.kael.rig_ctrl.select_lod(lv)
@@ -707,6 +822,7 @@ func _run() -> void:
 		check(float(df_m.hip_bend_r) > 0.85 and float(df_m.knee_bend_r) < -1.0 and float(df_m.knee_bend_l) < -1.0 and float(df_m.ankle_bend_r) > 0.15, "%s defeated kneel bends hip/knee/ankle joints (hip_r=%.2f knee_r=%.2f knee_l=%.2f ankle_r=%.2f)" % [nm, float(df_m.hip_bend_r), float(df_m.knee_bend_r), float(df_m.knee_bend_l), float(df_m.ankle_bend_r)])
 		check(float(df_m.min_support_y) >= -0.015 and float(df_m.min_support_y) <= 0.04, "%s defeated kneel rests naturally on floor without sinking (min_y=%.3f)" % [nm, float(df_m.min_support_y)])
 	check(enc.kael.containment_ring.visible and enc.vesper.containment_ring.visible, "containment rings visible on victory")
+	_verify_relay_visuals(enc, "victory", "real victory (post-settle)")
 
 	# ------------------------------------------------------------------
 	# 7. REAL-COMBAT DEFEAT #1: player_down (ZERO direct HP/damage calls)
@@ -721,6 +837,10 @@ func _run() -> void:
 		_step_player_and_encounter(enc, player, Vector3.ZERO, 0.0, dt)
 	check(enc.phase == "defeat" and enc.outcome == "defeat" and enc.defeat_reason == "player_down", "real villain projectiles organically trigger defeat (player_down): got phase=%s reason=%s p_hp=%.1f c_hp=%.1f" % [enc.phase, enc.defeat_reason, enc.player_hp, enc.citizen_hp])
 	check(enc.player_hp <= 0.0 and enc.citizen_hp > 0.0, "player_down leaves Elian alive while player fell")
+	_verify_relay_visuals(enc, "defeat", "player_down immediate")
+	for i in range(12):
+		enc.step_encounter(dt, player)
+	_verify_relay_visuals(enc, "defeat", "player_down after 12 terminal frames")
 
 	# ------------------------------------------------------------------
 	# 8. REAL-COMBAT DEFEAT #2: citizen_lost (ZERO direct HP/damage calls)
@@ -746,6 +866,10 @@ func _run() -> void:
 		_step_player_and_encounter(enc, player, move_p, 4.4, dt)
 	check(enc.phase == "defeat" and enc.outcome == "defeat" and enc.defeat_reason == "citizen_lost", "Vesper's real projectiles organically trigger defeat (citizen_lost): got phase=%s reason=%s p_hp=%.1f c_hp=%.1f" % [enc.phase, enc.defeat_reason, enc.player_hp, enc.citizen_hp])
 	check(enc.citizen_hp <= 0.0 and enc.player_hp > 0.0, "citizen_lost occurred with player alive while Elian fell")
+	_verify_relay_visuals(enc, "defeat", "citizen_lost immediate")
+	for i in range(12):
+		enc.step_encounter(dt, player)
+	_verify_relay_visuals(enc, "defeat", "citizen_lost after 12 terminal frames")
 
 	var final_budget: Dictionary = enc.get_art_budget_report()
 	print("GREY_VEIL_BUDGET [%dHz] plaza=%d/%d kael=%s vesper=%s elian=%s player=%d vfx=%d/%d halos=%d/%d | enc_active=%d enc_max=%d | scene_active_disc=%d scene_active_combat=%d scene_lod2_active=%d scene_max=%d | scene_verts=%d/%d(%s) surfs_active=%d surfs_max=%d desktop_anim_usec=%.1f(K=%.1f,V=%.1f,E=%.1f)" % [

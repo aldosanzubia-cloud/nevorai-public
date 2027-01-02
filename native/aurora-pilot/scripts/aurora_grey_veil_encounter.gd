@@ -75,6 +75,7 @@ signal mission_finished(outcome: String, reason: String)
 signal encounter_cancelled(reason: String)
 
 var phase: String = "discovery" # discovery | alert | combat | victory | defeat
+var _last_relay_visual_phase: String = ""
 var outcome: String = "" # "" | victory | defeat | cancelled
 var defeat_reason: String = "" # "" | player_down | citizen_lost
 var incident_discovered: bool = false
@@ -627,6 +628,8 @@ func _world_bounds() -> Rect2:
 
 func _set_phase(new_phase: String) -> void:
 	phase = new_phase
+	_update_relay_visuals()
+	_update_citizen_badge()
 	phase_changed.emit(phase)
 
 
@@ -762,8 +765,7 @@ func reset_encounter_state() -> void:
 		citizen_visual.rotation = Vector3(0.0, PI, 0.0)
 	if is_instance_valid(citizen_rig):
 		citizen_rig.reset_pose()
-	_update_relay_visuals()
-	_update_citizen_badge()
+	_last_relay_visual_phase = ""
 	_set_phase("discovery")
 
 
@@ -784,8 +786,6 @@ func _begin_voluntary_alert() -> void:
 		v.trigger_alert(ALERT_DURATION)
 	if is_instance_valid(audio):
 		audio.play_cue("alert", to_global(RELAY_POS))
-	_update_relay_visuals()
-	_update_citizen_badge()
 	_set_phase("alert")
 
 
@@ -999,8 +999,6 @@ func _finish_encounter(result: String, reason: String) -> void:
 		status_message = "Fracaso: Fuera de combate. Reintenta el encuentro."
 		if is_instance_valid(audio):
 			audio.play_cue("defeat", player_ref.global_position if is_instance_valid(player_ref) else global_position)
-	_update_relay_visuals()
-	_update_citizen_badge()
 	_set_phase(result)
 	mission_finished.emit(outcome, defeat_reason)
 
@@ -1030,6 +1028,7 @@ func _update_relay_visuals() -> void:
 		relay_ring_mat.albedo_color = Color("#b56cff")
 		relay_ring_mat.emission = Color("#b56cff")
 		relay_ring_mat.emission_energy_multiplier = 1.45
+	_last_relay_visual_phase = phase
 
 
 func _update_citizen_badge() -> void:
@@ -1222,7 +1221,7 @@ func step_encounter(dt: float, player_body: CharacterBody3D) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if is_instance_valid(cam):
 		update_art_lod(cam.global_position)
-	if phase != "victory" and phase != "defeat":
+	if (phase != "victory" and phase != "defeat") or _last_relay_visual_phase != phase:
 		_update_relay_visuals()
 	_animate_citizen(dt, p_pos, c_pos)
 	_check_victory()
