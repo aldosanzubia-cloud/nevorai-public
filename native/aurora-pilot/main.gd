@@ -41,8 +41,11 @@ var police_officer:Node3D
 var nursery:Node3D
 var travel_hall:Node3D
 var travel_staff:Array[Node3D]=[]
+var harvest_house:Node3D
+var harvest_staff:Array[Node3D]=[]
 var fauna:Node3D
 var luxids:Array[Node3D]=[]
+var velarias:Array[Node3D]=[]
 var observatory:Node3D
 var weather_observer:Node3D
 var minimap:Control
@@ -369,6 +372,32 @@ func _ready() -> void:
   arena_marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED
   arena_marker.position=Vector3(ARENA_ENTRY.x,expansion.ground_height(ARENA_ENTRY.x,ARENA_ENTRY.y)+1.85,ARENA_ENTRY.y)
   world.add_child(arena_marker)
+ # Append new life after all established V74 scene nodes, preserving their node paths.
+ var harvest_candidate:=preload("res://scripts/aurora_harvest_house.gd").new()
+ if harvest_candidate.setup(expansion):
+  harvest_house=harvest_candidate;world.add_child(harvest_house)
+ else:harvest_candidate.free()
+ if is_instance_valid(harvest_house):
+  var harvest_shadows:=preload("res://scripts/aurora_contact_shadows.gd").new()
+  harvest_shadows.name="HarvestStaffContact"
+  harvest_shadows.avatar=avatar;harvest_shadows.quality=quality;harvest_shadows.terrain=expansion
+  harvest_shadows.shared_mesh=contact.shared_mesh
+  harvest_house.add_child(harvest_shadows)
+  for index in range(2):
+   var worker:=preload("res://scripts/aurora_harvest_staff.gd").new()
+   harvest_house.add_child(worker)
+   if worker.setup(harvest_house,avatar,weather,quality,index):
+    harvest_staff.append(worker);harvest_shadows.character(worker.person,.37)
+   else:worker.free()
+ # Distinct native birds; no collision layer, prompts or save data.
+ var sky_wildlife:=Node3D.new()
+ sky_wildlife.name="VelariaMeadow"
+ world.add_child(sky_wildlife)
+ for n in range(2):
+  var bird:=preload("res://scripts/aurora_velaria.gd").new()
+  sky_wildlife.add_child(bird)
+  if bird.setup(avatar,expansion,n):velarias.append(bird)
+  else:bird.free()
  refresh_hud()
 
 func setup_actions() -> void:
@@ -813,10 +842,10 @@ func vehicle_riding()->bool:
 func covered_civic_space(feet:Vector3)->bool:
  # Only the actual seated passenger is beneath the shuttle roof.
  if shuttle_riding() and shuttle.transition.is_empty() and feet.distance_to(shuttle.seat())<.10:return true
- return (is_instance_valid(civic_workers) and civic_workers.covered(feet)) or (is_instance_valid(bank) and bank.inside_bank(feet)) or (is_instance_valid(city_hall) and is_instance_valid(city_hall.municipal_hall) and city_hall.municipal_hall.covered(feet)) or (is_instance_valid(police_station) and police_station.covered(feet)) or (is_instance_valid(observatory) and observatory.covered(feet)) or (is_instance_valid(plaza_shelter) and plaza_shelter.covered(feet)) or (is_instance_valid(nursery) and nursery.covered(feet)) or (is_instance_valid(travel_hall) and travel_hall.covered(feet))
+ return (is_instance_valid(civic_workers) and civic_workers.covered(feet)) or (is_instance_valid(bank) and bank.inside_bank(feet)) or (is_instance_valid(city_hall) and is_instance_valid(city_hall.municipal_hall) and city_hall.municipal_hall.covered(feet)) or (is_instance_valid(police_station) and police_station.covered(feet)) or (is_instance_valid(observatory) and observatory.covered(feet)) or (is_instance_valid(plaza_shelter) and plaza_shelter.covered(feet)) or (is_instance_valid(nursery) and nursery.covered(feet)) or (is_instance_valid(travel_hall) and travel_hall.covered(feet)) or (is_instance_valid(harvest_house) and harvest_house.covered(feet))
 
 func inside_interior()->bool:
- return inside_market() or inside_clinic() or inside_bank() or inside_city_hall() or inside_police_station() or (is_instance_valid(observatory) and observatory.inside(avatar.position)) or (is_instance_valid(civic_buildings) and civic_buildings.inside_building(avatar.position)) or (is_instance_valid(nursery) and nursery.covered(avatar.position)) or (is_instance_valid(travel_hall) and travel_hall.covered(avatar.position))
+ return inside_market() or inside_clinic() or inside_bank() or inside_city_hall() or inside_police_station() or (is_instance_valid(observatory) and observatory.inside(avatar.position)) or (is_instance_valid(civic_buildings) and civic_buildings.inside_building(avatar.position)) or (is_instance_valid(nursery) and nursery.covered(avatar.position)) or (is_instance_valid(travel_hall) and travel_hall.covered(avatar.position)) or (is_instance_valid(harvest_house) and harvest_house.covered(avatar.position))
 
 func region_name()->String:
  if shuttle_riding():return "Aurora · Lanzadera Alba"
@@ -824,6 +853,7 @@ func region_name()->String:
  if is_instance_valid(observatory) and observatory.inside(avatar.position):return "Interior · Observatorio"
  if is_instance_valid(nursery) and nursery.covered(avatar.position):return "Interior · Vivero del Alba"
  if is_instance_valid(travel_hall) and travel_hall.covered(avatar.position):return "Interior · Estación de viajeros"
+ if is_instance_valid(harvest_house) and harvest_house.covered(avatar.position):return "Interior · Casa de cosecha"
  if inside_market():return "Interior · Mercado"
  if inside_clinic():return "Interior · Clínica"
  if inside_bank():return "Interior · Banco"
@@ -1073,6 +1103,13 @@ func nearby_travel_staff()->Node3D:
   if worker.talk_ready() and (closest==null or worker.distance()<closest.distance()):closest=worker
  return closest
 
+func nearby_harvest_staff()->Node3D:
+ if rover_input_suspended or shuttle_riding() or (is_instance_valid(quality) and quality.menu_open):return null
+ var closest:Node3D
+ for worker in harvest_staff:
+  if worker.talk_ready() and (closest==null or worker.distance()<closest.distance()):closest=worker
+ return closest
+
 func talk_to_resident()->bool:
  if vehicle_riding():return false
  if is_instance_valid(fabrication):fabrication.reset_quote()
@@ -1085,6 +1122,7 @@ func talk_to_resident()->bool:
  if target==null and is_instance_valid(weather_observer) and weather_observer.talk_ready():target=weather_observer
  if target==null and plaza_talk_allowed():target=plaza_life.nearby()
  if target==null:target=nearby_travel_staff()
+ if target==null:target=nearby_harvest_staff()
  if is_instance_valid(civic_workers) and target!=civic_workers.maia:civic_workers.reset_quote()
  if is_instance_valid(impact_quest) and target!=impact_quest.robot:impact_quest.reset_offer()
  if target==null:return false
@@ -1529,6 +1567,7 @@ func refresh_hud() -> void:
   if other==null and is_instance_valid(weather_observer) and weather_observer.talk_ready():other=weather_observer
   if other==null and plaza_talk_allowed():other=plaza_life.nearby()
   if other==null:other=nearby_travel_staff()
+  if other==null:other=nearby_harvest_staff()
   var near_sair:bool=is_instance_valid(resident) and resident.talk_ready()
   var next_talk_text:String="Hablar con Sair" if near_sair or other==null else ("Hablar con "+other.citizen_name)
   if not near_sair and is_instance_valid(civic_workers) and other==civic_workers.maia and civic_workers.quote_active():next_talk_text="Confirmar 20 Vélix"
@@ -1656,6 +1695,8 @@ func _physics_process(dt:float) -> void:
  if is_instance_valid(resonance):resonance.step(dt,modal_blocked,driving)
  for animal in luxids:
   animal.step(dt,modal_blocked or cooperation_blocked_now(),weather.rain_strength>.30)
+ for bird in velarias:
+  bird.step(dt,modal_blocked or cooperation_blocked_now(),weather.rain_strength>.30)
 
  if is_instance_valid(city_hall_ui) and city_hall_ui.opened and is_instance_valid(city_hall):
   city_hall_sync_timer+=dt
