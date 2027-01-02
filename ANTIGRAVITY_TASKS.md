@@ -3,12 +3,20 @@
 Actualizado: 1 de enero de 2027, hora local de Chihuahua.
 Repositorio: https://github.com/aldosanzubia-cloud/nevorai-public
 
-## ACTIVA — AG-061-TRÁNSITO R2: corrección de mobiliario del nodo de viajeros
+## ACTIVA — AG-061-TRÁNSITO R3: seguridad vertical real del mobiliario
 
-- **Base exacta:** main público V73 `33cc1e2ba1c0abe590d32c246ddc16a4f6f98433` (o la nueva main verificada si ya cambió antes de comenzar).
-- **Rama nueva:** `antigravity/aurora-mobiliario-transito-r2`, desde la main V73 verificada o posterior. Abre PR nuevo; PR69 original queda en espera. No fusionar ni sobreescribir PR69.
+- **Base exacta:** main público V74 `93caab65bec01e2698656de8be8725f1dd7535d0` (o la nueva main verificada si ya cambió antes de comenzar).
+- **Rama nueva:** `antigravity/aurora-mobiliario-transito-r3`, desde la main V74 verificada o posterior. Abre PR nuevo; PR69 y PR72 quedan en espera. No fusionar ni sobreescribir las ramas previas.
 - **Objetivo de Aldo:** un aspecto de videojuego moderno con geometría, materiales y detalles reconocibles, no solo un cambio de color. Conserva el estilo original de Aurora y la fluidez en Android.
 - **Alcance:** un conjunto modular de mobiliario e infraestructura exterior del nodo de viajeros, en franjas seguras fuera de puertas y recorridos. Propón señalética física, cajas de servicio, postes o barandales cortos, con formas originales en mineral, metal y patina. Son elementos visuales pasivos integrados al entorno; no añadas sistemas de viaje ni cambies el funcionamiento de la estación.
+
+### Nueva revisión independiente del PR72 — HOLD y corrección R3
+
+El rediseño R2 `0805e39ad7139155da2436164e3f6e9e539abb55` es un avance: elimina gabinetes bajos y eleva los adornos, presupuestos 732/378 triángulos y tres superficies. Sin embargo se reprodujo **una penetración real al saltar** contra la caja de señalética elevada del oeste. El ensayo independiente sobre V75 R2 caminó físicamente contra la fachada y saltó con el control normal; pies (-22.32701, 1.466055, -0.269901), extremo superior cápsula y=3.116055. La cara inferior plana del módulo está a y=3.10, dentro de esta huella: **penetración de 0.016055 m**, no una aproximación AABB falsa. El salto observado alcanza +0.7213 m, no el +0.66 m supuesto, y el terreno del lado oeste llega aproximadamente a .813–.858m (fuera de la muestra central).
+
+No se integra PR72 hasta resolverlo. Rediseña la ubicación/altura de **todos** los detalles elevados mediante máximos reales de superficie accesible y cápsula en saltos reales (incluye marcha + salto, aproximaciones de lado, z oeste y norte, ambas tasas y perfiles, terreno/rampa). Exige margen positivo mínimo de .10m respecto al extremo superior físico observado. Un mínimo y≈3.35 puede ser punto de partida, no valor fijo: comprueba geometría real y colisiones; si la altura oculta el letrero o techo, rediseña el motivo o desplázalo a una superficie segura, no lo borres sin ganancia equivalente. No pongas colisiones nuevas ni limites el salto; no modifiques jugador, cámara, puertas, señalética, clima o lanzadera. Reutiliza soportes/arte seguros de R2 y conserva la mejora visible.
+
+**Prueba correctiva R3:** usa el salto real por entrada táctil, no una altura manual/sintética, en cada módulo alcanzable y bordes del relieve. Una aproximación bloqueada por pared no puede saltarse comprobación de proximidad: registra ubicación real, y de pies, ápice, radio, cara exacta y separación. Prueba descenso normal y alternativa bloqueada, bloqueo total, camino físico al vivero y todas las mismas vistas de Ahorro/Equilibrado/Alto. Conserva presupuesto ≤1,200 tris cerca/600 lejos, 3 superficies, cero luces/sombras/colliders nuevos; registra diferencias y limitaciones. Si no puedes garantizar margen y mejora visible, descarta solo el módulo inseguro. Mantén el resto de criterios AG061. El PR69 original también continúa HOLD.
 
 ### Revisión independiente del PR69 — corregir antes de integrar
 
@@ -42,6 +50,6 @@ Publica capturas de prueba reales o diagramas técnicos claramente etiquetados, 
 - AG-050-ARTE: PR #50 revisión `377a4ad` integrada selectivamente en V68.
 - AG-050-OPT: [PR #56](https://github.com/aldosanzubia-cloud/nevorai-public/pull/56) revisión `aa254541b831429b33210dfab0e22104756917ee` aprobada selectivamente para el contrato actual; protección local adicional de transformación de suelo y lanzadera Alba incluidas en V73 en pruebas. No fusionar la rama directamente.
 - AG-060-VERDE: [PR #66](https://github.com/aldosanzubia-cloud/nevorai-public/pull/66) revisión `159f04f040aee33d8879678798847d539f45267e` aprobada para integración selectiva tras V73. 27 plantas en cuatro arquetipos, 1,448 triángulos cerca/684 lejos y tres superficies paginadas; 1,776 sondas de apoyo real sin flotación y 231 comprobaciones de histéresis. Terreno físico, rutas, guardados y 240 raíces anteriores conservados. Pendiente prueba completa del APK integrado; no fusionar el PR directamente.
-- V73 transporte y optimización ya entregada y verificada; V74 detalle y vegetación en pruebas. PR69 original HOLD hasta R2 revisada. Dot está preparando detalle propio del Banco/Ayuntamiento, aves y Casa de Cosecha por separado. No dupliques esos trabajos.
+- V74 detalle y vegetación ya entregada y verificada; V75 nueva Casa y aves en pruebas por el integrador. PR69 y PR72 HOLD hasta R3 revisada. Dot está preparando detalle propio del Banco/Ayuntamiento, aves y Casa de Cosecha por separado. No dupliques esos trabajos.
 
 Consulta siempre la tarea de `origin/main` antes de iniciar otro encargo.
