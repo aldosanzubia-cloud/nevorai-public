@@ -1,5 +1,9 @@
 extends Node3D
 const SHIFT=0.0
+const EARTH_MACRO:=preload("res://assets/terrain/aurora-earth-macro-v72.png")
+
+static func earth_macro_uv(v:Vector3)->Vector2:
+ return Vector2((v.x+64.0)/128.0,(v.z+24.0)/96.0)
 const MunicipalHall=preload("res://scripts/aurora_municipal_hall.gd")
 const MARKET_CONTEXT_SHA="720b23febc401154d3ca0ddb84f4ff2148f4af953e7e4645f2dd367b3dd39e43"
 var replace_market_interior:=false
@@ -131,11 +135,12 @@ func _ready():
       var w2:float=(e0.dot(e0)*d.dot(e1)-e0.dot(e1)*d.dot(e0))/det
       tint=_earth_tint(originals[0],col)*(1.0-w1-w2)+_earth_tint(originals[1],col)*w1+_earth_tint(originals[2],col)*w2
      else:tint=_earth_tint(v,col)
+    if key=="earth":st.set_uv2(earth_macro_uv(v))
     st.set_normal(n);st.set_uv(uv);st.set_color(tint);st.add_vertex(v)
     if key=="earth" and alpha>.98:meteorite_earth_vertices+=1
  for id in buckets:
   var st:SurfaceTool=buckets[id]
-  if MAPS.has(id.get_slice(":",0)):st.generate_tangents()
+  if MAPS.has(id.get_slice(":",0)) or id.get_slice(":",0)=="earth":st.generate_tangents()
   var mi=MeshInstance3D.new();mi.name="Context_"+id.replace(":","_");mi.mesh=st.commit();add_child(mi)
   if id.get_slice(":",0)=="earth":meteorite_earth_mesh=mi
 func _earth_tint(v:Vector3,col:Color)->Color:
@@ -165,6 +170,12 @@ func make_material(key:String,alpha:float)->StandardMaterial3D:
   m.roughness_texture=load("res://assets/terrain/aurora-earth-orm-v15.png")
   m.roughness_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_GREEN
   m.texture_repeat=true
+  # Retain original microdetail and weather-controlled material. The second
+  # UV set is a static, nonrepeating world-scale RGB multiplier.
+  m.detail_enabled=true
+  m.detail_uv_layer=BaseMaterial3D.DETAIL_UV_2
+  m.detail_blend_mode=BaseMaterial3D.BLEND_MODE_MUL
+  m.detail_albedo=EARTH_MACRO
  elif key in ["pineCard","leafCard"]:
   m.albedo_texture=load("res://assets/scans/pine-needles.png" if key=="pineCard" else "res://assets/scans/branch-v28.png");m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR;m.alpha_scissor_threshold=0.35
  elif alpha<0.98:
@@ -224,9 +235,11 @@ func prepare_meteorite(district:Node3D)->Dictionary:
     var col:=meteorite_original_tint(p,face_points,face_colors)
     col=col.lerp(Color(.17,.13,.10),smoothstep(0.,.72,ratio))
     surface.set_uv(p/2.7)
+    surface.set_uv2(earth_macro_uv(Vector3(p.x,0.0,p.y)))
     surface.set_color(col)
     surface.add_vertex(Vector3(p.x,district.ground_height(p.x,p.y)+(0.0 if district.meteorite_crater else district.meteorite_delta(p.x,p.y)),p.y))
  surface.generate_normals()
+ surface.generate_tangents()
  var crater_mesh:=surface.commit()
  if crater_mesh==null or crater_mesh.get_surface_count()!=1 or crater_mesh.surface_get_array_len(0)!=432:return {}
  return {"earth":earth,"old":old,"remaining":remaining,"crater":crater_mesh,"material":active_material}

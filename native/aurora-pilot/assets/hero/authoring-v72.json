@@ -1,0 +1,36 @@
+{
+  "res://assets/hero/body-v72.res": {
+    "aabb": "[P: (-0.533393, 0.009, -0.345266), S: (1.066786, 1.455006, 0.477735)]",
+    "degenerate_source_triangles_all_levels": 0,
+    "lod_triangles": [
+      4882,
+      2440,
+      1220,
+      610,
+      304,
+      152,
+      76,
+      38,
+      18,
+      8
+    ],
+    "new_vertices": 7951,
+    "source_vertices": 4885,
+    "triangles": 9766,
+    "uv_failures": 0
+  },
+  "res://assets/hero/pack-v72.res": {
+    "aabb": "[P: (-0.124734, 0.936, 0.084), S: (0.245717, 0.401, 0.1095)]",
+    "degenerate_source_triangles_all_levels": 0,
+    "lod_triangles": [
+      72,
+      36,
+      18,
+      8
+    ],
+    "new_vertices": 488,
+    "source_vertices": 432,
+    "triangles": 144,
+    "uv_failures": 0
+  }
+}

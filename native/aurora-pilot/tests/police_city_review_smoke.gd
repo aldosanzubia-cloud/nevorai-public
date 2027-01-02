@@ -287,7 +287,13 @@ func ground_and_context():
  var context_count:=0
  for mi:MeshInstance3D in ctx.find_children("*","MeshInstance3D",true,false):
   context_count+=1
-  check(CONTEXT.has(str(mi.name)) and mesh_fp(mi.mesh)==CONTEXT[str(mi.name)],"original context geometry exact "+str(mi.name))
+  var context_fp:String=mesh_fp(mi.mesh)
+  if str(mi.name)=="Context_earth_1_0":
+   var audit:Dictionary=load(get_script().resource_path.get_base_dir().path_join("helpers/v72_earth_legacy_audit.gd")).inspect(mi.mesh)
+   check(audit.ok,"V72 earth exact new full hash, channel mapping and old full reconstruction")
+   if not audit.ok:return
+   context_fp=fp(audit.legacy)
+  check(CONTEXT.has(str(mi.name)) and context_fp==CONTEXT[str(mi.name)],"original context geometry exact "+str(mi.name))
  check(context_count==CONTEXT.size(),"all 15 actual context batches retained")
  var h:Node3D=m.world.get_node("AuroraBoundaryLandscape")
  check(h.triangles==2316 and h.get_child_count()==4,"V43 horizon retained")

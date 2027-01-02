@@ -97,7 +97,13 @@ func check_legacy_geometry():
  var n:=0
  for mi:MeshInstance3D in ctx.find_children("*","MeshInstance3D",true,false):
   n+=1
-  check(CONTEXT.has(str(mi.name)) and mesh_fp(mi.mesh)==CONTEXT[str(mi.name)],"legacy context batch exact "+str(mi.name))
+  var context_fp:String=mesh_fp(mi.mesh)
+  if str(mi.name)=="Context_earth_1_0":
+   var audit:Dictionary=load(get_script().resource_path.get_base_dir().path_join("helpers/v72_earth_legacy_audit.gd")).inspect(mi.mesh)
+   check(audit.ok,"V72 earth exact new full hash, channel mapping and old full reconstruction")
+   if not audit.ok:return
+   context_fp=fp(audit.legacy)
+  check(CONTEXT.has(str(mi.name)) and context_fp==CONTEXT[str(mi.name)],"legacy context batch exact "+str(mi.name))
  check(n==CONTEXT.size(),"all 15 authored context batches preserved")
 func geometry_probe():
  var tris:=0;var surfaces_:=0;var cols:=0

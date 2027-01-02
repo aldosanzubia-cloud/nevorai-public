@@ -66,6 +66,11 @@ func inspect_context(ctx:Node,retain_lamps:bool,exact:=true):
  for mi:MeshInstance3D in ctx.get_children():
   var nm:=String(mi.name)
   var ar:Array=mi.mesh.surface_get_arrays(0)
+  if exact and nm=="Context_earth_1_0":
+   var audit:Dictionary=load(get_script().resource_path.get_base_dir().path_join("helpers/v72_earth_legacy_audit.gd")).inspect(mi.mesh)
+   check(audit.ok,"V72 earth exact new full hash, channels and old full reconstruction")
+   if not audit.ok:return
+   ar=audit.legacy[0]
   check(ar[Mesh.ARRAY_INDEX]==null,"explicit source triangle streams")
   var h:=HashingContext.new();h.start(HashingContext.HASH_SHA256)
   var count:=0
