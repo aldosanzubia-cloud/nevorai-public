@@ -17,15 +17,15 @@
   },
   "README.md": {
     "bytes": 1526,
-    "sha256": "18a4784c41288bf3cd650a497da0fa960a2453fed364fead9fae63f9cbf94676"
+    "sha256": "ba604a01ed18c48af976ee4b34a43b8c1ceb80eeb7675735ee1df7f5c01e15d4"
   },
   "THIRD_PARTY_NOTICES.md": {
     "bytes": 3764,
     "sha256": "67534814281acb82a850bd10d175330d7df2da28fb646b4d90b71e4c1768b023"
   },
   "native/aurora-pilot/README.md": {
-    "bytes": 19871,
-    "sha256": "dec41036f63a123581ea5c26916f243216d4a453c4f287b4e2b7ce667442e927"
+    "bytes": 20339,
+    "sha256": "a824818ac7e8103d224be9545f7db9344eef576ceef574365d16d88e1435c1f9"
   },
   "native/aurora-pilot/asset-source/.gdignore": {
     "bytes": 0,
@@ -703,6 +703,10 @@
     "bytes": 2233,
     "sha256": "63a71b6da0dfdda66675024757ec4cb0145ae54793905143d5baec23b79ad825"
   },
+  "native/aurora-pilot/docs/RELEVO-DE-AURORA.md": {
+    "bytes": 4459,
+    "sha256": "5ba915f0006cd6738f8ebf37bbe225e2779b6f8db59d454fec328d913dea7323"
+  },
   "native/aurora-pilot/docs/V23_ANDROID_ENTRY_IDENTITY.md": {
     "bytes": 1529,
     "sha256": "6cdfb51eee1a28090ba414fed4b1f8f66ee937cdf638c0f31d462abea17e346f"
@@ -911,6 +915,10 @@
     "bytes": 2221,
     "sha256": "63778529fdc9eaff5037c5459268a9e18cc60d7a17f0793704bcc61f83fc1dda"
   },
+  "native/aurora-pilot/docs/V78_RELEVO_DE_AURORA.md": {
+    "bytes": 2802,
+    "sha256": "c8b62a86d468c06bc951b7ebb2b6e0422aed6c887e0cfe8a3d92f77ce1f22ac8"
+  },
   "native/aurora-pilot/docs/civic-facade-detail.md": {
     "bytes": 3616,
     "sha256": "7d6762482527a92203c31c63e8f216a0742ba1563d0ccb2cb462c5f547375485"
@@ -973,11 +981,11 @@
   },
   "native/aurora-pilot/export_presets.cfg": {
     "bytes": 1827,
-    "sha256": "537f68a112a0186a86831619cc65e82bb6b5a07265efd54512c230aa05a331cf"
+    "sha256": "0c0ccfe2db424efb083127f1dc2ee710567a560acc41e6ffbf6999f6d18a8043"
   },
   "native/aurora-pilot/main.gd": {
-    "bytes": 98149,
-    "sha256": "595aa35460cc66a4e08ceee93b327b78e45392414fa7f5cb604379860b64e8cc"
+    "bytes": 102516,
+    "sha256": "4f21fc610cb2074c18f8ef65764df75d2b91d8e2d0255665029a9697c18f1bad"
   },
   "native/aurora-pilot/main.gd.uid": {
     "bytes": 20,
@@ -1622,6 +1630,14 @@
   "native/aurora-pilot/scripts/aurora_recovery_technician.gd.uid": {
     "bytes": 20,
     "sha256": "5fc6e40d89f0c22f4e8c56b2cfce82190e2e69ade235793cd1ffd1ebd8a713bd"
+  },
+  "native/aurora-pilot/scripts/aurora_relevo.gd": {
+    "bytes": 7677,
+    "sha256": "c5b69721d44f657d4185cddd381716b20af12727677cf9d02ce2e8f451f3cb87"
+  },
+  "native/aurora-pilot/scripts/aurora_relevo.gd.uid": {
+    "bytes": 20,
+    "sha256": "7fe248dad64081f226ee856ce60c1bfecfe361c0baf47ea47a1d8f277ab713e1"
   },
   "native/aurora-pilot/scripts/aurora_roof_identity_v71.gd": {
     "bytes": 9685,
@@ -2458,6 +2474,14 @@
   "native/aurora-pilot/tests/recovery_cooperation_smoke.gd": {
     "bytes": 5951,
     "sha256": "8803d73556d1a47f4e5d67801ae07b33fa593c0559e0ed3d8d76658626e6d5e0"
+  },
+  "native/aurora-pilot/tests/relevo_touch_smoke.gd": {
+    "bytes": 18802,
+    "sha256": "2d1933d1e65430272e4fa05cc2bfd0b69278ede97ce21145b5249f6ab8e624d4"
+  },
+  "native/aurora-pilot/tests/relevo_transit_arena_smoke.gd": {
+    "bytes": 8535,
+    "sha256": "7372d06a222946043e731b2860ffade9445879180d04739c11de5cb66f45d8d8"
   },
   "native/aurora-pilot/tests/resident_animation_cadence_smoke.gd": {
     "bytes": 3857,

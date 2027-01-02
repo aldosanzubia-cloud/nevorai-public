@@ -42,6 +42,7 @@ var police_officer:Node3D
 var nursery:Node3D
 var travel_hall:Node3D
 var travel_staff:Array[Node3D]=[]
+var relevo:Node
 var harvest_house:Node3D
 var harvest_staff:Array[Node3D]=[]
 var fauna:Node3D
@@ -407,6 +408,12 @@ func _ready() -> void:
  if wind_candidate.setup(expansion,travel_hall):
   tornado=wind_candidate;world.add_child(tornado)
  else:wind_candidate.free()
+ # Optional scene-session courier; all V77 nodes remain in their original order.
+ if travel_staff.size()==2 and is_instance_valid(city_hall) and is_instance_valid(weather_observer) and is_instance_valid(city_hall.municipal_hall):
+  var relay:=preload("res://scripts/aurora_relevo.gd").new()
+  if relay.setup(travel_staff[0],city_hall,weather_observer,avatar,weather,Callable(self,"relevo_blocked"),Callable(self,"relevo_guide_ready"),Callable(self,"relevo_receiver_ready")):
+   relevo=relay;world.add_child(relay)
+  else:relay.free()
  refresh_hud()
 
 func setup_actions() -> void:
@@ -1121,6 +1128,22 @@ func nearby_harvest_staff()->Node3D:
   if worker.talk_ready() and (closest==null or worker.distance()<closest.distance()):closest=worker
  return closest
 
+func relevo_blocked()->bool:
+ if cooperation_blocked_now() or (is_instance_valid(resonance) and resonance.phase=="active"):return true
+ # Read-only, one-direction hazard priority: tornado never consults Relevo.
+ if is_instance_valid(tornado) and tornado.active():return true
+ if is_instance_valid(weather) and weather.weather_name=="Tormenta eléctrica":return true
+ if is_instance_valid(incursion) and (incursion.recovery.stage=="carrying" or incursion.recovery_coop.phase in ["en_route","ready"]):return true
+ return is_instance_valid(impact_quest) and impact_quest.scan_ready()
+
+func relevo_guide_ready()->bool:
+ return travel_staff.size()==2 and nearby_travel_staff()==travel_staff[0] and travel_staff[0].talk_ready()
+
+func relevo_receiver_ready(target:Node3D)->bool:
+ if target==city_hall:return inside_city_hall() and city_hall.talk_ready()
+ if target==weather_observer:return is_instance_valid(observatory) and observatory.inside(avatar.global_position) and weather_observer.talk_ready()
+ return false
+
 func talk_to_resident()->bool:
  if vehicle_riding():return false
  if is_instance_valid(fabrication):fabrication.reset_quote()
@@ -1136,11 +1159,19 @@ func talk_to_resident()->bool:
  if target==null:target=nearby_harvest_staff()
  if is_instance_valid(civic_workers) and target!=civic_workers.maia:civic_workers.reset_quote()
  if is_instance_valid(impact_quest) and target!=impact_quest.robot:impact_quest.reset_offer()
+ if is_instance_valid(relevo) and is_instance_valid(talk_btn) and relevo.is_delivery_label(talk_btn.text):
+  var label:String=talk_btn.text
+  if target==null or not talk_btn.visible or talk_btn.disabled or relevo.talk_action(target)!=label:
+   relevo.clear_arms();refresh_hud();return false
+  var delivery:String=relevo.deliver(target,relevo.report_serial)
+  if delivery.is_empty():refresh_hud();return false
+  dialogue_label.text=delivery;talk_timer=8.0;refresh_hud();return true
  if target==null:return false
  var text:String=impact_quest.accept_offer() if is_instance_valid(impact_quest) and target==impact_quest.robot and impact_quest.can_dialogue() else target.dialogue()
  if text.is_empty():return false
- dialogue_label.text=text
- talk_timer=8.0 if is_instance_valid(civic_workers) and civic_workers.quote_active() else 4.5
+ var relay_note:String=relevo.conversation(target) if is_instance_valid(relevo) else ""
+ dialogue_label.text=text if relay_note.is_empty() else text+"\n"+relay_note
+ talk_timer=8.0 if not relay_note.is_empty() or (is_instance_valid(civic_workers) and civic_workers.quote_active()) else 4.5
  refresh_hud()
  return true
 
@@ -1221,6 +1252,15 @@ func interact_primary()->bool:
  if rover_input_suspended and vehicle_riding():return false
  if is_instance_valid(impact_quest):impact_quest.reset_offer()
  if (is_instance_valid(phone) and phone.opened) or (is_instance_valid(city_hall_ui) and city_hall_ui.opened) or (is_instance_valid(bank_ui) and bank_ui.opened):return false
+ # An old courier press must not trigger a replacement legacy action.
+ if is_instance_valid(relevo) and is_instance_valid(offer_btn) and relevo.is_primary_label(offer_btn.text):
+  var requested:String=offer_btn.text
+  if not offer_btn.visible or offer_btn.disabled:return false
+  refresh_hud()
+  if offer_btn.text!=requested or not offer_btn.visible or offer_btn.disabled:return false
+  var relay_text:String=relevo.interact_primary(requested)
+  if relay_text.is_empty():return false
+  dialogue_label.text=relay_text;talk_timer=6.0;refresh_hud();return true
  # Existing gameplay remains authoritative. An actual passenger can only
  # leave at a safe stop, and a stale contextual boarding press is rejected.
  if shuttle_riding():
@@ -1417,6 +1457,7 @@ func civil_transit_priority()->bool:
 # Existing urgent gameplay remains authoritative; ordinary electrical storm
 # is not duplicated by a new visual disaster.
 func pause_tornado_presentation()->void:
+ if is_instance_valid(relevo):relevo.clear_arms()
  if is_instance_valid(tornado):tornado.pause_presentation()
  if is_instance_valid(weather):weather.set_tornado_wind(Vector2.ZERO)
  if is_instance_valid(phone):phone.set_weather_alert("")
@@ -1430,6 +1471,7 @@ func luxid_action()->String:
 
 func refresh_hud() -> void:
  if not is_instance_valid(hud): return
+ if is_instance_valid(relevo) and relevo_blocked():relevo.clear_arms()
  var loc=region_name()
  var scan_available=scan_ready()
  var done:bool=pilot_state.state.discovery_receipt!=null
@@ -1465,9 +1507,11 @@ func refresh_hud() -> void:
  if is_instance_valid(escort) and not escort.hint().is_empty() and not vehicle_riding() and not (is_instance_valid(emergency) and emergency.phase!="idle") and not (is_instance_valid(health) and not health.hint().is_empty()) and not (is_instance_valid(meteorite) and meteorite.phase in ["warning","falling","waiting_clear","impact"]):task=escort.hint()
  var defense_hidden:bool=incursion_priority_hidden()
  var restoration_visible:=false
+ var incursion_visible:=false
  if is_instance_valid(incursion) and not defense_hidden and not vehicle_riding():
   var incursion_hint:String=incursion.hint()
   if not incursion_hint.is_empty():
+   incursion_visible=true
    task=incursion_hint
    restoration_visible=incursion.phase!="active" and incursion_hint in [incursion.recovery.hint(),incursion.recovery_coop.hint()]
  var footer:String=pilot_state.save_status
@@ -1476,7 +1520,9 @@ func refresh_hud() -> void:
  if not resonance_hint.is_empty():task=resonance_hint
  var wind_hint:String=tornado.hint(avatar.global_position,avatar.is_on_floor()) if is_instance_valid(tornado) and not tornado_blocked_now() else ""
  if not wind_hint.is_empty() and (tornado.active() or tornado.phase=="complete"):task=wind_hint
- var fit_context:bool=defending or restoration_visible or not resonance_hint.is_empty() or (not transit_hint.is_empty() and task==transit_hint) or not wind_hint.is_empty()
+ var relay_hint:String=relevo.hint() if is_instance_valid(relevo) and not defending and not restoration_visible and not incursion_visible and resonance_hint.is_empty() and transit_hint.is_empty() and wind_hint.is_empty() else ""
+ if not relay_hint.is_empty():task=relay_hint
+ var fit_context:bool=defending or restoration_visible or not resonance_hint.is_empty() or (not transit_hint.is_empty() and task==transit_hint) or not wind_hint.is_empty() or not relay_hint.is_empty()
  var status_text:String
  if defending and defense_hidden:
   # The original priority message stays intact. Temporary pause notice takes
@@ -1580,12 +1626,17 @@ func refresh_hud() -> void:
    jump_btn.visible=false
   elif not next_offer_visible and shuttle.can_board(avatar,cooperation_blocked_now() or civil_transit_priority()):
    next_offer_text=shuttle.BOARD_ACTION;next_offer_visible=true;next_offer_disabled=false
- if not next_offer_visible and is_instance_valid(tornado):
-  var wind_action:String=tornado.ready_action(avatar.global_position,avatar.is_on_floor(),tornado_blocked_now())
-  if not wind_action.is_empty():next_offer_text=wind_action;next_offer_visible=true;next_offer_disabled=false
+ if not next_offer_visible:
+  var wind_action:String=tornado.ready_action(avatar.global_position,avatar.is_on_floor(),tornado_blocked_now()) if is_instance_valid(tornado) else ""
+  var relay_action:String=relevo.primary_action() if is_instance_valid(relevo) else ""
+  # At the station a fresh spoken offer may overlap an idle tornado marker.
+  # Active hazards win; a courier can deliberately start an idle event later.
+  var relay_accept:bool=is_instance_valid(relevo) and relay_action==relevo.ACCEPT and not (is_instance_valid(tornado) and tornado.active())
+  var optional_action:String=relay_action if relay_accept else (wind_action if not wind_action.is_empty() else relay_action)
+  if not optional_action.is_empty():next_offer_text=optional_action;next_offer_visible=true;next_offer_disabled=false
  if offer_btn.text!=next_offer_text:
   # A held press must not become a different action or start/cancel a mission.
-  if offer_btn.text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior","Recoger repuestos","Devolver repuestos","Restaurar baliza","Regar vivero","Iniciar resonancia","Cancelar resonancia","Invitar a Nilo","Despedir a Nilo","Subir a lanzadera","Bajar de lanzadera","Bajar en parada","Observar tornado","Iniciar en refugio","Cancelar tornado",ARENA_ACTION] or next_offer_text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior","Recoger repuestos","Devolver repuestos","Restaurar baliza","Regar vivero","Iniciar resonancia","Cancelar resonancia","Invitar a Nilo","Despedir a Nilo","Subir a lanzadera","Bajar de lanzadera","Bajar en parada","Observar tornado","Iniciar en refugio","Cancelar tornado",ARENA_ACTION]:
+  if offer_btn.text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior","Recoger repuestos","Devolver repuestos","Restaurar baliza","Regar vivero","Iniciar resonancia","Cancelar resonancia","Invitar a Nilo","Despedir a Nilo","Subir a lanzadera","Bajar de lanzadera","Bajar en parada","Observar tornado","Iniciar en refugio","Cancelar tornado","Aceptar relevo","Cancelar relevo",ARENA_ACTION] or next_offer_text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior","Recoger repuestos","Devolver repuestos","Restaurar baliza","Regar vivero","Iniciar resonancia","Cancelar resonancia","Invitar a Nilo","Despedir a Nilo","Subir a lanzadera","Bajar de lanzadera","Bajar en parada","Observar tornado","Iniciar en refugio","Cancelar tornado","Aceptar relevo","Cancelar relevo",ARENA_ACTION]:
    for index in touch_hud.held_actions.keys():
     if touch_hud.held_actions[index]==offer_btn:touch_hud.held_actions.erase(index)
   offer_btn.text=next_offer_text
@@ -1609,7 +1660,13 @@ func refresh_hud() -> void:
   if not near_sair and is_instance_valid(civic_workers) and other==civic_workers.maia and civic_workers.quote_active():next_talk_text="Confirmar 20 Vélix"
   if not near_sair and is_instance_valid(impact_quest) and other==impact_quest.robot and impact_quest.offer_armed and impact_quest.can_dialogue():next_talk_text="Aceptar misión"
   var next_talk_visible:bool=(near_sair or other!=null) and not offer_open and not civic_modal and not vehicle_riding()
+  if next_talk_visible and not near_sair and is_instance_valid(relevo):
+   var relay_talk:String=relevo.talk_action(other)
+   if not relay_talk.is_empty():next_talk_text=relay_talk
   if talk_btn.text!=next_talk_text:
+   if is_instance_valid(relevo) and (relevo.is_delivery_label(talk_btn.text) or relevo.is_delivery_label(next_talk_text)):
+    for index in touch_hud.held_actions.keys():
+     if touch_hud.held_actions[index]==talk_btn:touch_hud.held_actions.erase(index)
    talk_btn.text=next_talk_text
    touch_hud.fit_action_text(talk_btn)
   if talk_btn.visible!=next_talk_visible:talk_btn.visible=next_talk_visible
@@ -1733,6 +1790,7 @@ func _physics_process(dt:float) -> void:
  if is_instance_valid(incursion):
   incursion.step(dt,modal_blocked or (is_instance_valid(quality) and quality.menu_open) or rover_input_suspended,driving,is_instance_valid(escort) and escort.phase=="active",incursion_priority_hidden())
  if is_instance_valid(resonance):resonance.step(dt,modal_blocked,driving)
+ if is_instance_valid(relevo):relevo.step(dt,vehicle_riding(),weather.rain_strength>=.65)
  for animal in luxids:
   animal.art.update_lod(camera.global_position,avatar.global_position,quality.current_mode)
   animal.step(dt,modal_blocked or cooperation_blocked_now(),weather.rain_strength>.30)
