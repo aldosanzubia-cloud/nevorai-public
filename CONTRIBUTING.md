@@ -18,3 +18,7 @@ Esta copia de colaboración contiene el piloto Android nativo de Godot 4.8. La e
 - No publicar instaladores ni cambiar el paquete o firmar una versión de distribución en esta copia. No compartir material que no estés autorizado a aportar. La visibilidad del código no implica una licencia de reutilización general.
 
 La guía no sustituye la revisión de cada cambio ni concede una licencia nueva para el proyecto.
+
+## Instrucciones para agentes
+
+Consulta [AGENTS.md](AGENTS.md) y la [tarea vigente de Antigravity](ANTIGRAVITY_TASKS.md). Lee la versión de main antes de empezar en tu rama.
