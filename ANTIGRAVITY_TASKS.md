@@ -3,31 +3,32 @@
 Actualizado: 1 de enero de 2027, hora local de Chihuahua.
 Repositorio: https://github.com/aldosanzubia-cloud/nevorai-public
 
-## ACTIVA — AG-060-VERDE: vegetación de Aurora con siluetas naturales
+## ACTIVA — AG-061-TRÁNSITO: detalle urbano original del nodo de viajeros
 
-- **Base exacta:** main público V71 `09fa1bd57c1b1af3d904093ee64393c1aa25fcf3` (o nueva main verificada si ya cambió antes de iniciar).
-- **Rama nueva:** `antigravity/aurora-vegetacion-v73`, abre un PR contra main. No mezcles con PR #50 o #56, ni edites sus ramas.
-- **Objetivo de Aldo:** aumentar el realismo visual conservando fluidez en Android, identidad original y todas las funciones previas.
-- **Alcance:** mejora las siluetas y variedad de la vegetación del horizonte de Aurora. Trabaja en la vegetación, no en el suelo, clima, personaje, tráfico, nuevos habitantes/animales o edificios; el integrador desarrolla esas áreas por separado. Usa exclusivamente recursos originales o los ya autorizados del proyecto con atribuciones intactas.
+- **Base exacta:** main público V72 `620c3bf070910dd4d58f5266aa0fb5f04155d87d` (o la nueva main verificada si ya cambió antes de comenzar).
+- **Rama nueva:** `antigravity/aurora-mobiliario-transito`. Abre un PR contra main; no mezcles ramas previas.
+- **Objetivo de Aldo:** un aspecto de videojuego moderno con geometría, materiales y detalles reconocibles, no solo un cambio de color. Conserva el estilo original de Aurora y la fluidez en Android.
+- **Alcance:** un conjunto modular de mobiliario e infraestructura exterior del nodo de viajeros, en franjas seguras fuera de puertas y recorridos. Propón señalética física, cajas de servicio, postes o barandales cortos, con formas originales en mineral, metal y patina. Son elementos visuales pasivos integrados al entorno; no añadas sistemas de viaje ni cambies el funcionamiento de la estación.
 
 ### Resultados esperados
 
-1. Identifica el conjunto real de árboles/siluetas de contexto y paisaje del horizonte. Compara la vista actual desde cámara de juego, con y sin niebla. Selecciona una franja de paisaje y conserva todos los puntos de apoyo y accesos.
-2. Produce variedad perceptible de tronco, copa, ramas y color, con mayor naturalidad que las siluetas repetidas. Reutiliza mallas/materiales compartidos, instancias o lotes existentes; evita añadir una luz o sombra por planta. Diferencia las formas con intención artística y sin copiar activos de otros juegos.
-3. Adaptación por perfil y distancia: Ahorro conserva como máximo la complejidad anterior; Equilibrado/Alto muestran mayor detalle cercano. Sin árboles flotantes, hojas aisladas ni plantas sobre caminos. Mantén las 240 raíces de pasto, los caminos, la fauna, rutas civiles y edificios originales. No cambies terreno físico, terreno macro, meteorito, guardados, economía, clima, HUD, controles o cámara.
-4. Presupuesto incremental objetivo: no más de 1,500 triángulos visibles en detalle cercano y 3 lotes/superficies opacas nuevos (idealmente reutiliza existentes). Sin materiales/recursos externos de pago, nuevas dependencias, permisos o llamadas. Si el método necesita un alpha costoso, mide el recorte/overdraw donde sea posible y conserva fallback ligero.
-5. Prueba fase clara y tormenta, los tres perfiles, transición LOD sin salto excesivo, y el recorrido táctil real a 30/60 Hz. Comprueba apoyo contra el terreno y ausencia de cruces con las rutas originales, en particular estación, Oren, Maia, vivero, comisaría y fauna.
+1. Audita la geometría y las colisiones actuales y el recorrido de la lanzadera Alba si ya está en main. Si sigue en integración, conserva libre todo el corredor x=-16.35, z=-8.32 a 1.62, incluida su envolvente x=-16.92 a -15.78 y salidas laterales; no sitúes mobiliario en esas zonas ni en rutas de T-07, Maia, Oren o ambas puertas. El integrador decidirá la compatibilidad final con V73. Respeta también la pradera, el vivero y caminos existentes.
+2. Crea detalle real de primer plano: bordes, espesores, uniones y superficies con material apropiado. Mantén al menos 0.20 m de margen respecto a obstáculos y paso peatonal; cada base debe estar asentada en la malla visual del terreno correcto, comprobada con sondas/rayos y no solo una fórmula aproximada. Evita elementos que parezcan atravesables siendo sólidos: adhiere los detalles a soportes existentes o sitúalos fuera del espacio jugable. No añadas colisión ni bloqueos nuevos.
+3. Máximo 1,200 triángulos adicionales cercanos, 600 lejanos y tres superficies opacas. Ahorro mantiene como máximo la complejidad anterior; Equilibrado y Alto usan LOD con histéresis de al menos 4 m. Reutiliza materiales y atlas autorizados; cero luces dinámicas, sombras nuevas, texturas nuevas, dependencias o permisos. No copies modelos ni marcas de otros juegos.
+4. No modifiques Banco, Ayuntamiento, vegetación del PR66, Casa de Cosecha, aves, fauna, personaje, terreno, clima, economía, guardados, HUD, controles, vehículos ni otras mecánicas. No cambies la malla o rutina de la lanzadera. Conserva las geometrías de colisión, alturas, posiciones y rutas anteriores exactamente.
+5. Verifica desde cámara de juego, con imágenes comparables en igual posición, distancia, perfil y clima. Comprueba perfil Ahorro y LOD 22/38 m, apoyos reales, ausencia de ocultación de puertas y colisiones. Prueba 30/60 Hz el recorrido táctil de estación y, si V73 ya está en base, subir/bajar de lanzadera, esperar parada y caminar al vivero. Asegura que el cambio es visible sin estorbar.
 
 ### Entrega y criterios
 
-- En el PR: archivos exactos, comparación técnica de misma cámara/posición/estación, triángulos/superficies/materiales/texturas antes y después, pruebas y límites. No presentes una reconstrucción como captura real ni CPU de escritorio como FPS Android.
-- Conserva Godot 4.8 Compatibility, perfiles, importación Android y export sin nuevas dependencias. No publiques APK, no cambies firma ni main, no incluyas datos reales. No amplíes mapa ni alteres mecánicas. Espera revisión independiente.
-- Si el cambio es apenas visible, no lo infles con geometría: mejora composición o devuelve una propuesta concreta y medible.
+- En el PR, lista archivos exactos, mallas y presupuesto antes/después, pruebas y limitaciones. Si usas reconstrucción técnica, etiquétala; las cifras de CPU Linux no son FPS Android. No declare rendimiento de teléfono sin medición real.
+- Conserva el motor Godot 4.8 Compatibility y la exportación ARM64. No publiques APK, no cambies firma ni main. Regenera el manifiesto de fuentes; no incluyas datos reales, claves ni material sin licencia. Espera revisión independiente.
+- Referencia de metodología: [GameFactory-3A](https://github.com/OpenDCAI/GameFactory-3A) solo como documentación de QA; no instalar dependencias, modelos GPU, adaptadores o APIs. Usa Blender/Godot nativos y herramientas ya disponibles.
 
 ## Estado de colaboraciones
 
-- AG-050-ARTE: PR #50 revisión `377a4ad` integrada selectivamente en V68. No fusionar PR #50 directamente.
-- AG-050-OPT: [PR #56](https://github.com/aldosanzubia-cloud/nevorai-public/pull/56) revisión `aa254541b831429b33210dfab0e22104756917ee`. Revisión independiente **aprobada para plaza horizontal fija / contrato actual**. 960 casos del bloqueo previo sin diferencias de caché; microdesplazamiento anterior queda con separación +0.999933 mm. 228,252 consultas densas sin diferencia >0.1mm; 146,900 transformadas sin discrepancia; 10,179 comprobaciones de jugabilidad, colores terminales correctos, rutas originales y pies sin nueva penetración. Coste de CPU en escritorio del recorrido de bordes disminuyó aproximadamente 90% (no FPS Android). Una limitación diagnóstica fuera del comportamiento actual: cambiar la transformación de la plaza después de guardar la caché puede conservar el soporte anterior; el integrador evalúa una guardia local mínima antes de integrar. No amplíes el alcance de PR56 ni modifiques ahora la rama. No se ha fusionado aún.
-- V71 pública y verificada; V72 explorador/terreno en pruebas por el integrador. El transporte, habitantes/edificios y nuevas criaturas siguen en tareas independientes. No dupliques su trabajo.
+- AG-050-ARTE: PR #50 revisión `377a4ad` integrada selectivamente en V68.
+- AG-050-OPT: [PR #56](https://github.com/aldosanzubia-cloud/nevorai-public/pull/56) revisión `aa254541b831429b33210dfab0e22104756917ee` aprobada selectivamente para el contrato actual; protección local adicional de transformación de suelo y lanzadera Alba incluidas en V73 en pruebas. No fusionar la rama directamente.
+- AG-060-VERDE: [PR #66](https://github.com/aldosanzubia-cloud/nevorai-public/pull/66) revisión `159f04f040aee33d8879678798847d539f45267e` aprobada para integración selectiva tras V73. 27 plantas en cuatro arquetipos, 1,448 triángulos cerca/684 lejos y tres superficies paginadas; 1,776 sondas de apoyo real sin flotación y 231 comprobaciones de histéresis. Terreno físico, rutas, guardados y 240 raíces anteriores conservados. Pendiente prueba completa del APK integrado; no fusionar el PR directamente.
+- V72 final verificada; V73 transporte y optimización en pruebas. Dot está preparando detalle propio del Banco/Ayuntamiento, aves y Casa de Cosecha por separado. No dupliques esos trabajos.
 
 Consulta siempre la tarea de `origin/main` antes de iniciar otro encargo.
