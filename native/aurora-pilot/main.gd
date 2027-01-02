@@ -86,6 +86,7 @@ var civic_workers:Node3D
 var plaza_life:Node3D
 var plaza_shelter:Node3D
 var incursion:Node3D
+var resonance:Node3D
 const CityHall=preload("res://scripts/aurora_city_hall.gd")
 var city_hall:Node3D
 const CityHallUI=preload("res://scripts/aurora_city_hall_ui.gd")
@@ -309,6 +310,11 @@ func _ready() -> void:
  incursion=preload("res://scripts/aurora_incursion.gd").new()
  world.add_child(incursion)
  incursion.setup(avatar,expansion,quality,Callable(self,"cooperation_blocked_now"))
+ var circuit:=preload("res://scripts/aurora_astral_resonance.gd").new()
+ if circuit.setup(avatar,expansion,Callable(self,"cooperation_blocked_now")):
+  resonance=circuit
+  world.add_child(resonance)
+ else:circuit.free()
  make_minimap()
  if arena_host_enabled:
   arena_marker=Label3D.new()
@@ -1163,6 +1169,11 @@ func interact_primary()->bool:
   return true
  if is_instance_valid(nursery) and is_instance_valid(offer_btn) and offer_btn.visible and not offer_btn.disabled and offer_btn.text=="Regar vivero" and not cooperation_blocked_now() and nursery.irrigate(avatar):
   dialogue_label.text="Vivero del Alba · Riego activado. Brotes recuperados.";talk_timer=6.0;refresh_hud();return true
+ if is_instance_valid(resonance) and is_instance_valid(offer_btn) and offer_btn.visible and not offer_btn.disabled and offer_btn.text in ["Iniciar resonancia","Cancelar resonancia"]:
+  if offer_btn.text==resonance.ready_action():
+   var astral_text:String=resonance.interact()
+   if not astral_text.is_empty():
+    dialogue_label.text=astral_text;talk_timer=5.0;refresh_hud();return true
  if not gear.has("scanner"):return open_trade()
  if garden_ready():return interact_garden()
  if not scan_ready():return false
@@ -1282,7 +1293,9 @@ func refresh_hud() -> void:
    restoration_visible=incursion.phase!="active" and incursion_hint in [incursion.recovery.hint(),incursion.recovery_coop.hint()]
  var footer:String=pilot_state.save_status
  var defending:bool=is_instance_valid(incursion) and incursion.phase=="active"
- var fit_context:bool=defending or restoration_visible
+ var resonance_hint:String=resonance.hint() if is_instance_valid(resonance) else ""
+ if not resonance_hint.is_empty():task=resonance_hint
+ var fit_context:bool=defending or restoration_visible or not resonance_hint.is_empty()
  var status_text:String
  if defending and defense_hidden:
   # The original priority message stays intact. Temporary pause notice takes
@@ -1367,11 +1380,14 @@ func refresh_hud() -> void:
    next_offer_text=incursion.action_title(defense_action);next_offer_visible=true;next_offer_disabled=false
  if not next_offer_visible and is_instance_valid(nursery) and not cooperation_blocked_now() and nursery.interaction_ready(avatar):
   next_offer_text="Regar vivero";next_offer_visible=true;next_offer_disabled=false
+ if not next_offer_visible and is_instance_valid(resonance):
+  var astral_action:String=resonance.ready_action()
+  if not astral_action.is_empty():next_offer_text=astral_action;next_offer_visible=true;next_offer_disabled=false
  if not next_offer_visible and arena_entry_ready():
   next_offer_text=ARENA_ACTION;next_offer_visible=true;next_offer_disabled=false
  if offer_btn.text!=next_offer_text:
   # A held press must not become a different action or start/cancel a mission.
-  if offer_btn.text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior","Recoger repuestos","Devolver repuestos","Restaurar baliza","Regar vivero",ARENA_ACTION] or next_offer_text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior","Recoger repuestos","Devolver repuestos","Restaurar baliza","Regar vivero",ARENA_ACTION]:
+  if offer_btn.text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior","Recoger repuestos","Devolver repuestos","Restaurar baliza","Regar vivero","Iniciar resonancia","Cancelar resonancia",ARENA_ACTION] or next_offer_text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior","Recoger repuestos","Devolver repuestos","Restaurar baliza","Regar vivero","Iniciar resonancia","Cancelar resonancia",ARENA_ACTION]:
    for index in touch_hud.held_actions.keys():
     if touch_hud.held_actions[index]==offer_btn:touch_hud.held_actions.erase(index)
   offer_btn.text=next_offer_text
@@ -1510,6 +1526,7 @@ func _physics_process(dt:float) -> void:
  _sync_emergency_status()
  if is_instance_valid(incursion):
   incursion.step(dt,modal_blocked or (is_instance_valid(quality) and quality.menu_open) or rover_input_suspended,driving,is_instance_valid(escort) and escort.phase=="active",incursion_priority_hidden())
+ if is_instance_valid(resonance):resonance.step(dt,modal_blocked,driving)
  if is_instance_valid(city_hall_ui) and city_hall_ui.opened and is_instance_valid(city_hall):
   city_hall_sync_timer+=dt
   if city_hall_sync_timer>=0.25:
