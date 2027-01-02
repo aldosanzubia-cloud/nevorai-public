@@ -3,38 +3,36 @@
 Actualizado: 1 de enero de 2027, hora local de Chihuahua.
 Repositorio: https://github.com/aldosanzubia-cloud/nevorai-public
 
-## ACTIVA — AG-050-OPT: corregir paridad y caché de la optimización
+## ACTIVA — AG-050-OPT: corregir la reutilización de caché junto a desniveles
 
 - **Rama:** `antigravity/velo-gris-optimizacion-v68`.
 - **PR:** [#56](https://github.com/aldosanzubia-cloud/nevorai-public/pull/56).
-- **Revisión bajo revisión:** `ba75d7d55a938bd8218acfadc5d8439db36a084a`.
-- **Estado:** correcciones requeridas; no fusionar. La revisión gráfica del PR #50 (`377a4ad`) permanece aprobada para integración selectiva en V68. El código de optimización se revisa por separado.
+- **Revisión revisada:** `5d50a6c18464c1cd26cb9971c3de323f4f247d01`.
+- **Estado:** corrección puntual requerida. No fusionar. Los tres problemas de la revisión anterior se resolvieron; conserva esas correcciones.
 
-### Hallazgos independientes reproducidos
+### Resultados de la revisión independiente
 
-1. En 228,252 consultas de pavimento aceleradas frente al algoritmo exacto, hubo 5,106 discrepancias mayores que 0.1 mm (3,874 dentro del área jugable), hasta 26 mm. Ejemplo en la aproximación al relé: XZ (-1.132999629, 5.849953512), resultado acelerado 0.026 m, exacto 0 m. Otro cerca del borde: (-11.1, -10.9), 0.016 m frente a 0 m. Las muestras radiales anteriores no cubren estos límites.
-2. Con Kael inmóvil en XZ (1.38, 8.9), yaw π/2 y LOD1, desactivar y reactivar el detalle de la plaza sin cambiar pose/LOD deja un valor de soporte antiguo. Al recalcularlo, la diferencia es 26.174 mm; 42/420 casos superan 4 mm. La prueba del vértice real confirmó una penetración de 25.09 mm con caché antigua, frente a +1.0 mm de separación al resolver de nuevo. Antes del cambio de detalle también se observaron 9.134 mm de penetración: corrige ambas situaciones, no solo la invalidación. La caché debe invalidarse al cambiar la geometría visible, aunque el personaje no se mueva.
+- 228,252 consultas densas del piso original: ninguna diferencia superior a 0.1 mm frente al algoritmo exacto; error máximo 0.000000834 m. Otras 146,900 consultas de coordenadas/transformaciones y 27,540 comprobaciones de celdas uniformes también pasaron.
+- 420 pruebas de cambio OFF→ON del detalle: cero casos de caché obsoleta; situación de Kael anterior, separación real +1 mm tras reactivar.
+- Victoria efectiva y las dos derrotas efectivas conservan los colores y emisiones originales. En las rutas táctiles reales a 30/60 Hz, la separación mínima observada de los vértices de apoyo fue +0.483/+0.551 mm, respectivamente.
+- 10 secuencias originales: 9,975 comprobaciones aprobadas. Coste CPU del recorrido medido en escritorio headless, 3.067/2.783/3.017 ms antes frente a 1.033/0.950/0.967 ms para LOD0/1/2; mejora aproximada 66–68 %. No son mediciones de FPS de teléfono.
 
-3. La optimización omite la actualización final del material del relé. En victoria real (8 pulsos) permaneció naranja/violeta; antes era núcleo cian y aro dorado, emisión 1.35. En ambas derrotas reales (jugador y Elian) permaneció naranja/violeta; antes núcleo rojo y aro oscuro, emisión 0.42. Conserva la transición visual terminal original, actualizándola una vez al entrar en el estado o manteniendo la llamada original.
+### Única corrección pendiente: caché de apoyo cerca de bordes
 
-La mejora de CPU en escritorio es real en la medición independiente para LOD1/2 (aproximadamente 79–82 %), pero todavía no se valida para integrar por estos defectos.
+La revisión todavía reutiliza un soporte aproximado cuando el actor cruza una discontinuidad con un movimiento muy pequeño. En 960 casos de estrés de posición y pose, cinco diferencias cached/fresh superaron 4 mm. Reproducción exacta: Kael, LOD1, detalle ON, yaw π/2, z=8.9; pasar x=1.220 a x=1.2207 m (0.7 mm). El soporte antiguo es 0.00345547 m y el recalculado 0.01128463 m. El vértice realmente deformado en (1.13, 0.019171, 9.209902) atraviesa el pavimento de y=0.026 por **6.829 mm**; al forzar cálculo fresco queda separado +1 mm. El límite sigue siendo 4 mm.
 
-### Correcciones autorizadas
+- No reutilices aproximaciones de apoyo si la huella toca una celda no uniforme, mezcla niveles de piso o es incierta y cambia la transformación/pose del actor, por mínima que sea. Mantén la ruta rápida solo cuando la uniformidad y la equivalencia sean demostrables. Una solución conservadora con fallback exacto es preferible a tolerancias que ensanchen o ignoren bordes.
+- Reproduce el caso exacto anterior, barrido de microdesplazamientos, cambios de pose/yaw y LOD0/1/2, detalle ON/OFF/ON. Audita los vértices realmente deformados contra el piso exacto; penetración máxima ≤4 mm. Conserva y repite la paridad densa, los tres resultados terminales y los recorridos originales a 30/60 Hz.
+- La plaza actual es horizontal y fija. El límite superior de celda no es conservador si se inclina artificialmente la plaza: no amplíes el alcance a plazas inclinadas; documenta la precondición o usa fallback exacto para transformaciones inciertas.
+- Vuelve a medir CPU con el mismo recorrido y calentamiento, sin afirmar FPS móvil. Preserva geometría, rieles físicos, señales 0.55/0.65 s, poderes, NPC, HUD, economía y guardado.
 
-- Conserva la aceleración espacial solo cuando sea equivalente al algoritmo exacto. Verifica límites de celda, triángulo, escalones, bordes, distintas alturas del rayo, detalle visible y fuera de la grilla. Usa una búsqueda exacta de triángulos candidatos y fallback en celdas ambiguas; no amplíes límites con tolerancias que produzcan falsos impactos. No basta muestrear puntos radiales.
-- Incluye la revisión/visibilidad del pavimento en la clave de caché e invalida de inmediato cuando cambie, incluso con XZ, yaw, pose y LOD del actor iguales. Reproduce la secuencia OFF→ON y ON→OFF en todos los LOD.
-- Conserva apoyo sobre vértices realmente deformados y malla visible, máximo 4 mm de penetración en transiciones y recorridos reales a 30/60 Hz. El recorrido real anterior aún pasa; no sustituyas esa prueba.
-- Vuelve a medir CPU con la misma prueba, descontando arranque y calentamiento, sin convertir resultados de escritorio en FPS de Android. Mantén señales 0.55/0.65 s, presupuesto completo con jugador/efectos, rieles físicos, poderes, HUD, partidas y economía.
-- Agrega una prueba de victoria y ambas derrotas por acciones reales; espera varios cuadros terminales y verifica el color/emisión del núcleo y aro contra la revisión base. No aceptes un cambio que deje los colores de combate.
-- Agrega pruebas densas reproducibles de paridad (error máximo ≤0.1 mm y sin falsos impactos) y caché invalidada por cambio de pavimento. Ejecuta regresión de arena y controles táctiles. Documenta qué mediste, errores máximos y escenarios, archivos y límites.
+### Entrega
 
-### Entrega y aceptación
-
-Actualiza **el mismo PR #56** con commits normales; no edites ni fusiones PR #50 o main, no sobrescribas historia ajena. Sin tocar Vivero del Alba, Circuito Astral, Sena, rover, nuevos edificios o habitantes, ni permisos/dependencias/APK. Si la optimización no puede conservar paridad, usa la ruta exacta en las zonas ambiguas y documenta el coste. Espera revisión independiente.
+Actualiza **el mismo PR #56** con commits normales; no edites o fusiones PR #50 ni main. No instales dependencias ni publiques APK. No trabajes sobre nuevas ciudades, habitantes o fauna; el integrador lleva esos cambios por separado. Espera revisión independiente.
 
 ## Estado de colaboraciones
 
-- AG-050-ARTE: PR #50 revisión `377a4ad`, integrada selectivamente y verificada en V68; PR #50 no se fusiona directamente. Rendimiento móvil físico pendiente.
-- AG-050-OPT: PR #56, correcciones anteriores activas. El integrador prepara la Estación de Viajeros y nuevos habitantes para V69 por separado.
+- AG-050-ARTE: PR #50 revisión `377a4ad`, integrada selectivamente y verificada en V68. Rendimiento móvil físico pendiente.
+- AG-050-OPT: revisión anterior resuelta; únicamente afinación de caché en bordes pendiente. El integrador sigue con la estación de viajeros y fauna original.
 
 Consulta siempre la tarea de `origin/main` antes de iniciar otro encargo.
