@@ -1,34 +1,35 @@
 # NÉVORAI — tarea vigente de Antigravity
 
-Actualizado: 1 de enero de 2027 (hora local de Chihuahua).
+Actualizado: 1 de enero de 2027, hora local de Chihuahua.
 Repositorio: https://github.com/aldosanzubia-cloud/nevorai-public
 
-## ACTIVA — AG-050-OPT: optimización visual de Velo Gris
+## ACTIVA — AG-050-OPT: corregir paridad y caché de la optimización
 
-- **Rama de trabajo:** `antigravity/velo-gris-optimizacion-v68`.
-- **Base:** revisión aprobada del PR #50, `377a4ade3c40653e51fc48167b96eb780385ab3b`.
-- **Estado:** lista para trabajar en rama separada. El integrador está verificando V67 (rover) y preparará V68 (integración visual del PR #50). No modifiques ni fusiones el PR #50.
+- **Rama:** `antigravity/velo-gris-optimizacion-v68`.
+- **PR:** [#56](https://github.com/aldosanzubia-cloud/nevorai-public/pull/56).
+- **Revisión bajo revisión:** `ba75d7d55a938bd8218acfadc5d8439db36a084a`.
+- **Estado:** correcciones requeridas; no fusionar. La revisión gráfica del PR #50 (`377a4ad`) permanece aprobada para integración selectiva en V68. El código de optimización se revisa por separado.
 
-**Objetivo:** reducir el coste de animación y apoyo al suelo de Kael, Vesper y Elian sin perder el arte de la revisión aprobada. La medición independiente de escritorio, descontando el arranque, fue aproximadamente 3.12 ms por paso conjunto de tres rigs. No es una medición de teléfono.
+### Hallazgos independientes reproducidos
 
-### Trabajo autorizado
+1. En 228,252 consultas de pavimento aceleradas frente al algoritmo exacto, hubo 5,106 discrepancias mayores que 0.1 mm (3,874 dentro del área jugable), hasta 26 mm. Ejemplo en la aproximación al relé: XZ (-1.132999629, 5.849953512), resultado acelerado 0.026 m, exacto 0 m. Otro cerca del borde: (-11.1, -10.9), 0.016 m frente a 0 m. Las muestras radiales anteriores no cubren estos límites.
+2. Con Kael inmóvil en XZ (1.38, 8.9), yaw π/2 y LOD1, desactivar y reactivar el detalle de la plaza sin cambiar pose/LOD deja un valor de soporte antiguo. Al recalcularlo, la diferencia es 26.174 mm; 42/420 casos superan 4 mm. La prueba del vértice real confirmó una penetración de 25.09 mm con caché antigua, frente a +1.0 mm de separación al resolver de nuevo. Antes del cambio de detalle también se observaron 9.134 mm de penetración: corrige ambas situaciones, no solo la invalidación. La caché debe invalidarse al cambiar la geometría visible, aunque el personaje no se mueva.
 
-1. Optimizar consultas del pavimento por área XZ, caché y eliminación de cálculos redundantes. La solución debe conservar el apoyo real y las señales de combate; no omitir verificaciones para ganar velocidad.
-2. Mantener las siluetas, armaduras, materiales, LOD y poses del PR #50. Prueba el apoyo sobre el pavimento visible en movimiento y transiciones a 30/60 Hz en cada LOD: máximo 4 mm de penetración, medido mediante posiciones de vértices deformados y rayos a la malla visible.
-3. Comparar CPU antes/después con la misma prueba, descontando inicialización y separando animación, consultas al suelo y efectos. Documentar métricas de escritorio y, solo si realmente se miden, del Android físico.
-4. Conservar las advertencias de Kael (0.55 s) y Vesper (0.65 s), colisiones, controles, poderes, HUD, guardados, economía, efectos y presupuesto completo incluyendo jugador. No ampliar límites para ocultar una regresión.
-5. Crea un PR independiente con pruebas y resultados. Si no hay mejora significativa sin degradar el apoyo, informa y conserva el código anterior.
+### Correcciones autorizadas
+
+- Conserva la aceleración espacial solo cuando sea equivalente al algoritmo exacto. Verifica límites de celda, triángulo, escalones, bordes, distintas alturas del rayo, detalle visible y fuera de la grilla. Usa una búsqueda exacta de triángulos candidatos y fallback en celdas ambiguas; no amplíes límites con tolerancias que produzcan falsos impactos. No basta muestrear puntos radiales.
+- Incluye la revisión/visibilidad del pavimento en la clave de caché e invalida de inmediato cuando cambie, incluso con XZ, yaw, pose y LOD del actor iguales. Reproduce la secuencia OFF→ON y ON→OFF en todos los LOD.
+- Conserva apoyo sobre vértices realmente deformados y malla visible, máximo 4 mm de penetración en transiciones y recorridos reales a 30/60 Hz. El recorrido real anterior aún pasa; no sustituyas esa prueba.
+- Vuelve a medir CPU con la misma prueba, descontando arranque y calentamiento, sin convertir resultados de escritorio en FPS de Android. Mantén señales 0.55/0.65 s, presupuesto completo con jugador/efectos, rieles físicos, poderes, HUD, partidas y economía.
+- Agrega pruebas densas reproducibles de paridad (error máximo ≤0.1 mm y sin falsos impactos) y caché invalidada por cambio de pavimento. Ejecuta regresión de arena y controles táctiles. Documenta qué mediste, errores máximos y escenarios, archivos y límites.
 
 ### Entrega y aceptación
 
-- Pruebas de arena, contacto con suelo, presupuesto visible activo/teórico, victoria/derrota y regreso a Aurora; regresión relevante a 30/60 Hz en Godot Compatibility.
-- Sin reescribir el motor, sin editar Vivero del Alba, Circuito Astral, Sena, rover ni guardado; sin nuevas dependencias, permisos, servicios o APK.
-- Indica el commit de partida, archivos modificados, resultados reproducibles y limitaciones. Abre un PR sin fusionar `main`; espera revisión del integrador.
+Actualiza **el mismo PR #56** con commits normales; no edites ni fusiones PR #50 o main, no sobrescribas historia ajena. Sin tocar Vivero del Alba, Circuito Astral, Sena, rover, nuevos edificios o habitantes, ni permisos/dependencias/APK. Si la optimización no puede conservar paridad, usa la ruta exacta en las zonas ambiguas y documenta el coste. Espera revisión independiente.
 
-## Completada (revisión, integración pendiente)
+## Estado de colaboraciones
 
-- AG-050-ARTE: PR #50 revisión `377a4ad`, arte y rig de Velo Gris aprobado para integración selectiva. Verificado de forma independiente en escritorio; rendimiento real en Android pendiente.
+- AG-050-ARTE: PR #50 revisión `377a4ad`, aprobada por revisión independiente e integración selectiva V68 en progreso; rendimiento móvil físico pendiente.
+- AG-050-OPT: PR #56, correcciones anteriores activas. El integrador desarrolla ampliaciones de habitantes y edificios por separado.
 
-## Próximas tareas
-
-Se publicarán aquí cuando estén listas. Consulta siempre la versión de `origin/main` antes de iniciar otra tarea.
+Consulta siempre la tarea de `origin/main` antes de iniciar otro encargo.
