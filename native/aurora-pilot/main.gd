@@ -39,6 +39,8 @@ var police_foundation:Node3D
 var police_station:Node3D
 var police_officer:Node3D
 var nursery:Node3D
+var travel_hall:Node3D
+var travel_staff:Array[Node3D]=[]
 var observatory:Node3D
 var weather_observer:Node3D
 var minimap:Control
@@ -167,6 +169,10 @@ func _ready() -> void:
   nursery=nursery_candidate
   world.add_child(nursery)
  else:nursery_candidate.free()
+ var hall_candidate:=preload("res://scripts/aurora_travel_hall.gd").new()
+ if hall_candidate.setup(expansion):
+  travel_hall=hall_candidate;world.add_child(travel_hall)
+ else:hall_candidate.free()
  civic_buildings=CivicBuildings.new()
  world.add_child(civic_buildings)
  civic_buildings.setup(expansion)
@@ -297,6 +303,12 @@ func _ready() -> void:
   else:
    world.remove_child(guard)
    guard.free()
+ if is_instance_valid(travel_hall):
+  for index in range(2):
+   var worker:=preload("res://scripts/aurora_travel_staff.gd").new()
+   travel_hall.add_child(worker)
+   if worker.setup(travel_hall,avatar,weather,quality,index):travel_staff.append(worker)
+   else:worker.free()
  if expansion.east_pocket_enabled and is_instance_valid(police_station):
   var civil_rover:=preload("res://scripts/aurora_rover.gd").new()
   if civil_rover.setup(expansion):
@@ -745,15 +757,16 @@ func police_compact_room()->bool:
 # Weather, audio and health use the same position-based physical shelter predicates.
 # Preserve all existing shelters; entering the hall is not treatment.
 func covered_civic_space(feet:Vector3)->bool:
- return (is_instance_valid(civic_workers) and civic_workers.covered(feet)) or (is_instance_valid(bank) and bank.inside_bank(feet)) or (is_instance_valid(city_hall) and is_instance_valid(city_hall.municipal_hall) and city_hall.municipal_hall.covered(feet)) or (is_instance_valid(police_station) and police_station.covered(feet)) or (is_instance_valid(observatory) and observatory.covered(feet)) or (is_instance_valid(plaza_shelter) and plaza_shelter.covered(feet)) or (is_instance_valid(nursery) and nursery.covered(feet))
+ return (is_instance_valid(civic_workers) and civic_workers.covered(feet)) or (is_instance_valid(bank) and bank.inside_bank(feet)) or (is_instance_valid(city_hall) and is_instance_valid(city_hall.municipal_hall) and city_hall.municipal_hall.covered(feet)) or (is_instance_valid(police_station) and police_station.covered(feet)) or (is_instance_valid(observatory) and observatory.covered(feet)) or (is_instance_valid(plaza_shelter) and plaza_shelter.covered(feet)) or (is_instance_valid(nursery) and nursery.covered(feet)) or (is_instance_valid(travel_hall) and travel_hall.covered(feet))
 
 func inside_interior()->bool:
- return inside_market() or inside_clinic() or inside_bank() or inside_city_hall() or inside_police_station() or (is_instance_valid(observatory) and observatory.inside(avatar.position)) or (is_instance_valid(civic_buildings) and civic_buildings.inside_building(avatar.position)) or (is_instance_valid(nursery) and nursery.covered(avatar.position))
+ return inside_market() or inside_clinic() or inside_bank() or inside_city_hall() or inside_police_station() or (is_instance_valid(observatory) and observatory.inside(avatar.position)) or (is_instance_valid(civic_buildings) and civic_buildings.inside_building(avatar.position)) or (is_instance_valid(nursery) and nursery.covered(avatar.position)) or (is_instance_valid(travel_hall) and travel_hall.covered(avatar.position))
 
 func region_name()->String:
  if is_instance_valid(rover) and rover.riding:return "Aurora · Rover civil"
  if is_instance_valid(observatory) and observatory.inside(avatar.position):return "Interior · Observatorio"
  if is_instance_valid(nursery) and nursery.covered(avatar.position):return "Interior · Vivero del Alba"
+ if is_instance_valid(travel_hall) and travel_hall.covered(avatar.position):return "Interior · Estación de viajeros"
  if inside_market():return "Interior · Mercado"
  if inside_clinic():return "Interior · Clínica"
  if inside_bank():return "Interior · Banco"
@@ -995,6 +1008,13 @@ func _on_bank_transfer_requested(kind:String,amount:int,expected_seq:int,expecte
 func plaza_talk_allowed()->bool:
  return is_instance_valid(plaza_life) and not rover_input_suspended and not (is_instance_valid(quality) and quality.menu_open)
 
+func nearby_travel_staff()->Node3D:
+ if rover_input_suspended or (is_instance_valid(quality) and quality.menu_open):return null
+ var closest:Node3D
+ for worker in travel_staff:
+  if worker.talk_ready() and (closest==null or worker.distance()<closest.distance()):closest=worker
+ return closest
+
 func talk_to_resident()->bool:
  if is_instance_valid(rover) and rover.riding:return false
  if is_instance_valid(fabrication):fabrication.reset_quote()
@@ -1006,6 +1026,7 @@ func talk_to_resident()->bool:
  if target==null and is_instance_valid(police_officer) and police_officer.talk_ready():target=police_officer
  if target==null and is_instance_valid(weather_observer) and weather_observer.talk_ready():target=weather_observer
  if target==null and plaza_talk_allowed():target=plaza_life.nearby()
+ if target==null:target=nearby_travel_staff()
  if is_instance_valid(civic_workers) and target!=civic_workers.maia:civic_workers.reset_quote()
  if is_instance_valid(impact_quest) and target!=impact_quest.robot:impact_quest.reset_offer()
  if target==null:return false
@@ -1404,6 +1425,7 @@ func refresh_hud() -> void:
   if other==null and is_instance_valid(police_officer) and police_officer.talk_ready():other=police_officer
   if other==null and is_instance_valid(weather_observer) and weather_observer.talk_ready():other=weather_observer
   if other==null and plaza_talk_allowed():other=plaza_life.nearby()
+  if other==null:other=nearby_travel_staff()
   var near_sair:bool=is_instance_valid(resident) and resident.talk_ready()
   var next_talk_text:String="Hablar con Sair" if near_sair or other==null else ("Hablar con "+other.citizen_name)
   if not near_sair and is_instance_valid(civic_workers) and other==civic_workers.maia and civic_workers.quote_active():next_talk_text="Confirmar 20 Vélix"
