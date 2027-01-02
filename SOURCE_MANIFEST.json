@@ -17,15 +17,15 @@
   },
   "README.md": {
     "bytes": 1526,
-    "sha256": "3978a7b2c22a2e5dd26855a33820a5f493c07839af9d807ee8683f84b18e9b44"
+    "sha256": "d6a8b236adc81fef8014607b8a4541b74cd1d5002b7961a61501a305a6650f4f"
   },
   "THIRD_PARTY_NOTICES.md": {
     "bytes": 3764,
     "sha256": "67534814281acb82a850bd10d175330d7df2da28fb646b4d90b71e4c1768b023"
   },
   "native/aurora-pilot/README.md": {
-    "bytes": 16589,
-    "sha256": "325e334d0b900ab1521e9b90e450ca801ef3af089f74c2a624e14806a21871f4"
+    "bytes": 16919,
+    "sha256": "ddef40668866043e62614d03d2b9c0b29570d1fd6ed0c3b944846e66349ca6e9"
   },
   "native/aurora-pilot/asset-source/.gdignore": {
     "bytes": 0,
@@ -751,13 +751,17 @@
     "bytes": 2786,
     "sha256": "4a03b8053df140ad4f04fdc9786887f0b63ceff78fe7ebe121df2d534ffbb764"
   },
+  "native/aurora-pilot/docs/v69-estacion-viajeros.md": {
+    "bytes": 1106,
+    "sha256": "025bbfcbaa6c380c2f93782bc689f47e6984dc2db930d770aa1642829296fac4"
+  },
   "native/aurora-pilot/export_presets.cfg": {
     "bytes": 1827,
-    "sha256": "63b9988d109aa125d12cd8ba6d3981ca09d3f72fe90a272c76252d155cd9039c"
+    "sha256": "501f80cb72d1e2a65b766fe90d85e52da4328f89f2aac3fc588711839808d5b2"
   },
   "native/aurora-pilot/main.gd": {
-    "bytes": 85198,
-    "sha256": "ab0375b6377cd5d677dc2a16365584c726e7995fa985041156da9357776923d9"
+    "bytes": 86373,
+    "sha256": "5fc38fb4421ed48b7a3c04f7c1cd7dda11686b09caaaa75156947822128a32b2"
   },
   "native/aurora-pilot/main.gd.uid": {
     "bytes": 20,
@@ -1382,6 +1386,14 @@
   "native/aurora-pilot/scripts/aurora_tower_art.gd.uid": {
     "bytes": 19,
     "sha256": "2cc69e9116d97331402e6ad1cbc0eb49e1a22b51670d4cd21dfc13d2d9c972e7"
+  },
+  "native/aurora-pilot/scripts/aurora_travel_hall.gd": {
+    "bytes": 8679,
+    "sha256": "5ff57e9b7b955a50b8ab597d18be7dfc1a85a4f9a9dd38c0a82064cddb9b9e29"
+  },
+  "native/aurora-pilot/scripts/aurora_travel_staff.gd": {
+    "bytes": 4463,
+    "sha256": "255fe34baef36674d83d0d6f3e236bd8f3a1bfa6608b71510cde69f24e050e44"
   },
   "native/aurora-pilot/scripts/aurora_weather.gd": {
     "bytes": 18802,
@@ -2180,8 +2192,8 @@
     "sha256": "d176277bb0bff966f96a79409c5e0b9ad1faf8acb2129d2a91082798f3df16bc"
   },
   "native/aurora-pilot/tests/texture_import_smoke.gd": {
-    "bytes": 14834,
-    "sha256": "bce04fef939c7b5272c6234e5fac61209231d4d3f6dcd44e1c30c3910e16e949"
+    "bytes": 15365,
+    "sha256": "5d68322bc11056ea621e230ee2b422d4e82b2c86dc9d550d1cea5b4a6459145e"
   },
   "native/aurora-pilot/tests/texture_import_smoke.gd.uid": {
     "bytes": 20,
@@ -2198,6 +2210,10 @@
   "native/aurora-pilot/tests/trail_material_smoke.gd": {
     "bytes": 2798,
     "sha256": "96ddf65c35e30f425fe0b3c6eb4f98f87375a214f572e124463e658774f9624c"
+  },
+  "native/aurora-pilot/tests/travel_hall_touch_smoke.gd": {
+    "bytes": 5535,
+    "sha256": "71823b03c598fb5cb6f790577111f00296cab289de2603e339c48a0297a0dae6"
   },
   "native/aurora-pilot/tests/v15_weather_horizon_smoke.gd": {
     "bytes": 5325,
@@ -2314,6 +2330,14 @@
   "native/aurora-pilot/tests/v68_art_ground_independent.gd": {
     "bytes": 15580,
     "sha256": "1fdddfa13ac76a32a60490f50c4a86cd9baeb8e8af6b43f2a84c79185faccd55"
+  },
+  "native/aurora-pilot/tests/v69_city_independent.gd": {
+    "bytes": 10173,
+    "sha256": "b6155ee685a5238a7c4de114ba7b30b9edd53257fd7807c49f24f552bc4920f6"
+  },
+  "native/aurora-pilot/tests/v69_legacy_clearance.gd": {
+    "bytes": 2799,
+    "sha256": "ef357dd25952cad9c899bb9951d0038ea308c0d6e34ba71d9d16ca25ec088723"
   },
   "native/aurora-pilot/tests/visual_tuning_smoke.gd": {
     "bytes": 3872,
