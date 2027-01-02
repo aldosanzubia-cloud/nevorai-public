@@ -38,6 +38,7 @@ const PoliceFoundation=preload("res://scripts/aurora_police_foundation.gd")
 var police_foundation:Node3D
 var police_station:Node3D
 var police_officer:Node3D
+var nursery:Node3D
 var observatory:Node3D
 var weather_observer:Node3D
 var minimap:Control
@@ -160,6 +161,11 @@ func _ready() -> void:
   observatory=observation_candidate
   world.add_child(observatory)
  else:observation_candidate.free()
+ var nursery_candidate:=preload("res://scripts/aurora_seed_nursery.gd").new()
+ if nursery_candidate.setup(expansion):
+  nursery=nursery_candidate
+  world.add_child(nursery)
+ else:nursery_candidate.free()
  civic_buildings=CivicBuildings.new()
  world.add_child(civic_buildings)
  civic_buildings.setup(expansion)
@@ -733,14 +739,15 @@ func police_compact_room()->bool:
 # Weather, audio and health use the same position-based physical shelter predicates.
 # Preserve all existing shelters; entering the hall is not treatment.
 func covered_civic_space(feet:Vector3)->bool:
- return (is_instance_valid(civic_workers) and civic_workers.covered(feet)) or (is_instance_valid(bank) and bank.inside_bank(feet)) or (is_instance_valid(city_hall) and is_instance_valid(city_hall.municipal_hall) and city_hall.municipal_hall.covered(feet)) or (is_instance_valid(police_station) and police_station.covered(feet)) or (is_instance_valid(observatory) and observatory.covered(feet)) or (is_instance_valid(plaza_shelter) and plaza_shelter.covered(feet))
+ return (is_instance_valid(civic_workers) and civic_workers.covered(feet)) or (is_instance_valid(bank) and bank.inside_bank(feet)) or (is_instance_valid(city_hall) and is_instance_valid(city_hall.municipal_hall) and city_hall.municipal_hall.covered(feet)) or (is_instance_valid(police_station) and police_station.covered(feet)) or (is_instance_valid(observatory) and observatory.covered(feet)) or (is_instance_valid(plaza_shelter) and plaza_shelter.covered(feet)) or (is_instance_valid(nursery) and nursery.covered(feet))
 
 func inside_interior()->bool:
- return inside_market() or inside_clinic() or inside_bank() or inside_city_hall() or inside_police_station() or (is_instance_valid(observatory) and observatory.inside(avatar.position)) or (is_instance_valid(civic_buildings) and civic_buildings.inside_building(avatar.position))
+ return inside_market() or inside_clinic() or inside_bank() or inside_city_hall() or inside_police_station() or (is_instance_valid(observatory) and observatory.inside(avatar.position)) or (is_instance_valid(civic_buildings) and civic_buildings.inside_building(avatar.position)) or (is_instance_valid(nursery) and nursery.covered(avatar.position))
 
 func region_name()->String:
  if is_instance_valid(rover) and rover.riding:return "Aurora · Rover civil"
  if is_instance_valid(observatory) and observatory.inside(avatar.position):return "Interior · Observatorio"
+ if is_instance_valid(nursery) and nursery.covered(avatar.position):return "Interior · Vivero del Alba"
  if inside_market():return "Interior · Mercado"
  if inside_clinic():return "Interior · Clínica"
  if inside_bank():return "Interior · Banco"
@@ -1154,6 +1161,8 @@ func interact_primary()->bool:
   clear_touch()
   arena_requested.emit()
   return true
+ if is_instance_valid(nursery) and is_instance_valid(offer_btn) and offer_btn.visible and not offer_btn.disabled and offer_btn.text=="Regar vivero" and not cooperation_blocked_now() and nursery.irrigate(avatar):
+  dialogue_label.text="Vivero del Alba · Riego activado. Brotes recuperados.";talk_timer=6.0;refresh_hud();return true
  if not gear.has("scanner"):return open_trade()
  if garden_ready():return interact_garden()
  if not scan_ready():return false
@@ -1356,11 +1365,13 @@ func refresh_hud() -> void:
   var defense_action:String=incursion.ready_action()
   if not defense_action.is_empty():
    next_offer_text=incursion.action_title(defense_action);next_offer_visible=true;next_offer_disabled=false
+ if not next_offer_visible and is_instance_valid(nursery) and not cooperation_blocked_now() and nursery.interaction_ready(avatar):
+  next_offer_text="Regar vivero";next_offer_visible=true;next_offer_disabled=false
  if not next_offer_visible and arena_entry_ready():
   next_offer_text=ARENA_ACTION;next_offer_visible=true;next_offer_disabled=false
  if offer_btn.text!=next_offer_text:
   # A held press must not become a different action or start/cancel a mission.
-  if offer_btn.text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior","Recoger repuestos","Devolver repuestos","Restaurar baliza",ARENA_ACTION] or next_offer_text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior","Recoger repuestos","Devolver repuestos","Restaurar baliza",ARENA_ACTION]:
+  if offer_btn.text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior","Recoger repuestos","Devolver repuestos","Restaurar baliza","Regar vivero",ARENA_ACTION] or next_offer_text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior","Recoger repuestos","Devolver repuestos","Restaurar baliza","Regar vivero",ARENA_ACTION]:
    for index in touch_hud.held_actions.keys():
     if touch_hud.held_actions[index]==offer_btn:touch_hud.held_actions.erase(index)
   offer_btn.text=next_offer_text

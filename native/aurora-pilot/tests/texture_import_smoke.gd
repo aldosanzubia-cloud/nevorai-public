@@ -11,6 +11,11 @@ var legacy_visible_triangles:=0
 var legacy_visible_surfaces:=0
 var plaza:Node3D
 var shelter:Node3D
+var nursery:Node3D
+var nursery_visible_triangles:=0
+var nursery_visible_surfaces:=0
+var nursery_hidden_triangles:=0
+var nursery_hidden_surfaces:=0
 var shelter_triangles:=0
 var shelter_surfaces:=0
 var plaza_counts:Dictionary={}
@@ -24,6 +29,8 @@ func run():
  for i in range(30):await physics_frame
  plaza=m.plaza_life
  shelter=m.plaza_shelter
+ nursery=m.nursery
+ require(is_instance_valid(nursery) and nursery.enabled and not nursery.watered and nursery.wet_art.is_visible_in_tree()==false and nursery.dry_art.is_visible_in_tree(),"V65 exact initial dry nursery and hidden watered variant")
  require(is_instance_valid(shelter) and shelter.enabled,"V62 actual twin rain shelter")
  require(is_instance_valid(plaza) and plaza.members.size()==2 and plaza.get_child_count()==2,"V58 exact two civilian bodies")
  for npc in plaza.members:
@@ -32,7 +39,9 @@ func run():
  inspect(m)
  for npc in plaza.members:require(plaza_counts[npc.name]==[1360,2],"V58 actual visible far index geometry of "+npc.name)
  require(shelter_triangles==912 and shelter_surfaces==2 and shelter_triangles==shelter.triangles and shelter_surfaces==shelter.surfaces,"V62 actual new shelter geometry separately measured")
- require(visible_triangles==legacy_visible_triangles+2720+shelter_triangles and visible_surfaces==legacy_visible_surfaces+4+shelter_surfaces,"V58 exact legacy + two far civilians, V62 shelter explicitly additive")
+ require(nursery_visible_triangles==964 and nursery_visible_surfaces==3 and nursery_hidden_triangles==464 and nursery_hidden_surfaces==1,"V65 independently measured dry-visible budget and exclusively hidden wet variant")
+ require(nursery.triangles==nursery_visible_triangles+nursery_hidden_triangles and nursery.surfaces==nursery_visible_surfaces+nursery_hidden_surfaces and nursery.triangles==1428 and nursery.surfaces==4,"V65 complete dry/wet geometry budget")
+ require(visible_triangles-nursery_visible_triangles==legacy_visible_triangles+2720+shelter_triangles and visible_surfaces-nursery_visible_surfaces==legacy_visible_surfaces+4+shelter_surfaces,"V64 exact legacy plus two far civilians and V62 shelter retained; V65 independent additive subtree only")
  require(textures.size()==SCAN_COUNT,"14 exact live scan material maps")
  var size:=0
  for tex in textures.values():
@@ -126,20 +135,21 @@ func run():
  print("PASS all 14 scan textures VRAM-compressed and fully mipmapped: %d→%d encoded bytes, exact original dimensions/geometry/PBR contracts retained; no GPU/FPS claim" % [V7_SCAN_BYTES,size])
  m.queue_free()
  quit(0)
-func inspect(node:Node,inside_plaza:=false,citizen:Node=null,inside_shelter:=false)->void:
+func inspect(node:Node,inside_plaza:=false,citizen:Node=null,inside_shelter:=false,inside_nursery:=false)->void:
  # Still inspect every material throughout the entire scene. Track exact
  # legacy geometry independently of the two new civilian subtrees.
  if node==plaza:inside_plaza=true
  if node==shelter:inside_shelter=true
+ if node==nursery:inside_nursery=true
  if inside_plaza and node in plaza.members:citizen=node
  if node is MeshInstance3D and node.mesh!=null:
   for i in range(node.mesh.get_surface_count()):
+   var arr:Array=node.mesh.surface_get_arrays(i)
+   var tris:=0
+   if not arr.is_empty():
+    tris=int((arr[Mesh.ARRAY_INDEX].size() if arr[Mesh.ARRAY_INDEX]!=null and arr[Mesh.ARRAY_INDEX].size()>0 else arr[Mesh.ARRAY_VERTEX].size())/3)
    if node.is_visible_in_tree():
     visible_surfaces+=1
-    var arr:Array=node.mesh.surface_get_arrays(i)
-    var tris:=0
-    if not arr.is_empty():
-     tris=int((arr[Mesh.ARRAY_INDEX].size() if arr[Mesh.ARRAY_INDEX]!=null and arr[Mesh.ARRAY_INDEX].size()>0 else arr[Mesh.ARRAY_VERTEX].size())/3)
     visible_triangles+=tris
     if inside_plaza:
      require(is_instance_valid(citizen),"V58 no additional visible plaza mesh outside the two citizen bodies")
@@ -149,11 +159,19 @@ func inspect(node:Node,inside_plaza:=false,citizen:Node=null,inside_shelter:=fal
     elif inside_shelter:
      shelter_triangles+=tris
      shelter_surfaces+=1
+    elif inside_nursery:
+     require(node!=nursery.wet_art,"wet nursery must not be counted visible before irrigation")
+     nursery_visible_triangles+=tris
+     nursery_visible_surfaces+=1
     else:
      legacy_visible_triangles+=tris
      legacy_visible_surfaces+=1
+   elif inside_nursery:
+    require(node==nursery.wet_art,"only wet nursery variant can be hidden")
+    nursery_hidden_triangles+=tris
+    nursery_hidden_surfaces+=1
    var mat:Material=node.get_active_material(i)
    if mat is StandardMaterial3D:
     for tex in [mat.albedo_texture,mat.roughness_texture,mat.normal_texture,mat.metallic_texture,mat.ao_texture]:
      if tex!=null and tex.resource_path.begins_with("res://assets/scans/"):textures[tex.resource_path]=tex
- for child in node.get_children():inspect(child,inside_plaza,citizen,inside_shelter)
+ for child in node.get_children():inspect(child,inside_plaza,citizen,inside_shelter,inside_nursery)
