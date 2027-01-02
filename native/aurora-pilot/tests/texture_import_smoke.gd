@@ -29,6 +29,9 @@ var shuttle_surfaces:=0
 var civic_detail:Node3D
 var civic_detail_triangles:=0
 var civic_detail_surfaces:=0
+var cloud_canopy:Node3D
+var cloud_canopy_triangles:=0
+var cloud_canopy_surfaces:=0
 var fauna_triangles:=0
 var fauna_surfaces:=0
 var velarias_node:Node3D
@@ -70,6 +73,8 @@ func run():
  fauna=m.fauna
  civic_detail=m.world.get_node_or_null("AuroraCivicFacadeDetail")
  require(is_instance_valid(civic_detail) and civic_detail.mounted,"actual central civic facade detail mounted")
+ cloud_canopy=m.weather.cloud_canopy
+ require(is_instance_valid(cloud_canopy) and cloud_canopy.mounted and cloud_canopy.total_triangles<=600,"AG-062 cloud canopy mounted within 600 tri cap")
  shuttle=m.shuttle
  require(is_instance_valid(shuttle) and shuttle.enabled,"V73 civil shuttle candidate visible")
  require(is_instance_valid(fauna) and m.luxids.size()==2,"V70 two real meadow lúxidos")
@@ -112,10 +117,11 @@ func run():
  require(veg_triangles<=1500 and veg_surfaces<=3 and veg_triangles==horizon_veg.active_triangles and veg_surfaces==horizon_veg.active_surfaces,"separately bounded horizon vegetation geometry")
  var vegetation_report:Dictionary=horizon_veg.get_budget_report()
  require(vegetation_report.plants==27 and vegetation_report.near_total_triangles==1448 and vegetation_report.far_total_triangles==684 and vegetation_report.sectors==3,"exact vetted PR66 LODs and plant count separate from close facades")
+ require(cloud_canopy_triangles<=600 and cloud_canopy_surfaces<=2 and cloud_canopy_triangles==cloud_canopy.active_triangles and cloud_canopy_surfaces==cloud_canopy.active_surfaces,"separately bounded AG-062 cloud canopy geometry")
  require(hall_triangles==travel_hall.triangles+2720 and hall_surfaces==travel_hall.surfaces+4,"V69 actual additive hall and two far staff budgets")
  require(civic_detail_triangles==1510 and civic_detail_surfaces==4 and civic_detail.triangles==2190 and civic_detail.primary_triangles==1510 and civic_detail.fine_triangles==680 and civic_detail.surfaces==6 and not civic_detail.bank_fine.visible and not civic_detail.hall_fine.visible,"exact civic close detail budget and default far LOD")
  require(shuttle_triangles==shuttle.art.triangles and shuttle_triangles<1600 and shuttle_surfaces==6 and shuttle_surfaces==shuttle.art.surfaces,"V73 original bounded shuttle geometry measured independently")
- require(visible_triangles-nursery_visible_triangles-hall_triangles-fauna_triangles-facade_triangles-roof_triangles-shuttle_triangles-veg_triangles-civic_detail_triangles-velaria_triangles-harvest_triangles==legacy_visible_triangles+2720+shelter_triangles and visible_surfaces-nursery_visible_surfaces-hall_surfaces-fauna_surfaces-facade_surfaces-roof_surfaces-shuttle_surfaces-veg_surfaces-civic_detail_surfaces-velaria_surfaces-harvest_surfaces==legacy_visible_surfaces+4+shelter_surfaces,"V64 exact legacy plus two far civilians and V62 shelter retained; V65 independent additive subtree only")
+ require(visible_triangles-nursery_visible_triangles-hall_triangles-fauna_triangles-facade_triangles-roof_triangles-shuttle_triangles-veg_triangles-civic_detail_triangles-velaria_triangles-harvest_triangles-cloud_canopy_triangles==legacy_visible_triangles+2720+shelter_triangles and visible_surfaces-nursery_visible_surfaces-hall_surfaces-fauna_surfaces-facade_surfaces-roof_surfaces-shuttle_surfaces-veg_surfaces-civic_detail_surfaces-velaria_surfaces-harvest_surfaces-cloud_canopy_surfaces==legacy_visible_surfaces+4+shelter_surfaces,"V64 exact legacy plus two far civilians and V62 shelter retained; V65 independent additive subtree only")
  require(textures.size()==SCAN_COUNT,"14 exact live scan material maps")
  var size:=0
  for tex in textures.values():
@@ -224,6 +230,7 @@ func run():
  print("Close civic facade separately measured ",civic_detail_triangles," triangles / ",civic_detail_surfaces," surfaces; fine hidden at spawn.")
  print("Velarias separately measured ",velaria_triangles," / ",velaria_surfaces,"; harvest ",harvest_triangles," / ",harvest_surfaces)
  print("Horizon vegetation separately measured ",veg_triangles," triangles / ",veg_surfaces," surfaces.")
+ print("Cloud canopy separately measured ",cloud_canopy_triangles," triangles / ",cloud_canopy_surfaces," surfaces.")
  print("V71 facade separately measured ",facade_triangles," triangles / ",facade_surfaces," surfaces; roofs ",roof_triangles," / ",roof_surfaces,"; existing sky material cloud texture adds no geometry.")
  print("V70 fauna separately measured ",fauna_triangles," triangles / ",fauna_surfaces," surfaces, including projected contacts.")
  print("V58 legacy MeshInstance geometry ",legacy_visible_triangles," triangles / ",legacy_visible_surfaces," surfaces; complete including plaza ",visible_triangles," / ",visible_surfaces,"; grass cap ",grass_instances*grasses.triangle_count," instanced base triangles; no GPU raster claim")
@@ -259,7 +266,7 @@ func run():
  print("PASS all 14 scan textures VRAM-compressed and fully mipmapped: %d→%d encoded bytes, exact original dimensions/geometry/PBR contracts retained; no GPU/FPS claim" % [V7_SCAN_BYTES,size])
  m.queue_free()
  quit(0)
-func inspect(node:Node,inside_plaza:=false,citizen:Node=null,inside_shelter:=false,inside_nursery:=false,inside_hall:=false,inside_fauna:=false,inside_facade:=false,inside_roof:=false,inside_shuttle:=false,inside_veg:=false,inside_civic_detail:=false,inside_velarias:=false,inside_harvest:=false)->void:
+func inspect(node:Node,inside_plaza:=false,citizen:Node=null,inside_shelter:=false,inside_nursery:=false,inside_hall:=false,inside_fauna:=false,inside_facade:=false,inside_roof:=false,inside_shuttle:=false,inside_veg:=false,inside_civic_detail:=false,inside_velarias:=false,inside_harvest:=false,inside_cloud_canopy:=false)->void:
  # Still inspect every material throughout the entire scene. Track exact
  # legacy geometry independently of the two new civilian subtrees.
  if node==plaza:inside_plaza=true
@@ -274,6 +281,7 @@ func inspect(node:Node,inside_plaza:=false,citizen:Node=null,inside_shelter:=fal
  if node==civic_detail:inside_civic_detail=true
  if node==velarias_node:inside_velarias=true
  if node==harvest:inside_harvest=true
+ if node==cloud_canopy:inside_cloud_canopy=true
  if inside_plaza and node in plaza.members:citizen=node
  if node is MeshInstance3D and node.mesh!=null:
   for i in range(node.mesh.get_surface_count()):
@@ -312,6 +320,8 @@ func inspect(node:Node,inside_plaza:=false,citizen:Node=null,inside_shelter:=fal
      velaria_triangles+=tris;velaria_surfaces+=1
     elif inside_harvest:
      harvest_triangles+=tris;harvest_surfaces+=1
+    elif inside_cloud_canopy:
+     cloud_canopy_triangles+=tris;cloud_canopy_surfaces+=1
     elif inside_hall:
      hall_triangles+=tris;hall_surfaces+=1
     else:
@@ -325,4 +335,4 @@ func inspect(node:Node,inside_plaza:=false,citizen:Node=null,inside_shelter:=fal
    if mat is StandardMaterial3D:
     for tex in [mat.albedo_texture,mat.roughness_texture,mat.normal_texture,mat.metallic_texture,mat.ao_texture]:
      if tex!=null and tex.resource_path.begins_with("res://assets/scans/"):textures[tex.resource_path]=tex
- for child in node.get_children():inspect(child,inside_plaza,citizen,inside_shelter,inside_nursery,inside_hall,inside_fauna,inside_facade,inside_roof,inside_shuttle,inside_veg,inside_civic_detail,inside_velarias,inside_harvest)
+ for child in node.get_children():inspect(child,inside_plaza,citizen,inside_shelter,inside_nursery,inside_hall,inside_fauna,inside_facade,inside_roof,inside_shuttle,inside_veg,inside_civic_detail,inside_velarias,inside_harvest,inside_cloud_canopy)

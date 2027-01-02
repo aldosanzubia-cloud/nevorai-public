@@ -105,6 +105,8 @@ func _apply_mode(mode:int)->void:
  current_mode=mode
  if is_instance_valid(_weather) and _weather.has_method("set_terrain_detail_enabled"):
   _weather.set_terrain_detail_enabled(mode!=Preset.SAVING)
+ if is_instance_valid(_weather) and _weather.has_method("set_quality_mode"):
+  _weather.set_quality_mode(mode)
  match mode:
   Preset.SAVING:
    # Reduce dynamic shadow and particle cost; keep textures, wetness, sky,
