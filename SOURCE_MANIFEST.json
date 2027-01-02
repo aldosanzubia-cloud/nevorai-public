@@ -17,15 +17,15 @@
   },
   "README.md": {
     "bytes": 1526,
-    "sha256": "50d1787a2776419bb53e76aee3b81421cd62eaac8a96f697c9cd90780ee0f8d8"
+    "sha256": "e5b8d99c0433b65a594d736120f3fa636d15d4467129548a72ab339959f35443"
   },
   "THIRD_PARTY_NOTICES.md": {
     "bytes": 3764,
     "sha256": "67534814281acb82a850bd10d175330d7df2da28fb646b4d90b71e4c1768b023"
   },
   "native/aurora-pilot/README.md": {
-    "bytes": 15810,
-    "sha256": "40850caa6e3c279179ac95db7411ceb2d56cfa1b86d1e63d4f76f6414166b183"
+    "bytes": 16135,
+    "sha256": "b7b668ce7d229a762ed9f229170cd48f2d5e5c624500c395977601f118a7f9b7"
   },
   "native/aurora-pilot/asset-source/.gdignore": {
     "bytes": 0,
@@ -743,9 +743,13 @@
     "bytes": 1996,
     "sha256": "3d9c788151a8a79224d6efce7c4da2819af2293bc7f08e17f68fb17eaa2b3aea"
   },
+  "native/aurora-pilot/docs/v67-rover-posarena.md": {
+    "bytes": 2208,
+    "sha256": "04a9e65f3885ac933011d2cf8391e6381f0dc9c9009be6316ccd68a8355305f9"
+  },
   "native/aurora-pilot/export_presets.cfg": {
     "bytes": 1827,
-    "sha256": "9f07d6f2d80a4bb6444f0f2a80e190674de1ba0830c3e12fdc0cf06a49106daf"
+    "sha256": "62ebf2bd69fc6893af5448d185540984c1ff0693d44d135a9359d70ac731180e"
   },
   "native/aurora-pilot/main.gd": {
     "bytes": 85198,
@@ -1300,8 +1304,8 @@
     "sha256": "5fc6e40d89f0c22f4e8c56b2cfce82190e2e69ade235793cd1ffd1ebd8a713bd"
   },
   "native/aurora-pilot/scripts/aurora_rover.gd": {
-    "bytes": 6836,
-    "sha256": "40effb0f108b8bf7ef78c255dd1deb804063f8c9b8d54cfc9d13b67365c5ca9f"
+    "bytes": 7408,
+    "sha256": "f6a53e2bdd2e072ea6513e954dc32c75c04603f99d63cdb9d4b5fd3101698646"
   },
   "native/aurora-pilot/scripts/aurora_rover.gd.uid": {
     "bytes": 20,
@@ -2083,6 +2087,10 @@
     "bytes": 6666,
     "sha256": "c27991f9a227a7267b20b3c2023f9eae42cdc7f92feecf2f381eb635e42bab0e"
   },
+  "native/aurora-pilot/tests/rover_arena_return_smoke.gd": {
+    "bytes": 11381,
+    "sha256": "a1e964f567791171c33dcb0d6d9ba486506f1169b4aadc6e4dc222d94df059f7"
+  },
   "native/aurora-pilot/tests/rover_audio_smoke.gd": {
     "bytes": 11892,
     "sha256": "9736f0597ed1842651d2eabaccc174512335b68047cfa1bf718cd930d7b995a4"
@@ -2278,6 +2286,10 @@
   "native/aurora-pilot/tests/v66_resonance_independent.gd": {
     "bytes": 25477,
     "sha256": "5ebfea8afc872d08c0726a4fbaf9ea355d6bbfe357ab5475cbe6ecf09da3d6fd"
+  },
+  "native/aurora-pilot/tests/v67_rover_reentry_independent.gd": {
+    "bytes": 14017,
+    "sha256": "a2832c4008d770c613bef0bbdaa351ae82d0454f6ba3e6e9cc107797b7ed67f7"
   },
   "native/aurora-pilot/tests/visual_tuning_smoke.gd": {
     "bytes": 3872,

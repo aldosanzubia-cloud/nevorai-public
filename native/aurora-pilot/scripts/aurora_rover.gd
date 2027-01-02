@@ -20,9 +20,17 @@ var terrain:Node3D
 var solid:CollisionShape3D
 var turn_shape:BoxShape3D
 var _settle_time:=.7
+var _parked_contact_refresh:=0.0
 var _seat_layer:=2
 var _seat_mask:=5
 var _saved_visual:=true
+func _notification(what:int)->void:
+ # Reattaching a parked CharacterBody3D invalidates Godot's cached floor
+ # contact. Refresh it only after re-entry, using the existing physical
+ # floor snap during normal physics (not while Aurora is parked).
+ if what==NOTIFICATION_ENTER_TREE and not riding and _settle_time<=0.0:
+  _parked_contact_refresh=.25
+
 func setup(expansion:Node3D)->bool:
  if not is_instance_valid(expansion) or not expansion.east_pocket_enabled:return false
  terrain=expansion
@@ -108,6 +116,10 @@ func _turn_clear(next_rotation:float,actor:CharacterBody3D)->bool:
 func step_drive(dt:float,desired:Vector3,actor:CharacterBody3D,view:Vector3,mode:int)->void:
  if not is_instance_valid(art):return
  if not riding and _settle_time<=0:
+  if _parked_contact_refresh>0.0:
+   _parked_contact_refresh=maxf(0.0,_parked_contact_refresh-dt)
+   if not is_on_floor():apply_floor_snap()
+   if is_on_floor():_parked_contact_refresh=0.0
   observed_signed_speed=0.0
   art.update_motion(0.0,actor.global_position,view,mode)
   return
