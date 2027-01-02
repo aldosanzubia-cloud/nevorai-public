@@ -1694,6 +1694,7 @@ func _physics_process(dt:float) -> void:
   incursion.step(dt,modal_blocked or (is_instance_valid(quality) and quality.menu_open) or rover_input_suspended,driving,is_instance_valid(escort) and escort.phase=="active",incursion_priority_hidden())
  if is_instance_valid(resonance):resonance.step(dt,modal_blocked,driving)
  for animal in luxids:
+  animal.art.update_lod(camera.global_position,avatar.global_position,quality.current_mode)
   animal.step(dt,modal_blocked or cooperation_blocked_now(),weather.rain_strength>.30)
  for bird in velarias:
   bird.step(dt,modal_blocked or cooperation_blocked_now(),weather.rain_strength>.30)

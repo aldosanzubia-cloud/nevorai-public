@@ -164,6 +164,21 @@ func run():
  var selected:int=m.emergency.selected_triangles
  require(m.emergency.art_loaded and m.emergency.mid_valid and m.emergency.model_triangles==10698 and m.emergency.mid_triangles==5348 and m.emergency.model_surfaces==3,"Nara exact authored close/mid resource budgets")
  require(selected in [10698,5348],"Nara selected rig index list")
+ # Nara art adds three textures separately, not to legacy 14 scans, V72
+ # hero/terrain maps, or city/fauna additive categories.
+ require(m.emergency.medicalwear_loaded and m.emergency.near_meshes.size()==3 and m.emergency.mid_meshes.size()==3,"Nara three isolated resources")
+ var nara_maps:Dictionary={}
+ for i in range(3):
+  var nara_mat:StandardMaterial3D=m.emergency.near_meshes[i].surface_get_material(0)
+  require(m.emergency.near_meshes[i].resource_path.begins_with("res://assets/nara/") and nara_mat==m.emergency.mid_meshes[i].surface_get_material(0),"Nara exact near/mid art resource")
+  for map:Texture2D in [nara_mat.albedo_texture,nara_mat.normal_texture,nara_mat.roughness_texture]:
+   require(map.resource_path.begins_with("res://assets/nara/atlas-medical-") and map.get_width()==1024 and map.get_height()==512 and map.get_image().is_compressed() and map.get_image().has_mipmaps(),"Nara native compressed shared atlas")
+   nara_maps[map.resource_path]=map.get_image().get_data_size()
+ var nara_bytes:=0
+ for bytes in nara_maps.values():nara_bytes+=int(bytes)
+ require(nara_maps.size()==3 and nara_bytes==1398176,"Nara independent exact encoded atlas bytes")
+ print("Nara separate runtime texture payload:",nara_bytes," bytes; three maps, no additional surfaces")
+
  var crown=m.north_canopy
  require(is_instance_valid(crown) and crown.twig_triangles==192 and crown.near_triangles==96 and crown.far_triangles==48,"bounded north canopy authored LOD")
  var leaf_selected:int=crown.near_triangles if crown.foliage.mesh==crown.near_mesh else crown.far_triangles

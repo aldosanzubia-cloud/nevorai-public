@@ -27,6 +27,10 @@ var right_leg:Node3D
 var label:Label3D
 var gait:=0.0
 var art_loaded:=false
+var medicalwear_loaded:=false
+var close_head_art
+var close_head_loaded:=false
+var close_head_active:=false
 var animation:AnimationPlayer
 var rig_meshes:Array[MeshInstance3D]=[]
 var near_meshes:Array[ArrayMesh]=[]
@@ -106,6 +110,7 @@ func build_model()->void:
   animation=find_anim(rig)
   art_loaded=animation!=null and animation.has_animation("Idle") and animation.has_animation("Walk")
   if art_loaded:
+   medicalwear_loaded=preload("res://scripts/aurora_nara_medicalwear.gd").apply(rig)
    for clip in ["Idle","Walk"]:animation.get_animation(clip).loop_mode=Animation.LOOP_LINEAR
    animation.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
    animation.play("Idle")
@@ -118,6 +123,9 @@ func build_model()->void:
      model_surfaces+=1
    selected_triangles=model_triangles
    prepare_mid()
+   if medicalwear_loaded and mid_valid:
+    close_head_art=preload("res://scripts/aurora_nara_close_head.gd").new()
+    close_head_loaded=close_head_art.setup(rig.find_child("Original_V138_head",true,false) as MeshInstance3D)
    return
   visual.remove_child(rig)
   rig.free();animation=null
@@ -310,7 +318,7 @@ func _process(dt:float)->void:
  var d2:=0.0
  if distances_available:d2=minf(global_position.distance_squared_to(player.global_position),global_position.distance_squared_to(camera.global_position))
  # Explicit selected base mesh reduces index workload at distance. Alto and
- # either close observer always retain exact source geometry. Hysteresis
+ # either close observer retain the existing base geometry. Hysteresis
  # prevents changes when moving along the boundary.
  var use_mid:=false
  if distances_available and moden in [0,1] and mid_valid:
@@ -318,6 +326,13 @@ func _process(dt:float)->void:
   var exit_m:=9.0 if moden==0 else 13.0
   use_mid=d2>exit_m*exit_m if mid_active else d2>=enter_m*enter_m
  select_mid(use_mid)
+ # Separate Alto-only close head, conservative actual camera and player
+ # distance thresholds; previous base/mid policy and animation untouched.
+ if close_head_loaded:
+  var pd:=global_position.distance_to(player.global_position) if distances_available else INF
+  var cd:=global_position.distance_to(camera.global_position) if distances_available else INF
+  close_head_active=close_head_art.update(moden,distances_available and is_instance_valid(animation_quality),pd,cd,mid_active)
+  selected_triangles=mid_triangles if mid_active else model_triangles+(close_head_art.EXTRA_TRIANGLES if close_head_active else 0)
  var can_reduce:=distances_available and moden in [0,1] and animation.current_animation=="Idle"
  if can_reduce:
   idle_settle+=dt

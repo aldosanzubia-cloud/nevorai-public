@@ -17,19 +17,23 @@
   },
   "README.md": {
     "bytes": 1526,
-    "sha256": "d9de135fbe393aab53d6a583d92c830dd8cc56b1a502f2f0274f6b761dcc7bd3"
+    "sha256": "3bb700e2b4938b2585faaf6f1fd5f55227b350f7ed92cb98d7412d5c9d149b73"
   },
   "THIRD_PARTY_NOTICES.md": {
     "bytes": 3764,
     "sha256": "67534814281acb82a850bd10d175330d7df2da28fb646b4d90b71e4c1768b023"
   },
   "native/aurora-pilot/README.md": {
-    "bytes": 19127,
-    "sha256": "a71f895c1a4110508e3896bf0b9b1bd4bab52f911989027b0f56b0a62dbe6d5d"
+    "bytes": 19365,
+    "sha256": "082758d4218187adbf4a2fdf1d853c58db6060431617096d4738d82419903046"
   },
   "native/aurora-pilot/asset-source/.gdignore": {
     "bytes": 0,
     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "native/aurora-pilot/asset-source/Nara-head-close-study.blend": {
+    "bytes": 993352,
+    "sha256": "7367e203c81acdba3694c7fdd2f93b0be05d6a2d46cf0cf4eb04d3e99d633654"
   },
   "native/aurora-pilot/asset-source/author_hero_mesh_v72.gd": {
     "bytes": 7694,
@@ -38,6 +42,14 @@
   "native/aurora-pilot/asset-source/author_market_interior.py": {
     "bytes": 11696,
     "sha256": "edef3c565eef9f5e8aa39266f980fe1338b627b8ee904b0e91c90c97bed9c09e"
+  },
+  "native/aurora-pilot/asset-source/author_nara_close_head.gd": {
+    "bytes": 7410,
+    "sha256": "4de79a182231de0c2284dd93d480deb20168aee0488346203602c3581f1bd824"
+  },
+  "native/aurora-pilot/asset-source/author_nara_medical_mesh.gd": {
+    "bytes": 7903,
+    "sha256": "b5c3af0d5e591fc34c94d7f6bbc2eaba87dc7d2eedeb3161065d869c8fbe067a"
   },
   "native/aurora-pilot/asset-source/check_aurora_foley.py": {
     "bytes": 1317,
@@ -66,6 +78,10 @@
   "native/aurora-pilot/asset-source/create_market_atlas.py": {
     "bytes": 2130,
     "sha256": "0f128dd5369c1f185f6c6bc5411e7c3fb3e74e741fa258714d2b7771b2a548ac"
+  },
+  "native/aurora-pilot/asset-source/create_nara_medical_atlas.py": {
+    "bytes": 6143,
+    "sha256": "34320b69bf9eb4807bb34e5430804ac3420b283800faa7246a1763a86d826e9e"
   },
   "native/aurora-pilot/asset-source/create_rover_foley.py": {
     "bytes": 2595,
@@ -106,6 +122,10 @@
   "native/aurora-pilot/asset-source/render_market_comparison.py": {
     "bytes": 4364,
     "sha256": "6111f64430ccb0d968b3ff905c867abdc8d0cdd70bd45b89c6d13a5d18e00acc"
+  },
+  "native/aurora-pilot/asset-source/sculpt_nara_head_close.py": {
+    "bytes": 19839,
+    "sha256": "507a33cccca2a492d0151749e8e9e89ae0a46177d7519e6a52129cc4461438bb"
   },
   "native/aurora-pilot/asset-source/soften_asphalt.py": {
     "bytes": 1169,
@@ -399,6 +419,50 @@
     "bytes": 1204,
     "sha256": "a468138aba6c9b301612d04bebfec0e7e511847cd4c24b68eac849b427f00d9c"
   },
+  "native/aurora-pilot/assets/nara/atlas-medical-color.png": {
+    "bytes": 257751,
+    "sha256": "a663ddc562d285c899953509fe4717c5d48d55148a08470fddf19aa815fa7dac"
+  },
+  "native/aurora-pilot/assets/nara/atlas-medical-color.png.import": {
+    "bytes": 1331,
+    "sha256": "2ff8a134d4503273b8c7a1a160238c2612be4dead4de8a04de778fbf2d5dc4af"
+  },
+  "native/aurora-pilot/assets/nara/atlas-medical-normal.png": {
+    "bytes": 172401,
+    "sha256": "78f8d765ec072fab47b9b358254fc0bb80765001d421114f6d3adb476f679a8b"
+  },
+  "native/aurora-pilot/assets/nara/atlas-medical-normal.png.import": {
+    "bytes": 1337,
+    "sha256": "d22457c714dac93dd595da13294638612807ac0690aa5136a50964cfd63486a2"
+  },
+  "native/aurora-pilot/assets/nara/atlas-medical-orm.png": {
+    "bytes": 2914,
+    "sha256": "872fea3d5b76fab85799d355312a7637bf15a748abee40939cfadc71d0a4484a"
+  },
+  "native/aurora-pilot/assets/nara/atlas-medical-orm.png.import": {
+    "bytes": 1322,
+    "sha256": "77202d382af7429c5bf2d22751ca635a33b62c6eccb61709ba4482e7b353ff0e"
+  },
+  "native/aurora-pilot/assets/nara/authoring-medical.json": {
+    "bytes": 1102,
+    "sha256": "0787055119040bf79ac219fb11dffec6d04271167a0ca857832b2cb9d76340ee"
+  },
+  "native/aurora-pilot/assets/nara/body-medical.res": {
+    "bytes": 327038,
+    "sha256": "05f093ba4006c90d952b32005c99dc652c0a22c790cf60ce2c764dc488cc1349"
+  },
+  "native/aurora-pilot/assets/nara/head-close-study.res": {
+    "bytes": 51317,
+    "sha256": "d44207e72b42b05111ae484646dc546604a76de36c03d59be08a1fae61d03849"
+  },
+  "native/aurora-pilot/assets/nara/head-medical.res": {
+    "bytes": 42493,
+    "sha256": "9989ab5e9daad23a5168f6011dad40fcdc191005c21fa1c97f4ae1f3997a5796"
+  },
+  "native/aurora-pilot/assets/nara/pack-medical.res": {
+    "bytes": 9220,
+    "sha256": "93dd9ac57f71569ea163f19055ef7f83712f7a97974a31a4da8fd062ea1ecd3d"
+  },
   "native/aurora-pilot/assets/provenance.json": {
     "bytes": 1091,
     "sha256": "27049ef1a528bb9ebfe22211d208714079267735a1a614e663269554cbd620c5"
@@ -611,6 +675,14 @@
     "bytes": 6182,
     "sha256": "4f1f15c26d4a7f78774f2974153cf6c1025b7fae3098d9a33ed8d84da1040bc6"
   },
+  "native/aurora-pilot/docs/NARA-CLOSE-HEAD-STUDY.md": {
+    "bytes": 2670,
+    "sha256": "bdcf7b442738f15f9f153a0d96d30202ea4abcf20a59054731b907db61b5ec34"
+  },
+  "native/aurora-pilot/docs/NARA-MEDICALWEAR-ART.md": {
+    "bytes": 2233,
+    "sha256": "63a71b6da0dfdda66675024757ec4cb0145ae54793905143d5baec23b79ad825"
+  },
   "native/aurora-pilot/docs/V23_ANDROID_ENTRY_IDENTITY.md": {
     "bytes": 1529,
     "sha256": "6cdfb51eee1a28090ba414fed4b1f8f66ee937cdf638c0f31d462abea17e346f"
@@ -811,6 +883,10 @@
     "bytes": 1292,
     "sha256": "64fecdf410449f1e8abc3099c9b179ec227044f7577fbd96e2eabca8af16a943"
   },
+  "native/aurora-pilot/docs/V76_PERSONAS_Y_FAUNA.md": {
+    "bytes": 1547,
+    "sha256": "702f7c77c8e3b15473c1774d7e3dd1128a8821cc50d5a73d3d23d1ff182c180b"
+  },
   "native/aurora-pilot/docs/civic-facade-detail.md": {
     "bytes": 3616,
     "sha256": "7d6762482527a92203c31c63e8f216a0742ba1563d0ccb2cb462c5f547375485"
@@ -869,11 +945,11 @@
   },
   "native/aurora-pilot/export_presets.cfg": {
     "bytes": 1827,
-    "sha256": "e6b628444a3054e0319536497e8188bfc513e0aaeed30dcf7ad9287f639681a3"
+    "sha256": "ffd27347a1b5b170039800dd0f0b3b3b01f80c176a7d92a7f3f1907512128adc"
   },
   "native/aurora-pilot/main.gd": {
-    "bytes": 94694,
-    "sha256": "6ef090cb011e0221cd0a546d8ca898aaae2e2245290396a590c2a08ef39a2147"
+    "bytes": 94786,
+    "sha256": "1f4023fd95422e7a427f72769c9167feac1efb3002533340593d82c7f9a4ab0d"
   },
   "native/aurora-pilot/main.gd.uid": {
     "bytes": 20,
@@ -1124,8 +1200,8 @@
     "sha256": "e5691c77f1c27c97670db1b1ab17972efabd8b32128d4dd478c56bde4aa36ce6"
   },
   "native/aurora-pilot/scripts/aurora_emergency.gd": {
-    "bytes": 16176,
-    "sha256": "9127d258ddfbdb3dd1a7374edc6049302d9591c4f5b22bd84ecfe33a1986bd62"
+    "bytes": 17207,
+    "sha256": "f14df6381a4690473f8c0d17623ab875b4bdad12a50e1d658acca04bd3986635"
   },
   "native/aurora-pilot/scripts/aurora_emergency.gd.uid": {
     "bytes": 19,
@@ -1352,8 +1428,12 @@
     "sha256": "5a111abc8282f326f59633e6bdfff69ec7aa0c5221e175587fd900c01d3a7dce"
   },
   "native/aurora-pilot/scripts/aurora_luxid_art.gd": {
-    "bytes": 5670,
-    "sha256": "966e110d9c323ec07ea5ec9e911b1da6d9c8c3029d403e4a8337cb656441e8e6"
+    "bytes": 8028,
+    "sha256": "634b4155cba25dc011efbc5de79082b5436de4f31e53389565240988f604fb5e"
+  },
+  "native/aurora-pilot/scripts/aurora_luxid_detail.gd": {
+    "bytes": 8602,
+    "sha256": "971f9aaa138f72b9e42adbe51d68f86812c0e02c53ea4953903ef4235dc3ee60"
   },
   "native/aurora-pilot/scripts/aurora_meteorite.gd": {
     "bytes": 10697,
@@ -1386,6 +1466,22 @@
   "native/aurora-pilot/scripts/aurora_municipal_hall.gd": {
     "bytes": 12330,
     "sha256": "92e427b0577b2c980a50b8559ac17adc86fbf649071f73f4ce6ce8fddb99c701"
+  },
+  "native/aurora-pilot/scripts/aurora_nara_close_head.gd": {
+    "bytes": 2751,
+    "sha256": "5c2b17ea63cca18b6f47283ebd05ba34f730c3806c292d2ed5dee5146377b035"
+  },
+  "native/aurora-pilot/scripts/aurora_nara_close_head.gd.uid": {
+    "bytes": 20,
+    "sha256": "9725fce536213b066eb5e3175c9e46acc63b7c59e25aa162b210b57f2addd19c"
+  },
+  "native/aurora-pilot/scripts/aurora_nara_medicalwear.gd": {
+    "bytes": 2212,
+    "sha256": "cef85b41309e45f47fe2a4334b70e6b04b24dde6e6904a78f4196fd9eb9ec170"
+  },
+  "native/aurora-pilot/scripts/aurora_nara_medicalwear.gd.uid": {
+    "bytes": 20,
+    "sha256": "2d77c11125ad6bb5b7f09513bcb5617f02a0b488779ac4441168c63e8a16647f"
   },
   "native/aurora-pilot/scripts/aurora_north_canopy.gd": {
     "bytes": 8463,
@@ -2123,6 +2219,14 @@
     "bytes": 20,
     "sha256": "2b63c1fcfd01bde437c964246bc0b96a0437acc665fb49eef2f38459c692746b"
   },
+  "native/aurora-pilot/tests/luxid_detail_art_smoke.gd": {
+    "bytes": 3582,
+    "sha256": "e2444e6be4afb265339937aa50c42b241c976056f5cf6748efad60aade84abc9"
+  },
+  "native/aurora-pilot/tests/luxid_detail_touch_smoke.gd": {
+    "bytes": 12123,
+    "sha256": "030558f977b03e3c3df9b35132a7b5aec4df2c3e8d40ec9600846d82f7235486"
+  },
   "native/aurora-pilot/tests/luxid_meadow_touch_smoke.gd": {
     "bytes": 10539,
     "sha256": "c1bbed41c7ddc03f099eb4aea256aab01837237c4c35c1fd15c7bcf8c16f6a4f"
@@ -2178,6 +2282,14 @@
   "native/aurora-pilot/tests/municipal_door_review_smoke.gd": {
     "bytes": 8786,
     "sha256": "75454111e1bf38f6577b7eda2dedc7735cc62c3543c449465ccc0f7745b3b93b"
+  },
+  "native/aurora-pilot/tests/nara_close_head_smoke.gd": {
+    "bytes": 15444,
+    "sha256": "aa94c859e05739c74277ced641fba741876471d41918e4a6c49570b31e6754ca"
+  },
+  "native/aurora-pilot/tests/nara_medicalwear_smoke.gd": {
+    "bytes": 15211,
+    "sha256": "546b0fe6d77bd3d01aa8035ff4570a52c7d85950f087ded8fec0c35fb4094a60"
   },
   "native/aurora-pilot/tests/nara_visual_smoke.gd": {
     "bytes": 6067,
@@ -2428,8 +2540,8 @@
     "sha256": "f94ce264b23a87cbda1270059db6f3e1a717a0d9898b4caaddc87cd7bad9d314"
   },
   "native/aurora-pilot/tests/texture_import_smoke.gd": {
-    "bytes": 25291,
-    "sha256": "d3fefee8fd61aadac021d9720357996fad601bc486383bb24de9203d3fc28806"
+    "bytes": 26570,
+    "sha256": "55e4b0fb1256aeeb06d7280b17c842c7a4b2ed89cf09889574b0720d8257244f"
   },
   "native/aurora-pilot/tests/texture_import_smoke.gd.uid": {
     "bytes": 20,
