@@ -17,15 +17,15 @@
   },
   "README.md": {
     "bytes": 1526,
-    "sha256": "cb0b41bcc1f2748e30286cfa9ac42598295e93430960421a70f13e01239deb71"
+    "sha256": "41e6c56d4cf2007fa2874a9d10e790db5f476d1c3c05ba6b2bf9aac484f62c0a"
   },
   "THIRD_PARTY_NOTICES.md": {
     "bytes": 3764,
     "sha256": "67534814281acb82a850bd10d175330d7df2da28fb646b4d90b71e4c1768b023"
   },
   "native/aurora-pilot/README.md": {
-    "bytes": 18333,
-    "sha256": "f52210884e887b4d77320cca74e7904ab36654f25ee64aecfb6f8e77cd96556b"
+    "bytes": 18661,
+    "sha256": "67cf2453abfdb58817bd559f1b08de7b1a920ea874bb1a8610dcec622e78f946"
   },
   "native/aurora-pilot/asset-source/.gdignore": {
     "bytes": 0,
@@ -843,13 +843,17 @@
     "bytes": 1115,
     "sha256": "505462642a1069a18349ca784beeb68c5e53579095e7ede20da73e7c9c5bda76"
   },
+  "native/aurora-pilot/docs/v73-lanzadera-alba.md": {
+    "bytes": 5522,
+    "sha256": "54444c45fe9ac59dfdee9b95b3f65779b3cd563181d1ca0fc623a31fe405b8cd"
+  },
   "native/aurora-pilot/export_presets.cfg": {
     "bytes": 1827,
-    "sha256": "57ded58def5172950859009619195d8a7dafd84a7cd0c0167cdb2223421cf533"
+    "sha256": "ea34ffcdb805173306ad41ea4261cc3a566cb8a79dda90f287b2a8c57097f5ed"
   },
   "native/aurora-pilot/main.gd": {
-    "bytes": 88936,
-    "sha256": "93db0ad2e7902bed406ba12e4a977f8f72adfa5c30a80ccc46b7fdcde0ea55d0"
+    "bytes": 91736,
+    "sha256": "39ea55afeda8753acd179872bea442c2136c510626dfc1e21bc6d8dfcafbe862"
   },
   "native/aurora-pilot/main.gd.uid": {
     "bytes": 20,
@@ -1027,6 +1031,10 @@
     "bytes": 20,
     "sha256": "945724edf83eebee48d41e61d8579f63727f582e742b4a9524469592ec895c50"
   },
+  "native/aurora-pilot/scripts/aurora_civil_shuttle.gd": {
+    "bytes": 14854,
+    "sha256": "396d2a11a4bbfefeccfaaec5d4a6ef2c16c11779ff196f7a82832005cc295bf4"
+  },
   "native/aurora-pilot/scripts/aurora_clinic_art.gd": {
     "bytes": 5001,
     "sha256": "2f96a2bb30016fa4a20bb55cb25e3daffd667b0df16596ac0a38797893da3276"
@@ -1160,8 +1168,8 @@
     "sha256": "03c89c18072dddd4a3bd3b5bc8b1db5f41405ca48890a8cbd93aa0c4048b76df"
   },
   "native/aurora-pilot/scripts/aurora_grey_veil_encounter.gd": {
-    "bytes": 45942,
-    "sha256": "57c5e30ba2d7a773d72e66a2f62d6c869836175b8cf4dce1d0f686f9c98fcf41"
+    "bytes": 46035,
+    "sha256": "ba53e9f6c6e2cfb09ec97cdd6a0236fce4c0ef0d5d0f996c9d9182df8759243f"
   },
   "native/aurora-pilot/scripts/aurora_grey_veil_encounter.gd.uid": {
     "bytes": 19,
@@ -1176,24 +1184,24 @@
     "sha256": "5a264da2c748578b4a78366ca3ac3b03f63f78096a14d9e8ab05dd1f865ecff7"
   },
   "native/aurora-pilot/scripts/aurora_grey_veil_plaza_art.gd": {
-    "bytes": 29621,
-    "sha256": "3dc90a455f07094ff5c2acb666c081c3e9a41023f467db2d80e3115958b6f34b"
+    "bytes": 43535,
+    "sha256": "52b66a7be161a8a6f99a5b8fdab681b55370b20e9221e7193b679af76e36c4c0"
   },
   "native/aurora-pilot/scripts/aurora_grey_veil_plaza_art.gd.uid": {
     "bytes": 20,
     "sha256": "e3b2b3bd2aa8707701ebfae3b184cdbc2eb79b8ae55c0d0f3ec843953f28de28"
   },
   "native/aurora-pilot/scripts/aurora_grey_veil_rig.gd": {
-    "bytes": 51231,
-    "sha256": "cc091ba0abcb8ae60c68e788a1a38d8419192c165163368cd4c4e959b1dc1e2c"
+    "bytes": 63946,
+    "sha256": "e9e717140916e54af9d97bf413a6aac50cbfcfe0a0459ce38aba7880931fadad"
   },
   "native/aurora-pilot/scripts/aurora_grey_veil_rig.gd.uid": {
     "bytes": 20,
     "sha256": "f6b74b9129821e6ceef914d9e29b8982068ca5c6abf3487963c3aa45eb794747"
   },
   "native/aurora-pilot/scripts/aurora_grey_veil_villain.gd": {
-    "bytes": 17036,
-    "sha256": "9768fb66717d015c56f18be68880d47f6e500e10b4437e0ecdc86f843306f5fb"
+    "bytes": 16917,
+    "sha256": "14c82b44694c4842de15dc37e369c539794a3a97e74cd2a550fbe5d80b1e6818"
   },
   "native/aurora-pilot/scripts/aurora_grey_veil_villain.gd.uid": {
     "bytes": 20,
@@ -1474,6 +1482,10 @@
   "native/aurora-pilot/scripts/aurora_shell_identity_v71.gd": {
     "bytes": 2695,
     "sha256": "a2d7a3ac09165f5f2a4c92ac16f104d524488f6cf9b0f027cd44ede180dcc1da"
+  },
+  "native/aurora-pilot/scripts/aurora_shuttle_art.gd": {
+    "bytes": 5919,
+    "sha256": "262f608258879fa357a7122ca1212bf8646fd847db9df8e861c11c4bdf4fda48"
   },
   "native/aurora-pilot/scripts/aurora_spatial_audio.gd": {
     "bytes": 8486,
@@ -1884,8 +1896,8 @@
     "sha256": "148ac5c67d7404487c507e8a427fc09071fc649f871a99164d005af713f16c30"
   },
   "native/aurora-pilot/tests/grey_veil_encounter_smoke.gd": {
-    "bytes": 48216,
-    "sha256": "66789f7fc3f6c084c344cd1c687f8643564577c7b4cca33c6596f8a3b7a468e3"
+    "bytes": 62208,
+    "sha256": "1cc990fc74d3476046fdf5ac0d8d61644d14046e5e992623787ec8987fa4f0cf"
   },
   "native/aurora-pilot/tests/grey_veil_encounter_smoke.gd.uid": {
     "bytes": 20,
@@ -2344,8 +2356,8 @@
     "sha256": "f94ce264b23a87cbda1270059db6f3e1a717a0d9898b4caaddc87cd7bad9d314"
   },
   "native/aurora-pilot/tests/texture_import_smoke.gd": {
-    "bytes": 20669,
-    "sha256": "f323acedba6cbb6f9d7555989e00b5a891af93f25618bd72ddc665c6bd9c726c"
+    "bytes": 21243,
+    "sha256": "9d1b6b8310589d4c534b9a279c5085e4c6c8abab2c886dc91447bcf3c6328185"
   },
   "native/aurora-pilot/tests/texture_import_smoke.gd.uid": {
     "bytes": 20,
@@ -2484,12 +2496,20 @@
     "sha256": "1fdddfa13ac76a32a60490f50c4a86cd9baeb8e8af6b43f2a84c79185faccd55"
   },
   "native/aurora-pilot/tests/v69_city_independent.gd": {
-    "bytes": 10583,
-    "sha256": "af0fd21ac9a2446eaa9142134cdbe5319376ba2483c48217b0ac05d02423eb60"
+    "bytes": 10814,
+    "sha256": "c0a78f9ac34dd42f0adef4582781539f658bdc9c71c0385117e69f00dc1db1e2"
   },
   "native/aurora-pilot/tests/v69_legacy_clearance.gd": {
     "bytes": 2799,
     "sha256": "ef357dd25952cad9c899bb9951d0038ea308c0d6e34ba71d9d16ca25ec088723"
+  },
+  "native/aurora-pilot/tests/v73_civil_shuttle_touch.gd": {
+    "bytes": 13110,
+    "sha256": "86a88e3d7bf211309f60cce133a3bbf82509a21e6cbd39f9778391c69c97d427"
+  },
+  "native/aurora-pilot/tests/v73_opt_floor_transform_guard.gd": {
+    "bytes": 2477,
+    "sha256": "a1b9e5475b93ecd80f4ad3c97ea20b9b394d58377d5ad41d4087d4c8e8983416"
   },
   "native/aurora-pilot/tests/visual_tuning_smoke.gd": {
     "bytes": 3872,
