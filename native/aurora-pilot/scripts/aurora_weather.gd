@@ -6,6 +6,8 @@ const EXTERIOR_PREFIXES := ["Context_asphalt_", "Context_plain_asphalt_", "Conte
 var elapsed:=0.0
 var wetness:=0.0
 var rain_strength:=0.0
+var BASE_RAIN_DIR:=Vector3(.24,-1,.17).normalized()
+var tornado_local_wind:=Vector2.ZERO
 var weather_name:="Despejado"
 var _environment:Environment
 var _sky:ProceduralSkyMaterial
@@ -70,7 +72,7 @@ func setup(env:Environment,sun:DirectionalLight3D,context:Node,avatar:Node3D)->v
  _rain.visible=false
  _rain.emission_shape=CPUParticles3D.EMISSION_SHAPE_BOX
  _rain.emission_box_extents=Vector3(8,.1,8)
- _rain.direction=Vector3(.24,-1,.17).normalized()
+ _rain.direction=BASE_RAIN_DIR
  _rain.particle_flag_align_y=true
  _rain.scale_amount_min=.68
  _rain.scale_amount_max=1.32
@@ -249,11 +251,22 @@ func update_emitter()->void:
 # V54: the grass reads the actual horizontal rain direction. The bounded
 # clear breeze and storm gust envelope are presentation only; no new climate
 # state, event, random stream or save fields.
+func set_tornado_wind(w:Vector2)->void:
+ if not w.is_finite():w=Vector2.ZERO
+ w=w.limit_length(1.)
+ if w==Vector2.ZERO:
+  tornado_local_wind=Vector2.ZERO
+  if is_instance_valid(_rain) and _rain.direction!=BASE_RAIN_DIR:_rain.direction=BASE_RAIN_DIR
+  return
+ if tornado_local_wind.distance_to(w)<.012:return
+ tornado_local_wind=w
+ if is_instance_valid(_rain):_rain.direction=(BASE_RAIN_DIR+Vector3(w.x*.45,0,w.y*.45)).normalized()
+
 func foliage_wind()->Vector2:
  if not is_instance_valid(_rain):return Vector2.ZERO
  var direction:=Vector2(_rain.direction.x,_rain.direction.z)
  if direction.length_squared()<.00001:return Vector2.ZERO
- return direction.normalized()*lerpf(.040,.54,clampf(rain_strength,0.0,1.0))
+ return direction.normalized()*(lerpf(.040,.54,clampf(rain_strength,0.0,1.0))+.24*tornado_local_wind.length())
 
 func surface_count()->int:return _surfaces.size()
 

@@ -1,0 +1,11 @@
+# Explorador — estudio original de cabeza y cabello cercano
+Original local explorer-lod.glb (SHA f1cf68abb0bf2d32638ffdd4f3365333d3078faf0fb592589d10da15055521bb) from credited NÉVORAI ancestry; no Nara asset or model from other games, no new image, texture, external service or real likeness. Editable Blender source with original and revised head; reconstruction script uses adaptive conforming subdivision and vertex colors. Existing neck positions, capsule, skin bind, rig, body/pack, V72 atlas, animations, route, controls and save logic unchanged.
+
+Design: rounded dark field haircut with subtle asymmetric swept locks, natural shaded brows/eyelids, mouth strip and nasal form, original identity and envelope. This is stylized art, not photorealism; no phone rendering or FPS evidence.
+- Head near 788→1,770 tris (+982), 974 authored vertices, one existing opaque vertex-color material. Original head lower profiles and far retains imported LODs. No new texture/surface.
+- New original native resource assets/hero/head-close-study.res loaded by hero-only guard. Alto actual camera ≤4.8m/exit5.8m; missing camera, invisible player, invalid resource and Ahorro/Equilibrado use original. No LOD change if guard not valid. 
+- Offline source: asset-source/sculpt_hero_head_close.py reads only exact local GLB, writes after-head.json and editable Explorer-head-close-study.blend; author_hero_close_head.gd creates native resource on compatible original head (existing joint6 100%). Asset source excluded from runtime via .gdignore. 
+- 33 original unique neck positions unchanged (192 source indexed vertices). New facial overlay edges/interior conform to underlying refined triangle surface; 496 probes, min 0.18mm, max3.078mm, zero clipping; no extra hair cards.
+- Test hero_close_head_smoke retains V72 body/pack checks and adds actual Alto guard, hysteresis, 30/60 touch path, original skin/neck, fallback and economy checks.
+
+Nota de autoría de la copia pública: Explorer-head-close-study.blend conserva las mallas originales; se neutralizaron únicamente dos rutas por defecto de interfaz/temporales del editor Blender. El recurso nativo head-close-study.res y los scripts de autoría son idénticos a la fuente de desarrollo.

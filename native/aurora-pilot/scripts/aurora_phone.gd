@@ -21,6 +21,7 @@ var heading:Label
 var caption:Label
 var status:Label
 var event_alert:=""
+var weather_alert:=""
 var status_text:="Acércate a la explanada de la clínica o Paseo Sur y permanece en suelo a menos de 2 m del punto de ayuda."
 
 func _ready()->void:
@@ -157,7 +158,7 @@ func _refresh()->void:
  medical_button.disabled=busy
  security_button.disabled=not cancel_available
  security_button.text="×  Cancelar solicitud" if cancel_available else "◇  Seguridad · Próximamente"
- status.text=event_alert if not event_alert.is_empty() else status_text
+ status.text=event_alert if not event_alert.is_empty() else (weather_alert if not busy and not weather_alert.is_empty() else status_text)
 
 func set_available(value:bool)->void:
  if available==value:return
@@ -237,4 +238,9 @@ func _notification(what:int)->void:
 func set_event_alert(message:String)->void:
  if event_alert==message:return
  event_alert=message.substr(0,125)
+ _refresh()
+
+func set_weather_alert(message:String)->void:
+ if weather_alert==message:return
+ weather_alert=message.substr(0,125)
  _refresh()
