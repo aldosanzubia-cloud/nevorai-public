@@ -1,6 +1,6 @@
 # NÉVORAI · Horizontes infinitos
 
-Snapshot de desarrollo del piloto nativo **Aurora V70**. Juego 3D de exploración y simulación local en tercera persona, con controles táctiles, NPC, economía ficticia, construcción, clima y eventos persistentes.
+Snapshot de desarrollo del piloto nativo **Aurora V71**. Juego 3D de exploración y simulación local en tercera persona, con controles táctiles, NPC, economía ficticia, construcción, clima y eventos persistentes.
 
 ## Código y ejecución
 

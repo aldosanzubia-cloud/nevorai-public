@@ -409,6 +409,9 @@ func make_lighting() -> void:
  sk.sky_horizon_color=Color(0.72,0.83,0.82)
  sk.ground_horizon_color=Color(0.67,0.72,0.64)
  sk.ground_bottom_color=Color(0.17,0.20,0.17)
+ # Original static cloud cover: one texture sample in the existing sky.
+ sk.sky_cover=load("res://assets/terrain/aurora-cloud-cover-v72.png")
+ sk.sky_cover_modulate=Color(.70,.75,.82,.42)
  sky.sky_material=sk
  e.background_mode=Environment.BG_SKY
  e.sky=sky
@@ -604,6 +607,14 @@ func make_market() -> void:
  entry_identity.name="AuroraEntryIdentity"
  world.add_child(entry_identity)
  entry_identity.setup(world.get_node_or_null("AuroraMarket"),world.get_node_or_null("AuroraClinic"))
+ var relief_candidate:=preload("res://scripts/aurora_facade_relief_v71.gd").new()
+ relief_candidate.name="AuroraFacadeReliefV71"
+ if relief_candidate.setup(world.get_node_or_null("AuroraMarket"),world.get_node_or_null("AuroraClinic"),district_lod.assets):world.add_child(relief_candidate)
+ else:relief_candidate.free()
+ var roof_candidate:=preload("res://scripts/aurora_roof_identity_v71.gd").new()
+ roof_candidate.name="AuroraRoofIdentityV71"
+ if roof_candidate.setup(world.get_node_or_null("AuroraMarket"),world.get_node_or_null("AuroraClinic"),district_lod.assets):world.add_child(roof_candidate)
+ else:roof_candidate.free()
  make_outer_district()
  var original_context=world.get_node_or_null("OriginalWorldContext")
  var grounded_beds:bool=original_context!=null and original_context.removed_planter_faces==20
