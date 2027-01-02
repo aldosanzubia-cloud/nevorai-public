@@ -3,9 +3,17 @@
     "bytes": 448,
     "sha256": "c0fa66fddc781a99e5dc072d01290d8e0daa2e572a44f418089ffb5493a4e1c2"
   },
+  "AGENTS.md": {
+    "bytes": 2464,
+    "sha256": "72a61a95745cba4ce5154e1d706003d74e879b03c9c1d134fdecb4cd05ab22c9"
+  },
+  "ANTIGRAVITY_TASKS.md": {
+    "bytes": 2864,
+    "sha256": "d8da39a56714a05f7bd2e9681371d97143c3f86af7f8f0933f3363edeb96af70"
+  },
   "CONTRIBUTING.md": {
-    "bytes": 2211,
-    "sha256": "07a9fb04066ec36c4108ca2ffda1861489787f474151995a6ac2205eb61cffe2"
+    "bytes": 2387,
+    "sha256": "bff81c74950edd407813f3626ebfea14f1bbe4b02e1c3410e640d6c1a6a2bd73"
   },
   "README.md": {
     "bytes": 1526,
