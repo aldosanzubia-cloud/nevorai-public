@@ -490,9 +490,6 @@ func _animate_pose(dt: float, planar_speed: float) -> void:
 		# Natural grounded hip/knee/ankle & deformed-vertex support managed by rig_ctrl
 		visual_root.position.y = 0.0
 		floor_y_rel = float(rig_ctrl._last_visible_floor_y) - global_position.y
-		var cam := get_viewport().get_camera_3d()
-		if is_instance_valid(cam):
-			update_lod_for_camera(cam.global_position)
 	if is_instance_valid(telegraph_ring):
 		telegraph_ring.visible = telegraph_active and state == "chase"
 		telegraph_ring.position.y = floor_y_rel + 0.022

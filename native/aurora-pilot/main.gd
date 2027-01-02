@@ -47,6 +47,7 @@ var observatory:Node3D
 var weather_observer:Node3D
 var minimap:Control
 var rover:CharacterBody3D
+var shuttle:CharacterBody3D
 var rover_input_suspended:=false
 const Resident=preload("res://scripts/market_resident.gd")
 const Weather=preload("res://scripts/aurora_weather.gd")
@@ -345,6 +346,10 @@ func _ready() -> void:
   resonance=circuit
   world.add_child(resonance)
  else:circuit.free()
+ var transit:=preload("res://scripts/aurora_civil_shuttle.gd").new()
+ if transit.setup(expansion,travel_hall,nursery):
+  shuttle=transit;world.add_child(shuttle)
+ else:transit.free()
  make_minimap()
  if arena_host_enabled:
   arena_marker=Label3D.new()
@@ -785,13 +790,22 @@ func police_compact_room()->bool:
 
 # Weather, audio and health use the same position-based physical shelter predicates.
 # Preserve all existing shelters; entering the hall is not treatment.
+func shuttle_riding()->bool:
+ return is_instance_valid(shuttle) and shuttle.riding
+
+func vehicle_riding()->bool:
+ return (is_instance_valid(rover) and rover.riding) or shuttle_riding()
+
 func covered_civic_space(feet:Vector3)->bool:
+ # Only the actual seated passenger is beneath the shuttle roof.
+ if shuttle_riding() and shuttle.transition.is_empty() and feet.distance_to(shuttle.seat())<.10:return true
  return (is_instance_valid(civic_workers) and civic_workers.covered(feet)) or (is_instance_valid(bank) and bank.inside_bank(feet)) or (is_instance_valid(city_hall) and is_instance_valid(city_hall.municipal_hall) and city_hall.municipal_hall.covered(feet)) or (is_instance_valid(police_station) and police_station.covered(feet)) or (is_instance_valid(observatory) and observatory.covered(feet)) or (is_instance_valid(plaza_shelter) and plaza_shelter.covered(feet)) or (is_instance_valid(nursery) and nursery.covered(feet)) or (is_instance_valid(travel_hall) and travel_hall.covered(feet))
 
 func inside_interior()->bool:
  return inside_market() or inside_clinic() or inside_bank() or inside_city_hall() or inside_police_station() or (is_instance_valid(observatory) and observatory.inside(avatar.position)) or (is_instance_valid(civic_buildings) and civic_buildings.inside_building(avatar.position)) or (is_instance_valid(nursery) and nursery.covered(avatar.position)) or (is_instance_valid(travel_hall) and travel_hall.covered(avatar.position))
 
 func region_name()->String:
+ if shuttle_riding():return "Aurora · Lanzadera Alba"
  if is_instance_valid(rover) and rover.riding:return "Aurora · Rover civil"
  if is_instance_valid(observatory) and observatory.inside(avatar.position):return "Interior · Observatorio"
  if is_instance_valid(nursery) and nursery.covered(avatar.position):return "Interior · Vivero del Alba"
@@ -1046,7 +1060,7 @@ func nearby_travel_staff()->Node3D:
  return closest
 
 func talk_to_resident()->bool:
- if is_instance_valid(rover) and rover.riding:return false
+ if vehicle_riding():return false
  if is_instance_valid(fabrication):fabrication.reset_quote()
  if offer_open or (is_instance_valid(phone) and phone.opened) or (is_instance_valid(city_hall_ui) and city_hall_ui.opened) or (is_instance_valid(bank_ui) and bank_ui.opened) or not is_instance_valid(resident):return false
  var target=inhabitants.nearby() if is_instance_valid(inhabitants) and not resident.talk_ready() else resident
@@ -1134,16 +1148,30 @@ func advance_garden(dt:float)->void:
 func arena_entry_ready()->bool:
  if not arena_host_enabled or arena_transitioning or arena_input_locked or rover_input_suspended or not is_instance_valid(avatar) or not avatar.is_on_floor() or offer_open:return false
  if (is_instance_valid(phone) and phone.opened) or (is_instance_valid(city_hall_ui) and city_hall_ui.opened) or (is_instance_valid(bank_ui) and bank_ui.opened) or (is_instance_valid(quality) and quality.menu_open):return false
- if (is_instance_valid(rover) and rover.riding) or (is_instance_valid(incursion) and incursion.phase=="active") or (is_instance_valid(escort) and escort.phase=="active"):return false
+ if vehicle_riding() or (is_instance_valid(incursion) and incursion.phase=="active") or (is_instance_valid(escort) and escort.phase=="active"):return false
  if is_instance_valid(emergency) and emergency.phase!="idle":return false
  if is_instance_valid(meteorite) and meteorite.phase in ["warning","falling","waiting_clear","impact"]:return false
  return Vector2(avatar.position.x,avatar.position.z).distance_to(ARENA_ENTRY)<=ARENA_ENTRY_RANGE
 
 func interact_primary()->bool:
  if arena_transitioning or arena_input_locked:return false
- if rover_input_suspended and is_instance_valid(rover) and rover.riding:return false
+ if rover_input_suspended and vehicle_riding():return false
  if is_instance_valid(impact_quest):impact_quest.reset_offer()
  if (is_instance_valid(phone) and phone.opened) or (is_instance_valid(city_hall_ui) and city_hall_ui.opened) or (is_instance_valid(bank_ui) and bank_ui.opened):return false
+ # Existing gameplay remains authoritative. An actual passenger can only
+ # leave at a safe stop, and a stale contextual boarding press is rejected.
+ if shuttle_riding():
+  if offer_open or rover_input_suspended or (is_instance_valid(quality) and quality.menu_open):return false
+  if shuttle.exit_vehicle(avatar):
+   clear_touch();dialogue_label.text="Lanzadera · Bajada local segura.";talk_timer=3.0;refresh_hud();return true
+  return false
+ if is_instance_valid(shuttle) and is_instance_valid(offer_btn) and offer_btn.text==shuttle.BOARD_ACTION:
+  if not offer_btn.visible or offer_btn.disabled:return false
+  refresh_hud()
+  if offer_btn.text!=shuttle.BOARD_ACTION or not offer_btn.visible or offer_btn.disabled:return false
+  if shuttle.board(avatar,body_visual,cooperation_blocked_now() or civil_transit_priority()):
+   clear_touch();dialogue_label.text="Línea Alba · Viaje local gratuito. Baja en la próxima parada.";talk_timer=5.0;refresh_hud();return true
+  return false
  if not offer_open and is_instance_valid(rover) and not rover_input_suspended:
   if rover.riding:
    if not rover.exit_vehicle(avatar,body_visual):
@@ -1307,7 +1335,12 @@ func incursion_priority_hidden()->bool:
 # Unlike a cached physics flag, this also denies a stale calibration action
 # during the same input tick that opened a modal or changed task priority.
 func cooperation_blocked_now()->bool:
- return not is_inside_tree() or arena_transitioning or arena_input_locked or rover_input_suspended or offer_open or (is_instance_valid(incursion) and incursion.phase=="active") or (is_instance_valid(rover) and rover.riding) or (is_instance_valid(phone) and phone.opened) or (is_instance_valid(quality) and quality.menu_open) or (is_instance_valid(city_hall_ui) and city_hall_ui.opened) or (is_instance_valid(bank_ui) and bank_ui.opened) or incursion_priority_hidden()
+ return not is_inside_tree() or arena_transitioning or arena_input_locked or rover_input_suspended or offer_open or (is_instance_valid(incursion) and incursion.phase=="active") or vehicle_riding() or (is_instance_valid(phone) and phone.opened) or (is_instance_valid(quality) and quality.menu_open) or (is_instance_valid(city_hall_ui) and city_hall_ui.opened) or (is_instance_valid(bank_ui) and bank_ui.opened) or incursion_priority_hidden()
+
+# Cooperation blocks boarding, but must not trap an existing passenger:
+# health/alerts let the shuttle make a safe local stop and allow a voluntary exit.
+func civil_transit_priority()->bool:
+ return incursion_priority_hidden() or (is_instance_valid(incursion) and incursion.phase=="active") or (is_instance_valid(resonance) and resonance.phase=="active")
 
 func luxid_action()->String:
  if luxids.is_empty():return ""
@@ -1337,6 +1370,8 @@ func refresh_hud() -> void:
  var fab_action:String=fabrication.ready_action() if is_instance_valid(fabrication) and not offer_open else ""
  if not fab_action.is_empty() or (is_instance_valid(fabrication) and (pilot_state.state.has("fabrication") or pilot_state.work_snapshot().built) and not pilot_state.fabrication_snapshot().sold):task=fabrication.hint()
  if is_instance_valid(impact_quest) and not impact_quest.hint().is_empty():task=impact_quest.hint()
+ var transit_hint:String=shuttle.status_text() if shuttle_riding() else ""
+ if not transit_hint.is_empty():task=transit_hint
  var clinic_available:bool=is_instance_valid(health) and not offer_open and health.clinic_ready()
  var emergency_available:bool=is_instance_valid(emergency) and not offer_open and emergency.aid_ready()
  if is_instance_valid(health):
@@ -1345,10 +1380,10 @@ func refresh_hud() -> void:
  if is_instance_valid(emergency) and emergency.phase!="idle":task=emergency.status_text()
  if is_instance_valid(meteorite) and not meteorite.hint().is_empty() and (meteorite.phase!="complete" or not is_instance_valid(impact_quest) or pilot_state.impact_quest_snapshot().stage=="idle"):task=meteorite.hint()
  if is_instance_valid(rover) and rover.riding:task="Circuito este · %.0f km/h%s" % [rover.speed*3.6," · Límite / obstáculo" if rover.blocked else ""]
- if is_instance_valid(escort) and not escort.hint().is_empty() and not (is_instance_valid(rover) and rover.riding) and not (is_instance_valid(emergency) and emergency.phase!="idle") and not (is_instance_valid(health) and not health.hint().is_empty()) and not (is_instance_valid(meteorite) and meteorite.phase in ["warning","falling","waiting_clear","impact"]):task=escort.hint()
+ if is_instance_valid(escort) and not escort.hint().is_empty() and not vehicle_riding() and not (is_instance_valid(emergency) and emergency.phase!="idle") and not (is_instance_valid(health) and not health.hint().is_empty()) and not (is_instance_valid(meteorite) and meteorite.phase in ["warning","falling","waiting_clear","impact"]):task=escort.hint()
  var defense_hidden:bool=incursion_priority_hidden()
  var restoration_visible:=false
- if is_instance_valid(incursion) and not defense_hidden and not (is_instance_valid(rover) and rover.riding):
+ if is_instance_valid(incursion) and not defense_hidden and not vehicle_riding():
   var incursion_hint:String=incursion.hint()
   if not incursion_hint.is_empty():
    task=incursion_hint
@@ -1357,7 +1392,7 @@ func refresh_hud() -> void:
  var defending:bool=is_instance_valid(incursion) and incursion.phase=="active"
  var resonance_hint:String=resonance.hint() if is_instance_valid(resonance) else ""
  if not resonance_hint.is_empty():task=resonance_hint
- var fit_context:bool=defending or restoration_visible or not resonance_hint.is_empty()
+ var fit_context:bool=defending or restoration_visible or not resonance_hint.is_empty() or (not transit_hint.is_empty() and task==transit_hint)
  var status_text:String
  if defending and defense_hidden:
   # The original priority message stays intact. Temporary pause notice takes
@@ -1371,7 +1406,7 @@ func refresh_hud() -> void:
  var bank_modal:bool=is_instance_valid(bank_ui) and bank_ui.opened
  var civic_modal:bool=hall_modal or bank_modal
  touch_hud.set_modal(offer_open)
- if is_instance_valid(phone):phone.set_available(not offer_open and not civic_modal and not (is_instance_valid(rover) and rover.riding))
+ if is_instance_valid(phone):phone.set_available(not offer_open and not civic_modal and not vehicle_riding())
  if is_instance_valid(quality) and is_instance_valid(quality.panel):
   var show_quality:bool=not offer_open and not (is_instance_valid(phone) and phone.opened) and not civic_modal
   if quality.panel.visible!=show_quality:
@@ -1451,9 +1486,18 @@ func refresh_hud() -> void:
   var pet_action:=luxid_action()
   if not pet_action.is_empty():
    next_offer_text=pet_action;next_offer_visible=true;next_offer_disabled=false
+ if is_instance_valid(shuttle):
+  if shuttle_riding():
+   var safe_exit:bool=shuttle.can_exit(avatar) and not (is_instance_valid(quality) and quality.menu_open)
+   next_offer_text=shuttle.EXIT_ACTION if safe_exit else shuttle.WAIT_ACTION
+   next_offer_visible=not civic_modal and not offer_open
+   next_offer_disabled=not safe_exit
+   jump_btn.visible=false
+  elif not next_offer_visible and shuttle.can_board(avatar,cooperation_blocked_now() or civil_transit_priority()):
+   next_offer_text=shuttle.BOARD_ACTION;next_offer_visible=true;next_offer_disabled=false
  if offer_btn.text!=next_offer_text:
   # A held press must not become a different action or start/cancel a mission.
-  if offer_btn.text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior","Recoger repuestos","Devolver repuestos","Restaurar baliza","Regar vivero","Iniciar resonancia","Cancelar resonancia","Invitar a Nilo","Despedir a Nilo",ARENA_ACTION] or next_offer_text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior","Recoger repuestos","Devolver repuestos","Restaurar baliza","Regar vivero","Iniciar resonancia","Cancelar resonancia","Invitar a Nilo","Despedir a Nilo",ARENA_ACTION]:
+  if offer_btn.text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior","Recoger repuestos","Devolver repuestos","Restaurar baliza","Regar vivero","Iniciar resonancia","Cancelar resonancia","Invitar a Nilo","Despedir a Nilo","Subir a lanzadera","Bajar de lanzadera","Bajar en parada",ARENA_ACTION] or next_offer_text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior","Recoger repuestos","Devolver repuestos","Restaurar baliza","Regar vivero","Iniciar resonancia","Cancelar resonancia","Invitar a Nilo","Despedir a Nilo","Subir a lanzadera","Bajar de lanzadera","Bajar en parada",ARENA_ACTION]:
    for index in touch_hud.held_actions.keys():
     if touch_hud.held_actions[index]==offer_btn:touch_hud.held_actions.erase(index)
   offer_btn.text=next_offer_text
@@ -1475,7 +1519,7 @@ func refresh_hud() -> void:
   var next_talk_text:String="Hablar con Sair" if near_sair or other==null else ("Hablar con "+other.citizen_name)
   if not near_sair and is_instance_valid(civic_workers) and other==civic_workers.maia and civic_workers.quote_active():next_talk_text="Confirmar 20 Vélix"
   if not near_sair and is_instance_valid(impact_quest) and other==impact_quest.robot and impact_quest.offer_armed and impact_quest.can_dialogue():next_talk_text="Aceptar misión"
-  var next_talk_visible:bool=(near_sair or other!=null) and not offer_open and not civic_modal and not (is_instance_valid(rover) and rover.riding)
+  var next_talk_visible:bool=(near_sair or other!=null) and not offer_open and not civic_modal and not vehicle_riding()
   if talk_btn.text!=next_talk_text:
    talk_btn.text=next_talk_text
    touch_hud.fit_action_text(talk_btn)
@@ -1483,7 +1527,7 @@ func refresh_hud() -> void:
  if is_instance_valid(minimap):
   var q_rect:Rect2=quality.panel.get_global_rect() if is_instance_valid(quality) and quality.panel.visible else Rect2()
   var phone_rect:Rect2=phone.open_button.get_global_rect() if is_instance_valid(phone) and phone.open_button.is_visible_in_tree() else Rect2()
-  minimap.facing_node=rover if is_instance_valid(rover) and rover.riding else body_visual
+  minimap.facing_node=shuttle if shuttle_riding() else (rover if is_instance_valid(rover) and rover.riding else body_visual)
   minimap.sync_layout(q_rect,phone_rect,offer_open or civic_modal or (is_instance_valid(phone) and phone.opened) or (is_instance_valid(quality) and quality.menu_open))
 
 func _physics_process(dt:float) -> void:
@@ -1502,7 +1546,7 @@ func _physics_process(dt:float) -> void:
   if talk_timer<=0:dialogue_label.text=""
  if not ui_modal:
   if Input.is_action_just_pressed("interact"): interact_primary()
-  if Input.is_action_just_pressed("confirm_trade") and not (is_instance_valid(rover) and rover.riding): confirm_trade()
+  if Input.is_action_just_pressed("confirm_trade") and not vehicle_riding(): confirm_trade()
   if Input.is_action_just_pressed("cancel_trade"): cancel_trade()
  elif Input.is_action_just_pressed("cancel_trade"):
   if phone_modal:phone.close()
@@ -1519,7 +1563,7 @@ func _physics_process(dt:float) -> void:
  var modal_blocked:bool=offer_modal_start or offer_open or ui_modal or (is_instance_valid(city_hall_ui) and city_hall_ui.opened) or (is_instance_valid(bank_ui) and bank_ui.opened)
  var keyboard_jump_held:bool=Input.is_action_pressed("jump")
  if not keyboard_jump_held:jump_key_blocked=false
- if modal_blocked or (is_instance_valid(rover) and rover.riding):
+ if modal_blocked or vehicle_riding():
   if keyboard_jump_held:jump_key_blocked=true
   if modal_blocked:intent=Vector2.ZERO
   jump_requested=false
@@ -1536,7 +1580,9 @@ func _physics_process(dt:float) -> void:
   elif coyote_timer>0.0:
    coyote_timer=maxf(0.0,coyote_timer-dt)
  camera_rig.step_orientation(dt,pivot,yaw,pitch)
- var driving:bool=is_instance_valid(rover) and rover.riding
+ var driving:bool=vehicle_riding()
+ if is_instance_valid(shuttle):
+  shuttle.step_service(dt,avatar,body_visual,modal_blocked or rover_input_suspended or (is_instance_valid(quality) and quality.menu_open),civil_transit_priority(),weather)
  if is_instance_valid(rover):
   var rover_intent:=Vector3.ZERO if rover_input_suspended else Vector3(intent.x,0,intent.y).rotated(Vector3.UP,camera_rig.smoothed_yaw)
   rover.step_drive(dt,rover_intent,avatar,camera.global_position,quality.current_mode)
@@ -1641,7 +1687,7 @@ func _input(event:InputEvent) -> void:
    return
   if event.pressed:
    if offer_open or touch_hud.is_ui_hit(event.position) or not rect.has_point(event.position):return
-   if event.position.x<rect.position.x+rect.size.x*.45 and event.position.y>rect.position.y+rect.size.y*.35 and move_id<0:
+   if not shuttle_riding() and event.position.x<rect.position.x+rect.size.x*.45 and event.position.y>rect.position.y+rect.size.y*.35 and move_id<0:
     if is_instance_valid(impact_quest):impact_quest.reset_offer()
     if is_instance_valid(fabrication):fabrication.reset_quote()
     move_id=event.index
