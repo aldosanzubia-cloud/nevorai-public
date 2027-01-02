@@ -111,6 +111,13 @@ func run():
  geometry(h)
  var hall_budget:=budget(h)
  var full_budget:=budget(m)
+ var velaria_budget:=budget(m.world.get_node("VelariaMeadow"))
+ var harvest_budget:=budget(m.harvest_house)
+ ok(velaria_budget==Vector2i(2936,8),"exact velaria additive budget")
+ var harvest_contacts:=0
+ for disc in m.harvest_house.get_node("HarvestStaffContact").get_children():
+  if disc.is_visible_in_tree():harvest_contacts+=1
+ ok(harvest_budget==Vector2i(882+2720+36*harvest_contacts,7+harvest_contacts) and harvest_contacts<=2,"exact separately measured harvest house and far workers")
  var fauna_budget:=budget(m.fauna)
  var facade_budget:=budget(m.world.get_node("AuroraFacadeReliefV71"))
  var roof_budget:=budget(m.world.get_node("AuroraRoofIdentityV71"))
@@ -123,7 +130,7 @@ func run():
  print("Visible hall ",hall_budget," full ",full_budget," separately added fauna ",fauna_budget," facade ",facade_budget," roof ",roof_budget," vegetation ",veg_budget," civic close ",close_detail_budget)
  ok(facade_budget==Vector2i(730,5) and roof_budget==Vector2i(822,4),"V71 new visual geometry exactly separate")
  ok(hall_budget==Vector2i(3304,6),"two far NPC geometry included")
- ok(full_budget-hall_budget-fauna_budget-facade_budget-roof_budget-shuttle_budget-veg_budget-close_detail_budget==Vector2i(69486,288),"exact previous geometry minus recorded echo (36 tris, one surface)")
+ ok(full_budget-hall_budget-fauna_budget-facade_budget-roof_budget-shuttle_budget-veg_budget-close_detail_budget-velaria_budget-harvest_budget==Vector2i(69486,288),"exact previous geometry minus recorded echo (36 tris, one surface)")
  var people:Array=m.travel_staff.duplicate()
  ok(people[0].citizen_name=="Talia" and people[1].citizen_name=="Daren" and people[0].occupation!=people[1].occupation,"distinct roles")
  m.weather.set_process(false);m.weather.apply_phase(0.)
