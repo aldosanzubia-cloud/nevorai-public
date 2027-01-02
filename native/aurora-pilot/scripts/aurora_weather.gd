@@ -192,6 +192,8 @@ func apply_phase(t:float)->void:
   _sky.sky_horizon_color=Color(.72,.83,.82).lerp(Color(.48,.55,.61),gloom)
   _sky.ground_horizon_color=Color(.67,.72,.64).lerp(Color(.34,.39,.43),gloom)
   _sky.ground_bottom_color=Color(.17,.20,.17).lerp(Color(.13,.17,.20),gloom)
+  # Reuses the existing 5Hz weather update; no additional frame loop.
+  _sky.sky_cover_modulate=Color(.70,.75,.82,.42).lerp(Color(.31,.35,.41,.66),gloom)
   _sun.light_energy=lerpf(CLEAR_SUN_ENERGY,OVERCAST_SUN_ENERGY,gloom)
   _sun.light_color=Color(1,.92,.79).lerp(Color(.83,.86,.89),gloom)
   _sun.shadow_opacity=lerpf(1.0,.68,gloom)
