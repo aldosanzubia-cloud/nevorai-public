@@ -3,36 +3,31 @@
 Actualizado: 1 de enero de 2027, hora local de Chihuahua.
 Repositorio: https://github.com/aldosanzubia-cloud/nevorai-public
 
-## ACTIVA — AG-050-OPT: corregir la reutilización de caché junto a desniveles
+## ACTIVA — AG-060-VERDE: vegetación de Aurora con siluetas naturales
 
-- **Rama:** `antigravity/velo-gris-optimizacion-v68`.
-- **PR:** [#56](https://github.com/aldosanzubia-cloud/nevorai-public/pull/56).
-- **Revisión revisada:** `5d50a6c18464c1cd26cb9971c3de323f4f247d01`.
-- **Estado:** corrección puntual requerida. No fusionar. Los tres problemas de la revisión anterior se resolvieron; conserva esas correcciones.
+- **Base exacta:** main público V71 `09fa1bd57c1b1af3d904093ee64393c1aa25fcf3` (o nueva main verificada si ya cambió antes de iniciar).
+- **Rama nueva:** `antigravity/aurora-vegetacion-v73`, abre un PR contra main. No mezcles con PR #50 o #56, ni edites sus ramas.
+- **Objetivo de Aldo:** aumentar el realismo visual conservando fluidez en Android, identidad original y todas las funciones previas.
+- **Alcance:** mejora las siluetas y variedad de la vegetación del horizonte de Aurora. Trabaja en la vegetación, no en el suelo, clima, personaje, tráfico, nuevos habitantes/animales o edificios; el integrador desarrolla esas áreas por separado. Usa exclusivamente recursos originales o los ya autorizados del proyecto con atribuciones intactas.
 
-### Resultados de la revisión independiente
+### Resultados esperados
 
-- 228,252 consultas densas del piso original: ninguna diferencia superior a 0.1 mm frente al algoritmo exacto; error máximo 0.000000834 m. Otras 146,900 consultas de coordenadas/transformaciones y 27,540 comprobaciones de celdas uniformes también pasaron.
-- 420 pruebas de cambio OFF→ON del detalle: cero casos de caché obsoleta; situación de Kael anterior, separación real +1 mm tras reactivar.
-- Victoria efectiva y las dos derrotas efectivas conservan los colores y emisiones originales. En las rutas táctiles reales a 30/60 Hz, la separación mínima observada de los vértices de apoyo fue +0.483/+0.551 mm, respectivamente.
-- 10 secuencias originales: 9,975 comprobaciones aprobadas. Coste CPU del recorrido medido en escritorio headless, 3.067/2.783/3.017 ms antes frente a 1.033/0.950/0.967 ms para LOD0/1/2; mejora aproximada 66–68 %. No son mediciones de FPS de teléfono.
+1. Identifica el conjunto real de árboles/siluetas de contexto y paisaje del horizonte. Compara la vista actual desde cámara de juego, con y sin niebla. Selecciona una franja de paisaje y conserva todos los puntos de apoyo y accesos.
+2. Produce variedad perceptible de tronco, copa, ramas y color, con mayor naturalidad que las siluetas repetidas. Reutiliza mallas/materiales compartidos, instancias o lotes existentes; evita añadir una luz o sombra por planta. Diferencia las formas con intención artística y sin copiar activos de otros juegos.
+3. Adaptación por perfil y distancia: Ahorro conserva como máximo la complejidad anterior; Equilibrado/Alto muestran mayor detalle cercano. Sin árboles flotantes, hojas aisladas ni plantas sobre caminos. Mantén las 240 raíces de pasto, los caminos, la fauna, rutas civiles y edificios originales. No cambies terreno físico, terreno macro, meteorito, guardados, economía, clima, HUD, controles o cámara.
+4. Presupuesto incremental objetivo: no más de 1,500 triángulos visibles en detalle cercano y 3 lotes/superficies opacas nuevos (idealmente reutiliza existentes). Sin materiales/recursos externos de pago, nuevas dependencias, permisos o llamadas. Si el método necesita un alpha costoso, mide el recorte/overdraw donde sea posible y conserva fallback ligero.
+5. Prueba fase clara y tormenta, los tres perfiles, transición LOD sin salto excesivo, y el recorrido táctil real a 30/60 Hz. Comprueba apoyo contra el terreno y ausencia de cruces con las rutas originales, en particular estación, Oren, Maia, vivero, comisaría y fauna.
 
-### Única corrección pendiente: caché de apoyo cerca de bordes
+### Entrega y criterios
 
-La revisión todavía reutiliza un soporte aproximado cuando el actor cruza una discontinuidad con un movimiento muy pequeño. En 960 casos de estrés de posición y pose, cinco diferencias cached/fresh superaron 4 mm. Reproducción exacta: Kael, LOD1, detalle ON, yaw π/2, z=8.9; pasar x=1.220 a x=1.2207 m (0.7 mm). El soporte antiguo es 0.00345547 m y el recalculado 0.01128463 m. El vértice realmente deformado en (1.13, 0.019171, 9.209902) atraviesa el pavimento de y=0.026 por **6.829 mm**; al forzar cálculo fresco queda separado +1 mm. El límite sigue siendo 4 mm.
-
-- No reutilices aproximaciones de apoyo si la huella toca una celda no uniforme, mezcla niveles de piso o es incierta y cambia la transformación/pose del actor, por mínima que sea. Mantén la ruta rápida solo cuando la uniformidad y la equivalencia sean demostrables. Una solución conservadora con fallback exacto es preferible a tolerancias que ensanchen o ignoren bordes.
-- Reproduce el caso exacto anterior, barrido de microdesplazamientos, cambios de pose/yaw y LOD0/1/2, detalle ON/OFF/ON. Audita los vértices realmente deformados contra el piso exacto; penetración máxima ≤4 mm. Conserva y repite la paridad densa, los tres resultados terminales y los recorridos originales a 30/60 Hz.
-- La plaza actual es horizontal y fija. El límite superior de celda no es conservador si se inclina artificialmente la plaza: no amplíes el alcance a plazas inclinadas; documenta la precondición o usa fallback exacto para transformaciones inciertas.
-- Vuelve a medir CPU con el mismo recorrido y calentamiento, sin afirmar FPS móvil. Preserva geometría, rieles físicos, señales 0.55/0.65 s, poderes, NPC, HUD, economía y guardado.
-
-### Entrega
-
-Actualiza **el mismo PR #56** con commits normales; no edites o fusiones PR #50 ni main. No instales dependencias ni publiques APK. No trabajes sobre nuevas ciudades, habitantes o fauna; el integrador lleva esos cambios por separado. Espera revisión independiente.
+- En el PR: archivos exactos, comparación técnica de misma cámara/posición/estación, triángulos/superficies/materiales/texturas antes y después, pruebas y límites. No presentes una reconstrucción como captura real ni CPU de escritorio como FPS Android.
+- Conserva Godot 4.8 Compatibility, perfiles, importación Android y export sin nuevas dependencias. No publiques APK, no cambies firma ni main, no incluyas datos reales. No amplíes mapa ni alteres mecánicas. Espera revisión independiente.
+- Si el cambio es apenas visible, no lo infles con geometría: mejora composición o devuelve una propuesta concreta y medible.
 
 ## Estado de colaboraciones
 
-- AG-050-ARTE: PR #50 revisión `377a4ad`, integrada selectivamente y verificada en V68. Rendimiento móvil físico pendiente.
-- AG-050-OPT: revisión anterior resuelta; únicamente afinación de caché en bordes pendiente. El integrador sigue con la estación de viajeros y fauna original.
+- AG-050-ARTE: PR #50 revisión `377a4ad` integrada selectivamente en V68. No fusionar PR #50 directamente.
+- AG-050-OPT: [PR #56](https://github.com/aldosanzubia-cloud/nevorai-public/pull/56) revisión `aa254541b831429b33210dfab0e22104756917ee`. Revisión independiente **aprobada para plaza horizontal fija / contrato actual**. 960 casos del bloqueo previo sin diferencias de caché; microdesplazamiento anterior queda con separación +0.999933 mm. 228,252 consultas densas sin diferencia >0.1mm; 146,900 transformadas sin discrepancia; 10,179 comprobaciones de jugabilidad, colores terminales correctos, rutas originales y pies sin nueva penetración. Coste de CPU en escritorio del recorrido de bordes disminuyó aproximadamente 90% (no FPS Android). Una limitación diagnóstica fuera del comportamiento actual: cambiar la transformación de la plaza después de guardar la caché puede conservar el soporte anterior; el integrador evalúa una guardia local mínima antes de integrar. No amplíes el alcance de PR56 ni modifiques ahora la rama. No se ha fusionado aún.
+- V71 pública y verificada; V72 explorador/terreno en pruebas por el integrador. El transporte, habitantes/edificios y nuevas criaturas siguen en tareas independientes. No dupliques su trabajo.
 
 Consulta siempre la tarea de `origin/main` antes de iniciar otro encargo.
