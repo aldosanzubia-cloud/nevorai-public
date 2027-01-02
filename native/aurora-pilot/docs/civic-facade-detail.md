@@ -1,0 +1,17 @@
+# Detalle arquitectónico cercano — Banco y Ayuntamiento
+Candidata aislada sobre la V73 preparada; sin número de versión, firma ni publicación.
+
+La arquitectura cívica existente recibe un segundo nivel de modelado original. No son fachadas nuevas ni puertas/ventanas falsas. Las aperturas y edificios físicos anteriores permanecen intactos y se siguen recorriendo como antes.
+
+- **Banco de Aurora:** cuatro paños opacos laterales reciben marcos reales de bronce y pátina, piezas de piedra biselada con juntas de 26 mm, banda de zócalo, aleros y montantes adosados a las dos jambas existentes. La entrada libre de 2.60 m no se reduce. Los relieves finos son aletas sólidas (no ventilaciones ficticias), pequeños anclajes y remates. Se preservan el letrero original, las franjas decorativas anteriores y la rampa.
+- **Ayuntamiento:** dos ventanas reales en cada flanco conservan su vidrio; se modelan jambas, dinteles, vierteaguas, juntas, pilastras, esquinas y remates. Las aletas y detalles del acceso están exclusivamente sobre los pilares preexistentes; la puerta telescópica y el letrero mantienen su espacio. El relieve posterior permanece opaco.
+- Cada pieza tiene cinco caras visibles, bisel real, normales y UV proyectadas coherentes. Se utiliza únicamente el PBR comprimido de concreto ya disponible (color, normal y rugosidad), y un material opaco metálico moderado con colores por vértice. Cero nuevas imágenes, luces, sombras, rótulos, cuerpos físicos o recursos de red. Las pieles decorativas exteriores tienen hasta unos 56 mm de relieve, no crean obstáculos invisibles ni afectan el volumen utilizable.
+- 2,190 triángulos / 6 superficies en total. Banco 780/2 principal, 400/1 fino. Ayuntamiento 730/2 principal, 280/1 fino. 1,510 triángulos / 4 superficies son visibles siempre; 680/2 sólo cerca (Equilibrado 10 m, Alto 15 m; histéresis 1.7 m). Ahorro conserva el relieve principal y oculta ambos lotes finos. Comprobación de detalle cada 0.25 s, sin trabajo oculto en escena estacionada.
+- Sólo se monta sobre las cinco mallas procedurales reales cuyas huellas de geometría/material se han fijado, las posiciones exactas de edificios y el contexto original válido. Si cambia el modelo o la colocación, no se crea ningún adorno errado. Sin dependencia de un GLB sin importar dentro de un Android.
+
+## Cómo probar
+Desde el arranque real de Aurora, recorrer la avenida hacia z=13, cruzar a Banco y entrar/salir. Acercarse al Ayuntamiento y atravesar la puerta telescópica. Abrir el menú normal de calidad en proximidad y alternar Alto/Ahorro/Equilibrado; observar marcos, bandas y juntas finas. Alejarse hacia z=26 devuelve el nivel de detalle a su representación principal. No toca el saldo, la salud, los NPC, la fauna ni el archivo de partida.
+
+`godot --headless --fixed-fps 30 --path native/aurora-pilot --script res://tests/civic_facade_detail_touch_smoke.gd -- 30` (también 60). Verifica entrada real, rutas, controles táctiles, presupuesto, PBR reutilizado, geometría biselada no degenerada, guardia de malla fallback/colocación, guardado/respaldo exactos y presencia del nivel de detalle. Pruebas previas de textura y ciudad separan explícitamente el nuevo subárbol sin relajar los presupuestos anteriores.
+
+La comparación de antes/después utiliza exactamente las mallas extraídas del arranque de Godot y los mismos ángulos/luz/materiales en Blender CPU; no es captura ni rendimiento Android, omite etiquetas que no son mallas (el juego conserva sus propios rótulos). No se afirma calidad fotográfica ni FPS/p95 real sin medición en un teléfono.

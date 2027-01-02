@@ -15,6 +15,9 @@ var nursery:Node3D
 var travel_hall:Node3D
 var facade_relief:Node3D
 var roof_identity:Node3D
+var horizon_veg:Node3D
+var veg_triangles:=0
+var veg_surfaces:=0
 var facade_triangles:=0
 var facade_surfaces:=0
 var roof_triangles:=0
@@ -23,6 +26,9 @@ var fauna:Node3D
 var shuttle:Node3D
 var shuttle_triangles:=0
 var shuttle_surfaces:=0
+var civic_detail:Node3D
+var civic_detail_triangles:=0
+var civic_detail_surfaces:=0
 var fauna_triangles:=0
 var fauna_surfaces:=0
 var hall_triangles:=0
@@ -48,8 +54,12 @@ func run():
  travel_hall=m.travel_hall
  facade_relief=m.world.get_node_or_null("AuroraFacadeReliefV71")
  roof_identity=m.world.get_node_or_null("AuroraRoofIdentityV71")
+ horizon_veg=m.world.get_node_or_null("AuroraHorizonVegetation")
+ require(is_instance_valid(horizon_veg) and horizon_veg.sectors.size()==3 and horizon_veg.near_total_triangles<=1500,"horizon vegetation mounted within near cap")
  require(is_instance_valid(facade_relief) and is_instance_valid(roof_identity) and facade_relief.mounted and roof_identity.mounted,"V71 original market and clinic facade and roof mounted")
  fauna=m.fauna
+ civic_detail=m.world.get_node_or_null("AuroraCivicFacadeDetail")
+ require(is_instance_valid(civic_detail) and civic_detail.mounted,"actual central civic facade detail mounted")
  shuttle=m.shuttle
  require(is_instance_valid(shuttle) and shuttle.enabled,"V73 civil shuttle candidate visible")
  require(is_instance_valid(fauna) and m.luxids.size()==2,"V70 two real meadow lúxidos")
@@ -75,9 +85,13 @@ func run():
  require(fauna_art_triangles<=4800 and fauna_art_surfaces==14 and fauna_discs<=2 and fauna_triangles==fauna_art_triangles+36*fauna_discs and fauna_surfaces==fauna_art_surfaces+fauna_discs,"V70 separately bounded visible animal geometry")
  require(facade_triangles==730 and facade_surfaces==5 and facade_triangles==facade_relief.triangles and facade_surfaces==facade_relief.surfaces,"V71 separately measured facade budget")
  require(roof_triangles==822 and roof_surfaces==4 and roof_triangles==roof_identity.triangles and roof_surfaces==roof_identity.surfaces,"V71 separately measured roof budget")
+ require(veg_triangles<=1500 and veg_surfaces<=3 and veg_triangles==horizon_veg.active_triangles and veg_surfaces==horizon_veg.active_surfaces,"separately bounded horizon vegetation geometry")
+ var vegetation_report:Dictionary=horizon_veg.get_budget_report()
+ require(vegetation_report.plants==27 and vegetation_report.near_total_triangles==1448 and vegetation_report.far_total_triangles==684 and vegetation_report.sectors==3,"exact vetted PR66 LODs and plant count separate from close facades")
  require(hall_triangles==travel_hall.triangles+2720 and hall_surfaces==travel_hall.surfaces+4,"V69 actual additive hall and two far staff budgets")
+ require(civic_detail_triangles==1510 and civic_detail_surfaces==4 and civic_detail.triangles==2190 and civic_detail.primary_triangles==1510 and civic_detail.fine_triangles==680 and civic_detail.surfaces==6 and not civic_detail.bank_fine.visible and not civic_detail.hall_fine.visible,"exact civic close detail budget and default far LOD")
  require(shuttle_triangles==shuttle.art.triangles and shuttle_triangles<1600 and shuttle_surfaces==6 and shuttle_surfaces==shuttle.art.surfaces,"V73 original bounded shuttle geometry measured independently")
- require(visible_triangles-nursery_visible_triangles-hall_triangles-fauna_triangles-facade_triangles-roof_triangles-shuttle_triangles==legacy_visible_triangles+2720+shelter_triangles and visible_surfaces-nursery_visible_surfaces-hall_surfaces-fauna_surfaces-facade_surfaces-roof_surfaces-shuttle_surfaces==legacy_visible_surfaces+4+shelter_surfaces,"V64 exact legacy plus two far civilians and V62 shelter retained; V65 independent additive subtree only")
+ require(visible_triangles-nursery_visible_triangles-hall_triangles-fauna_triangles-facade_triangles-roof_triangles-shuttle_triangles-veg_triangles-civic_detail_triangles==legacy_visible_triangles+2720+shelter_triangles and visible_surfaces-nursery_visible_surfaces-hall_surfaces-fauna_surfaces-facade_surfaces-roof_surfaces-shuttle_surfaces-veg_surfaces-civic_detail_surfaces==legacy_visible_surfaces+4+shelter_surfaces,"V64 exact legacy plus two far civilians and V62 shelter retained; V65 independent additive subtree only")
  require(textures.size()==SCAN_COUNT,"14 exact live scan material maps")
  var size:=0
  for tex in textures.values():
@@ -168,6 +182,8 @@ func run():
  for b in grasses.batches:grass_instances+=b.multimesh.visible_instance_count
  require(grasses.batches.size()==5 and grass_instances>=40 and grass_instances<=140 and grasses.triangle_count==4,"Equilibrado grass bounded instancing cap (not actual on-screen culling)")
  require(m.get_node("LuminaSlice/AuroraClinicArt").triangles==410 and m.emergency.marker_triangles==144,"V12 unchanged clinic and rendezvous geometry")
+ print("Close civic facade separately measured ",civic_detail_triangles," triangles / ",civic_detail_surfaces," surfaces; fine hidden at spawn.")
+ print("Horizon vegetation separately measured ",veg_triangles," triangles / ",veg_surfaces," surfaces.")
  print("V71 facade separately measured ",facade_triangles," triangles / ",facade_surfaces," surfaces; roofs ",roof_triangles," / ",roof_surfaces,"; existing sky material cloud texture adds no geometry.")
  print("V70 fauna separately measured ",fauna_triangles," triangles / ",fauna_surfaces," surfaces, including projected contacts.")
  print("V58 legacy MeshInstance geometry ",legacy_visible_triangles," triangles / ",legacy_visible_surfaces," surfaces; complete including plaza ",visible_triangles," / ",visible_surfaces,"; grass cap ",grass_instances*grasses.triangle_count," instanced base triangles; no GPU raster claim")
@@ -203,7 +219,7 @@ func run():
  print("PASS all 14 scan textures VRAM-compressed and fully mipmapped: %d→%d encoded bytes, exact original dimensions/geometry/PBR contracts retained; no GPU/FPS claim" % [V7_SCAN_BYTES,size])
  m.queue_free()
  quit(0)
-func inspect(node:Node,inside_plaza:=false,citizen:Node=null,inside_shelter:=false,inside_nursery:=false,inside_hall:=false,inside_fauna:=false,inside_facade:=false,inside_roof:=false,inside_shuttle:=false)->void:
+func inspect(node:Node,inside_plaza:=false,citizen:Node=null,inside_shelter:=false,inside_nursery:=false,inside_hall:=false,inside_fauna:=false,inside_facade:=false,inside_roof:=false,inside_shuttle:=false,inside_veg:=false,inside_civic_detail:=false)->void:
  # Still inspect every material throughout the entire scene. Track exact
  # legacy geometry independently of the two new civilian subtrees.
  if node==plaza:inside_plaza=true
@@ -214,6 +230,8 @@ func inspect(node:Node,inside_plaza:=false,citizen:Node=null,inside_shelter:=fal
  if node==facade_relief:inside_facade=true
  if node==roof_identity:inside_roof=true
  if node==shuttle:inside_shuttle=true
+ if node==horizon_veg:inside_veg=true
+ if node==civic_detail:inside_civic_detail=true
  if inside_plaza and node in plaza.members:citizen=node
  if node is MeshInstance3D and node.mesh!=null:
   for i in range(node.mesh.get_surface_count()):
@@ -244,6 +262,10 @@ func inspect(node:Node,inside_plaza:=false,citizen:Node=null,inside_shelter:=fal
      fauna_triangles+=tris;fauna_surfaces+=1
     elif inside_shuttle:
      shuttle_triangles+=tris;shuttle_surfaces+=1
+    elif inside_civic_detail:
+     civic_detail_triangles+=tris;civic_detail_surfaces+=1
+    elif inside_veg:
+     veg_triangles+=tris;veg_surfaces+=1
     elif inside_hall:
      hall_triangles+=tris;hall_surfaces+=1
     else:
@@ -257,4 +279,4 @@ func inspect(node:Node,inside_plaza:=false,citizen:Node=null,inside_shelter:=fal
    if mat is StandardMaterial3D:
     for tex in [mat.albedo_texture,mat.roughness_texture,mat.normal_texture,mat.metallic_texture,mat.ao_texture]:
      if tex!=null and tex.resource_path.begins_with("res://assets/scans/"):textures[tex.resource_path]=tex
- for child in node.get_children():inspect(child,inside_plaza,citizen,inside_shelter,inside_nursery,inside_hall,inside_fauna,inside_facade,inside_roof,inside_shuttle)
+ for child in node.get_children():inspect(child,inside_plaza,citizen,inside_shelter,inside_nursery,inside_hall,inside_fauna,inside_facade,inside_roof,inside_shuttle,inside_veg,inside_civic_detail)

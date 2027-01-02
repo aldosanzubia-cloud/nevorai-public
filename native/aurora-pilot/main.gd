@@ -122,6 +122,7 @@ var locomotion_clip:="Idle"
 var hero_loaded:=false
 var context_loaded:=false
 var street_lamps:Node3D
+var horizon_vegetation:Node3D
 var market_art_loaded:=false
 var yaw := -PI/2.0
 var pitch := -0.19
@@ -246,6 +247,12 @@ func _ready() -> void:
  quality.name="MobileQuality"
  add_child(quality)
  quality.setup(district_sun,weather)
+ # Close civic masonry/casing is separately mounted on verified procedural
+ # shells, never changes the buildings' actual structure or entrances.
+ var civic_detail:=preload("res://scripts/aurora_civic_facade_detail.gd").new()
+ civic_detail.name="AuroraCivicFacadeDetail"
+ if civic_detail.setup(bank,city_hall.municipal_hall,avatar,quality):world.add_child(civic_detail)
+ else:civic_detail.free()
  if is_instance_valid(police_station):
   police_station.set_observer(avatar,camera)
   police_station.set_quality_mode(quality.current_mode)
@@ -580,6 +587,13 @@ func make_market() -> void:
  horizon.name="AuroraBoundaryLandscape"
  world.add_child(horizon)
  horizon.setup(expansion)
+ var veg=preload("res://scripts/aurora_horizon_vegetation.gd").new()
+ veg.name="AuroraHorizonVegetation"
+ if veg.setup(horizon,expansion):
+  world.add_child(veg)
+  horizon_vegetation=veg
+ else:
+  veg.free()
  box("MarketRoofOccluder",Vector3(8.7,FLOOR_Y+3.20,25.2),Vector3(6.88,.20,6.08),Color(.35,.39,.38),true,false)
  box("MarketHeaderOccluder",Vector3(5.52,FLOOR_Y+2.775,DOOR_Z),Vector3(.24,.65,2.24),Color(.43,.37,.29),true,false)
  var walls = [["north",5.4,12.0,22.3,22.54,3.10],["south",5.4,12.0,27.86,28.1,3.10],["back",11.76,12.0,22.54,27.86,3.10],["facade_left",5.4,5.64,22.54,24.84,3.10],["facade_right",5.4,5.64,27.08,27.86,3.10],["counter",8.75,10.85,22.7,23.45,1.06],["rack_north",11.15,11.66,23.02,24.68,1.72],["rack_south",11.15,11.66,26.0,27.42,1.72]]
@@ -1655,6 +1669,8 @@ func _physics_process(dt:float) -> void:
   if is_instance_valid(police_station) and police_station.quality_mode!=quality.current_mode:
    police_station.set_quality_mode(quality.current_mode)
   update_north_canopy(avatar.global_position,camera.global_position,quality.current_mode)
+  if is_instance_valid(horizon_vegetation):
+   horizon_vegetation.update_lod(avatar.global_position,camera.global_position,quality.current_mode)
   if is_instance_valid(emergency.ambulance) and is_instance_valid(emergency.ambulance.art):
    emergency.ambulance.art.update_lod(avatar.global_position,camera.global_position,quality.current_mode)
  if is_instance_valid(arena_marker):arena_marker.visible=Vector2(avatar.position.x,avatar.position.z).distance_to(ARENA_ENTRY)<10.0
