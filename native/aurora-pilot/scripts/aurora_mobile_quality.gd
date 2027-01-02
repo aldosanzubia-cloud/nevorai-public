@@ -12,6 +12,7 @@ var diagnostics_enabled:=false
 var menu_open:=false
 var _sun:DirectionalLight3D
 var _rain:CPUParticles3D
+var _weather:Node
 var _original_shadow_mode:int
 var _original_shadow_enabled:bool
 var _original_shadow_distance:float
@@ -61,6 +62,7 @@ var held_actions:Dictionary={}
 func setup(sun:DirectionalLight3D,weather:Node,storage_path:=PREFS_PATH)->void:
  assert(is_instance_valid(sun) and is_instance_valid(weather))
  _sun=sun
+ _weather=weather
  _rain=weather.get_node_or_null("Bounded_Rain") as CPUParticles3D
  assert(is_instance_valid(_rain),"Weather rain emitter must exist")
  _original_shadow_mode=_sun.directional_shadow_mode
@@ -101,6 +103,8 @@ func cycle_mode()->void:
 
 func _apply_mode(mode:int)->void:
  current_mode=mode
+ if is_instance_valid(_weather) and _weather.has_method("set_terrain_detail_enabled"):
+  _weather.set_terrain_detail_enabled(mode!=Preset.SAVING)
  match mode:
   Preset.SAVING:
    # Reduce dynamic shadow and particle cost; keep textures, wetness, sky,

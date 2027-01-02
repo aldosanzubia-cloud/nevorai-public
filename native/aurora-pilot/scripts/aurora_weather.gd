@@ -227,6 +227,13 @@ func apply_phase(t:float)->void:
  if is_instance_valid(ripples) and (rain_strength<=ripples.RAIN_THRESHOLD or wetness<=ripples.WET_THRESHOLD):ripples.clear()
  update_emitter()
 
+# One existing material instance is shared by the earth and persistent crater.
+# Savings does not use the extra built-in detail shader sampling.
+func set_terrain_detail_enabled(enabled:bool)->void:
+ if _soil_surface.is_empty():return
+ var m:StandardMaterial3D=_soil_surface.mat
+ if m.detail_albedo!=null and m.detail_enabled!=enabled:m.detail_enabled=enabled
+
 func update_emitter()->void:
  if not _rain:return
  var active:=rain_strength>.12 and not _inside_market

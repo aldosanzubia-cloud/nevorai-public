@@ -81,6 +81,36 @@ func run():
   require(tex.get_width()==512 or tex.get_width()==1024,"same full-resolution sources")
   size+=img.get_data_size()
  require(size==COMPRESSED_SCAN_BYTES and size*3<V7_SCAN_BYTES,"actual encoded payload ~67.4% lower")
+ # V72 adds four textures outside res://assets/scans; preserve the exact
+ # legacy 14-map budget above and verify new visual resources separately.
+ var suit:MeshInstance3D=m.body_visual.find_child("Mesh_0",true,false)
+ var pack:MeshInstance3D=m.body_visual.find_child("Original_V138_pack",true,false)
+ require(is_instance_valid(suit) and is_instance_valid(pack) and suit.mesh.resource_path=="res://assets/hero/body-v72.res" and pack.mesh.resource_path=="res://assets/hero/pack-v72.res","V72 actual hero-only outfit resources")
+ require(suit.mesh.get_surface_count()==1 and pack.mesh.get_surface_count()==1,"V72 still one body and one backpack surface")
+ require(suit.mesh.surface_get_array_len(0)==7951 and pack.mesh.surface_get_array_len(0)==488 and suit.mesh.surface_get_array_index_len(0)==29298 and pack.mesh.surface_get_array_index_len(0)==432,"V72 chart vertices only, original triangle counts")
+ var suit_near:Dictionary={}
+ var pack_near:Dictionary={}
+ for idx in suit.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]:suit_near[idx]=true
+ for idx in pack.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]:pack_near[idx]=true
+ require(suit_near.size()==7017 and pack_near.size()==432,"V72 near chart vertex increase 2132; backpack same")
+ var sm:StandardMaterial3D=suit.get_active_material(0)
+ var pm:StandardMaterial3D=pack.get_active_material(0)
+ var atlas_bytes:=0
+ var atlas_paths:Array[String]=[]
+ for tex:Texture2D in [sm.albedo_texture,sm.normal_texture,sm.roughness_texture]:
+  var image:=tex.get_image()
+  require(tex.resource_path.begins_with("res://assets/hero/atlas-v72-") and tex.get_width()==1024 and tex.get_height()==512 and image.is_compressed() and image.has_mipmaps(),"V72 compressed 1024x512 atlas mip chain")
+  atlas_bytes+=image.get_data_size();atlas_paths.append(tex.resource_path)
+ require(atlas_paths.size()==3 and atlas_paths[0]!=atlas_paths[1] and atlas_paths[0]!=atlas_paths[2] and atlas_paths[1]!=atlas_paths[2],"three exact independent maps")
+ require(pm.albedo_texture==sm.albedo_texture and pm.normal_texture==sm.normal_texture and pm.roughness_texture==sm.roughness_texture,"shared suit/backpack texture resources")
+ var earth_material:StandardMaterial3D=m.world.get_node("OriginalWorldContext/Context_earth_1_0").get_active_material(0)
+ var macro_tex:Texture2D=earth_material.detail_albedo
+ require(is_instance_valid(macro_tex) and macro_tex.resource_path=="res://assets/terrain/aurora-earth-macro-v72.png" and macro_tex.get_width()==512 and macro_tex.get_height()==512,"V72 actual earth macro")
+ var macro_img:=macro_tex.get_image()
+ require(macro_img.is_compressed() and macro_img.has_mipmaps(),"V72 macro compressed mip chain")
+ print("V72 separate runtime texture bytes:",atlas_bytes," atlas, ",macro_img.get_data_size()," macro; old 14 scans unchanged")
+ require(atlas_bytes==1398176 and macro_img.get_data_size()==174776,"V72 exact compressed image payload excluding .ctex container headers")
+
  require(textures.has("res://assets/scans/asphalt_02-soft-color.jpg") and not textures.has("res://assets/scans/asphalt_02-color.jpg"),"only active asphalt albedo replaced, original source remains archived")
  var contacts=m.world.get_node("ContactShadows")
  var visible_discs:=0

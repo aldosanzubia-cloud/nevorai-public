@@ -156,6 +156,11 @@ func legacy_geometry():
  for mi:MeshInstance3D in ctx.find_children("*","MeshInstance3D",true,false):
   var arrays:Array=[]
   for j in range(mi.mesh.get_surface_count()):arrays.append(mi.mesh.surface_get_arrays(j))
+  if str(mi.name)=="Context_earth_1_0":
+   var audit:Dictionary=load(get_script().resource_path.get_base_dir().path_join("helpers/v72_earth_legacy_audit.gd")).inspect(mi.mesh)
+   check(audit.ok,"V72 earth exact new full hash, channel mapping and old full reconstruction")
+   if not audit.ok:return
+   arrays=audit.legacy
   check(CONTEXT.has(str(mi.name)) and fp(arrays)==CONTEXT[str(mi.name)],"legacy context batch exact "+str(mi.name))
   count+=1
  check(count==15,"all original 15 authored context batches preserved")

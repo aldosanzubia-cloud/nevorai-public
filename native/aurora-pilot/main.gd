@@ -850,6 +850,7 @@ func make_avatar() -> void:
   animation_player=find_animation(hero)
   hero_loaded=animation_player!=null and animation_player.has_animation("Idle") and animation_player.has_animation("Walk") and animation_player.has_animation("Jog_Fwd")
   if hero_loaded:
+   preload("res://scripts/aurora_hero_fieldwear.gd").apply(hero)
    for n in ["Idle","Walk","Jog_Fwd"]:
     animation_player.get_animation(n).loop_mode=Animation.LOOP_LINEAR
    animation_player.play("Idle")
