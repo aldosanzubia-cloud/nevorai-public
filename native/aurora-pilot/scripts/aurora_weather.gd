@@ -2,7 +2,9 @@ extends Node3D
 ## Presentation only: weather changes light, sky, exterior surface roughness and a
 ## small bounded rain emitter. It never touches simulation state or collision.
 const CYCLE_SECONDS := 78.0
+const ATMO_UPDATE_INTERVAL := 0.205
 const EXTERIOR_PREFIXES := ["Context_asphalt_", "Context_plain_asphalt_", "Context_marketpaving_"]
+const SIDEWALK_PREFIX := "Context_paving_"
 var elapsed:=0.0
 var wetness:=0.0
 var rain_strength:=0.0
@@ -15,12 +17,17 @@ var _sun:DirectionalLight3D
 var _rain:CPUParticles3D
 var _warm:OmniLight3D
 var _surfaces:Array[Dictionary]=[]
+var _sidewalk_surfaces:Array[Dictionary]=[]
 var _avatar:Node3D
 var _inside_market:=false
 var civic_shelter:=Callable()
 var _shade_update:=0.0
 var _rain_material:StandardMaterial3D
 var _last_gloom:=-1.0
+var _last_break:=-1.0
+var _last_phase:=0.0
+var _last_applied_mode:=-1
+var _quality_mode:=1
 var street_lamps:Node3D
 const CLEAR_SUN_ENERGY:=1.35
 const OVERCAST_SUN_ENERGY:=.39
@@ -31,6 +38,14 @@ var _puddle_material:StandardMaterial3D
 var puddle_count:=0
 var ripples:MultiMeshInstance3D
 var ripples_suspended:=false
+var cloud_canopy:Node3D
+var _focus_suspended:=false
+var _menu_suspended:=false
+var _sim_clock:=0.0
+var _scheduled_timestamps:Array[float]=[]
+var scheduled_atmo_updates:=0
+var profile_refresh_updates:=0
+var max_scheduled_updates_in_1s:=0
 
 func setup(env:Environment,sun:DirectionalLight3D,context:Node,avatar:Node3D)->void:
  _environment=env
@@ -40,13 +55,19 @@ func setup(env:Environment,sun:DirectionalLight3D,context:Node,avatar:Node3D)->v
  if context:
   for child in context.get_children():
    if not child is MeshInstance3D:continue
+   var child_name:=String(child.name)
    var target:=false
    for prefix in EXTERIOR_PREFIXES:
-    if String(child.name).begins_with(prefix):target=true;break
-   var soil_target:=String(child.name).begins_with("Context_earth_")
-   if not target and not soil_target:continue
+    if child_name.begins_with(prefix):target=true;break
+   var soil_target:=child_name.begins_with("Context_earth_")
+   var sidewalk_target:=child_name.begins_with(SIDEWALK_PREFIX)
+   if not target and not soil_target and not sidewalk_target:continue
    var base=child.mesh.surface_get_material(0)
    if not base is StandardMaterial3D:continue
+   if sidewalk_target:
+    # Lazy override: never duplicate or override sidewalk materials in Ahorro or when dry.
+    _sidewalk_surfaces.append({"node":child,"base":base,"mat":null,"dry_color":base.albedo_color,"dry_rough":base.roughness,"dry_spec":base.metallic_specular})
+    continue
    # Copy here: no wetness mutation of shared resource or other instances.
    var own:StandardMaterial3D=base.duplicate()
    child.set_surface_override_material(0,own)
@@ -54,6 +75,9 @@ func setup(env:Environment,sun:DirectionalLight3D,context:Node,avatar:Node3D)->v
    if soil_target:_soil_surface=row
    else:_surfaces.append(row)
   create_puddles()
+ cloud_canopy=preload("res://scripts/aurora_cloud_canopy.gd").new()
+ cloud_canopy.setup(_sky.sky_cover if is_instance_valid(_sky) else null)
+ add_child(cloud_canopy)
  _warm=OmniLight3D.new()
  _warm.name="Market_Warm_Light"
  _warm.position=Vector3(8.7,2.65,25.2)
@@ -90,7 +114,7 @@ func setup(env:Environment,sun:DirectionalLight3D,context:Node,avatar:Node3D)->v
  drop.surface_set_material(0,dropmat)
  _rain.mesh=drop
  add_child(_rain)
- apply_phase(0.0)
+ _apply_phase_internal(0.0,false,false)
 
 
 # Two tapered crossing planes, exactly four triangles. CPUParticles aligns the
@@ -156,17 +180,85 @@ func puddle_triangle(st:SurfaceTool,face:Array,rows:Array)->void:
   var p:Vector2=row[0]
   st.set_normal(normal);st.set_color(Color(1,1,1,row[1]));st.add_vertex(Vector3(p.x,a.y+slope*(p.y-a.z)+.008,p.y))
 
+func is_presentation_suspended()->bool:
+ var menu_open:bool=_menu_suspended or (is_instance_valid(_thunder_quality) and bool(_thunder_quality.menu_open))
+ return _focus_suspended or menu_open
+
+func _record_scheduled_window(now_t:float)->void:
+ _scheduled_timestamps.append(now_t)
+ while not _scheduled_timestamps.is_empty() and now_t-_scheduled_timestamps[0]>1.0:
+  _scheduled_timestamps.pop_front()
+ if _scheduled_timestamps.size()>max_scheduled_updates_in_1s:
+  max_scheduled_updates_in_1s=_scheduled_timestamps.size()
+
+func reset_update_counters()->void:
+ scheduled_atmo_updates=0
+ profile_refresh_updates=0
+ max_scheduled_updates_in_1s=0
+ _scheduled_timestamps.clear()
+ if is_instance_valid(cloud_canopy):
+  cloud_canopy.scheduled_update_count=0
+  cloud_canopy.profile_refresh_count=0
+
+func set_quality_mode(mode:int)->void:
+ var clamped:int=clampi(mode,0,2)
+ var changed:bool=(clamped!=_quality_mode)
+ _quality_mode=clamped
+ if is_instance_valid(cloud_canopy):
+  cloud_canopy.set_quality_mode(_quality_mode)
+ if changed or _last_applied_mode!=_quality_mode:
+  profile_refresh_updates+=1
+  _apply_phase_internal(_last_phase,false,true)
+
+func _sync_suspension_state()->void:
+ var suspended:bool=is_presentation_suspended()
+ if suspended:
+  ripples_suspended=true
+  if is_instance_valid(ripples):ripples.clear()
+  if is_instance_valid(_bolt):_cancel_thunder()
+  _last_storm_time=-1.0
+  if is_instance_valid(cloud_canopy):cloud_canopy.set_suspended(true)
+ else:
+  ripples_suspended=false
+  _last_storm_time=-1.0
+  if is_instance_valid(cloud_canopy):
+   cloud_canopy.set_suspended(false)
+   profile_refresh_updates+=1
+   var target_phase:float=elapsed if is_processing() else _last_phase
+   _apply_phase_internal(target_phase,false,true)
+
+func _on_quality_menu_changed()->void:
+ _menu_suspended=is_instance_valid(_thunder_quality) and bool(_thunder_quality.menu_open)
+ _sync_suspension_state()
+
+func _sun_direction()->Vector3:
+ if is_instance_valid(_sun):
+  return (_sun.global_transform.basis.z).normalized()
+ return Vector3(0.45,0.72,-0.52).normalized()
+
 func _process(delta:float)->void:
  if not is_instance_valid(_avatar):return
+ _sim_clock+=delta
  elapsed=fposmod(elapsed+delta,CYCLE_SECONDS)
- # Material/sky time changes are slow; bound costly updates to 5Hz.
- _shade_update+=delta
- if _shade_update>=.2:
-  _shade_update=fmod(_shade_update,.2)
-  apply_phase(elapsed)
  var p:=_avatar.global_position
  _rain.global_position=Vector3(p.x,7.2,p.z)
  _inside_market=inside_shelter_at(p)
+ var suspended:bool=is_presentation_suspended()
+ if suspended:
+  if is_instance_valid(cloud_canopy):cloud_canopy.set_suspended(true)
+  if is_instance_valid(_bolt):_cancel_thunder()
+  _last_storm_time=-1.0
+  update_emitter()
+  return
+ # Material/sky time changes are slow; strictly bound scheduled updates to <= 5Hz per 1s window.
+ _shade_update+=delta
+ if _shade_update>=ATMO_UPDATE_INTERVAL:
+  _shade_update=0.0
+  scheduled_atmo_updates+=1
+  _record_scheduled_window(_sim_clock)
+  _apply_phase_internal(elapsed,true,false)
+ if is_instance_valid(cloud_canopy):
+  cloud_canopy.follow_anchor(p)
  update_emitter()
  if is_instance_valid(ripples) and not ripples_suspended:
   ripples.update_ripples(delta,rain_strength,wetness,p,_inside_market,_thunder_quality.current_mode if is_instance_valid(_thunder_quality) else 1,Callable(self,"inside_shelter_at"))
@@ -179,25 +271,50 @@ func smooth_range(t:float,lo:float,hi:float)->float:
  return smoothstep(lo,hi,t)
 
 func apply_phase(t:float)->void:
+ _apply_phase_internal(t,false,false)
+
+func _apply_phase_internal(t:float,is_scheduled:bool,is_profile_refresh:bool)->void:
  # A full loop: clear 0–10, clouds 10–22, rain 22–49; rain eases by 57
  # and pavement dries more slowly, tapering to clear by 78.
  var phase:=fposmod(t,CYCLE_SECONDS)
+ _last_phase=phase
  var gloom:=smooth_range(phase,10,22)*(1.0-smooth_range(phase,49,66))
  rain_strength=smooth_range(phase,18,26)*(1.0-smooth_range(phase,48,57))
  wetness=smooth_range(phase,20,37)*(1.0-smooth_range(phase,57,78))
+ var post_storm_break:=clampf(wetness*(1.0-gloom)*(1.0-rain_strength),0.0,1.0)
  weather_name="Tormenta eléctrica" if phase>=28.0 and phase<48.0 and rain_strength>.8 else ("Lluvia" if rain_strength>.25 else ("Nublado" if gloom>.35 else ("Secándose" if wetness>.1 else "Despejado")))
  if not _environment:return
- if not is_equal_approx(gloom,_last_gloom):
+ var mode_changed:bool=(_quality_mode!=_last_applied_mode)
+ var atmo_dirty:bool=mode_changed or not is_equal_approx(gloom,_last_gloom) or not is_equal_approx(post_storm_break,_last_break)
+ var wet_dirty:bool=mode_changed or not is_equal_approx(wetness,_last_wet) or not is_equal_approx(post_storm_break,_last_break)
+ _last_applied_mode=_quality_mode
+ if atmo_dirty:
   _last_gloom=gloom
+  _last_break=post_storm_break
   if is_instance_valid(street_lamps):street_lamps.set_gloom(gloom)
-  _sky.sky_top_color=Color(.19,.36,.55).lerp(Color(.22,.28,.34),gloom)
-  _sky.sky_horizon_color=Color(.72,.83,.82).lerp(Color(.48,.55,.61),gloom)
-  _sky.ground_horizon_color=Color(.67,.72,.64).lerp(Color(.34,.39,.43),gloom)
-  _sky.ground_bottom_color=Color(.17,.20,.17).lerp(Color(.13,.17,.20),gloom)
-  # Reuses the existing 5Hz weather update; no additional frame loop.
+  if _quality_mode==0:
+   # Ahorro (0): exact V78 baseline sky, lighting, and fog parameters.
+   _sky.sky_top_color=Color(.19,.36,.55).lerp(Color(.22,.28,.34),gloom)
+   _sky.sky_horizon_color=Color(.72,.83,.82).lerp(Color(.48,.55,.61),gloom)
+   _sky.ground_horizon_color=Color(.67,.72,.64).lerp(Color(.34,.39,.43),gloom)
+   _sky.ground_bottom_color=Color(.17,.20,.17).lerp(Color(.13,.17,.20),gloom)
+   _sky.sky_curve=.15
+   _sun.light_color=Color(1,.92,.79).lerp(Color(.83,.86,.89),gloom)
+  else:
+   var high_w:float=1.0 if _quality_mode==2 else .72
+   var storm_top:=Color(.15,.20,.27) if _quality_mode==2 else Color(.17,.23,.30)
+   var storm_hor:=Color(.39,.46,.54) if _quality_mode==2 else Color(.42,.49,.57)
+   var base_top:=Color(.19,.36,.55).lerp(storm_top,gloom)
+   var base_hor:=Color(.72,.83,.82).lerp(storm_hor,gloom)
+   _sky.sky_top_color=base_top.lerp(Color(.16,.33,.54),post_storm_break*.34*high_w)
+   _sky.sky_horizon_color=base_hor.lerp(Color(.86,.79,.70),post_storm_break*.42*high_w)
+   _sky.ground_horizon_color=Color(.67,.72,.64).lerp(Color(.30,.36,.41),gloom).lerp(Color(.74,.70,.63),post_storm_break*.24*high_w)
+   _sky.ground_bottom_color=Color(.17,.20,.17).lerp(Color(.11,.15,.19),gloom)
+   _sky.sky_curve=lerpf(.15,.23 if _quality_mode==2 else .20,gloom)
+   _sun.light_color=Color(1,.92,.79).lerp(Color(.83,.86,.89),gloom).lerp(Color(1.0,.89,.73),post_storm_break*.35*high_w)
+  # Reuses the existing <=5Hz weather update; no additional frame loop.
   _sky.sky_cover_modulate=Color(.70,.75,.82,.42).lerp(Color(.31,.35,.41,.66),gloom)
   _sun.light_energy=lerpf(CLEAR_SUN_ENERGY,OVERCAST_SUN_ENERGY,gloom)
-  _sun.light_color=Color(1,.92,.79).lerp(Color(.83,.86,.89),gloom)
   _sun.shadow_opacity=lerpf(1.0,.68,gloom)
   # Match sky hue using the already-computed horizon, with an inexpensive
   # uniform fill. Do not enable dynamic sky-radiance/IBL updates on mobile.
@@ -207,14 +324,31 @@ func apply_phase(t:float)->void:
   _environment.fog_light_color=_sky.sky_horizon_color
   _environment.fog_density=lerpf(.26,.38,gloom)
   _warm.light_energy=lerpf(.30,1.4,gloom)
- if not is_equal_approx(wetness,_last_wet):
+ if wet_dirty:
   _last_wet=wetness
+  var road_mul:Vector3=Vector3(.53,.58,.65) if _quality_mode==0 else (Vector3(.49,.55,.64) if _quality_mode==2 else Vector3(.51,.565,.645))
   for item in _surfaces:
    var m:StandardMaterial3D=item.mat
    var dry:Color=item.dry_color
-   m.albedo_color=dry.lerp(Color(dry.r*.53,dry.g*.58,dry.b*.65,dry.a),wetness)
+   m.albedo_color=dry.lerp(Color(dry.r*road_mul.x,dry.g*road_mul.y,dry.b*road_mul.z,dry.a),wetness)
    m.roughness=lerpf(item.dry_rough,.35,wetness)
    m.metallic_specular=lerpf(item.dry_spec,.50,wetness)
+  for sw in _sidewalk_surfaces:
+   var sw_node:MeshInstance3D=sw.node
+   if _quality_mode==0 or wetness<=.0005:
+    if sw_node.get_surface_override_material(0)!=null:
+     sw_node.set_surface_override_material(0,null)
+   else:
+    if sw.mat==null:
+     sw.mat=(sw.base as StandardMaterial3D).duplicate()
+    var sw_mat:StandardMaterial3D=sw.mat
+    if sw_node.get_surface_override_material(0)!=sw_mat:
+     sw_node.set_surface_override_material(0,sw_mat)
+    var sw_dry:Color=sw.dry_color
+    var sw_w:float=wetness*(.92 if _quality_mode==2 else .76)
+    sw_mat.albedo_color=sw_dry.lerp(Color(sw_dry.r*.64,sw_dry.g*.68,sw_dry.b*.74,sw_dry.a),sw_w)
+    sw_mat.roughness=lerpf(sw.dry_rough,.36 if _quality_mode==2 else .44,wetness)
+    sw_mat.metallic_specular=lerpf(sw.dry_spec,.62 if _quality_mode==2 else .54,wetness)
   if not _soil_surface.is_empty():
    var soil:StandardMaterial3D=_soil_surface.mat
    var dry:Color=_soil_surface.dry_color
@@ -222,10 +356,24 @@ func apply_phase(t:float)->void:
    soil.roughness=lerpf(_soil_surface.dry_rough,.76,wetness)
    soil.metallic_specular=lerpf(_soil_surface.dry_spec,.42,wetness)
   if is_instance_valid(_puddles):
-   var puddle_alpha:=smoothstep(.22,.92,wetness)*.36
-   _puddles.visible=puddle_alpha>.008
    var sky_tint:Color=_sky.sky_horizon_color
-   _puddle_material.albedo_color=Color(sky_tint.r*.66,sky_tint.g*.72,sky_tint.b*.78,puddle_alpha)
+   if _quality_mode==0:
+    # Ahorro (0): exact V78 baseline puddle material & alpha.
+    var puddle_alpha:=smoothstep(.22,.92,wetness)*.36
+    _puddles.visible=puddle_alpha>.008
+    _puddle_material.roughness=.25
+    _puddle_material.metallic_specular=.50
+    _puddle_material.albedo_color=Color(sky_tint.r*.66,sky_tint.g*.72,sky_tint.b*.78,puddle_alpha)
+   else:
+    var high_w:float=1.0 if _quality_mode==2 else .72
+    var puddle_alpha:=smoothstep(.18,.90,wetness)*(.44 if _quality_mode==2 else .40)
+    _puddles.visible=puddle_alpha>.008
+    _puddle_material.roughness=lerpf(.25,.10 if _quality_mode==2 else .14,wetness)
+    _puddle_material.metallic_specular=lerpf(.50,.84 if _quality_mode==2 else .70,wetness)
+    var p_tint:Color=sky_tint.lerp(Color(.92,.80,.68),post_storm_break*.40*high_w)
+    _puddle_material.albedo_color=Color(p_tint.r*.70,p_tint.g*.76,p_tint.b*.82,puddle_alpha)
+ if is_instance_valid(cloud_canopy):
+  cloud_canopy.apply_state(phase,gloom,wetness,post_storm_break,_sun_direction(),is_scheduled,is_profile_refresh)
  if is_instance_valid(ripples) and (rain_strength<=ripples.RAIN_THRESHOLD or wetness<=ripples.WET_THRESHOLD):ripples.clear()
  update_emitter()
 
@@ -294,6 +442,12 @@ var _thunder_triangles:=0
 func configure_thunder(foley:Node,quality:Node)->void:
  _thunder_audio=foley
  _thunder_quality=quality
+ if is_instance_valid(_thunder_quality):
+  if _thunder_quality.has_signal("menu_visibility_changed") and not _thunder_quality.menu_visibility_changed.is_connected(_on_quality_menu_changed):
+   _thunder_quality.menu_visibility_changed.connect(_on_quality_menu_changed)
+  _menu_suspended=bool(_thunder_quality.menu_open)
+  set_quality_mode(int(_thunder_quality.current_mode))
+  _sync_suspension_state()
  _bolt=MeshInstance3D.new()
  _bolt.name="AuroraSkyDischarge"
  _bolt.visible=false
@@ -445,10 +599,8 @@ func _update_thunder(dt:float)->void:
 func _notification(what:int)->void:
  if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
   # Stop the voice immediately, even if the render loop is suspended.
-  if is_instance_valid(_bolt):_cancel_thunder()
-  ripples_suspended=true
-  if is_instance_valid(ripples):ripples.clear()
-  _last_storm_time=-1.0
+  _focus_suspended=true
+  _sync_suspension_state()
  elif what in [NOTIFICATION_APPLICATION_FOCUS_IN,NOTIFICATION_APPLICATION_RESUMED,NOTIFICATION_WM_WINDOW_FOCUS_IN]:
-  ripples_suspended=false
-  _last_storm_time=-1.0
+  _focus_suspended=false
+  _sync_suspension_state()
