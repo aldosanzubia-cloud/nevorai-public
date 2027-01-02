@@ -34,7 +34,7 @@ Actualiza **el mismo PR #56** con commits normales; no edites ni fusiones PR #50
 
 ## Estado de colaboraciones
 
-- AG-050-ARTE: PR #50 revisión `377a4ad`, aprobada por revisión independiente e integración selectiva V68 en progreso; rendimiento móvil físico pendiente.
-- AG-050-OPT: PR #56, correcciones anteriores activas. El integrador desarrolla ampliaciones de habitantes y edificios por separado.
+- AG-050-ARTE: PR #50 revisión `377a4ad`, integrada selectivamente y verificada en V68; PR #50 no se fusiona directamente. Rendimiento móvil físico pendiente.
+- AG-050-OPT: PR #56, correcciones anteriores activas. El integrador prepara la Estación de Viajeros y nuevos habitantes para V69 por separado.
 
 Consulta siempre la tarea de `origin/main` antes de iniciar otro encargo.
