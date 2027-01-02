@@ -126,6 +126,7 @@ var hero_loaded:=false
 var context_loaded:=false
 var street_lamps:Node3D
 var horizon_vegetation:Node3D
+var transit_furniture:Node3D
 var market_art_loaded:=false
 var yaw := -PI/2.0
 var pitch := -0.19
@@ -179,6 +180,10 @@ func _ready() -> void:
  var hall_candidate:=preload("res://scripts/aurora_travel_hall.gd").new()
  if hall_candidate.setup(expansion):
   travel_hall=hall_candidate;world.add_child(travel_hall)
+  var furniture_candidate:=preload("res://scripts/aurora_transit_furniture.gd").new()
+  if furniture_candidate.setup(travel_hall,world.get_node_or_null("AuroraBoundaryLandscape"),street_lamps):
+   transit_furniture=furniture_candidate;world.add_child(transit_furniture)
+  else:furniture_candidate.free()
  else:hall_candidate.free()
  civic_buildings=CivicBuildings.new()
  world.add_child(civic_buildings)
@@ -1713,6 +1718,8 @@ func _physics_process(dt:float) -> void:
   update_north_canopy(avatar.global_position,camera.global_position,quality.current_mode)
   if is_instance_valid(horizon_vegetation):
    horizon_vegetation.update_lod(avatar.global_position,camera.global_position,quality.current_mode)
+  if is_instance_valid(transit_furniture):
+   transit_furniture.update_lod(avatar.global_position,camera.global_position,quality.current_mode)
   if is_instance_valid(emergency.ambulance) and is_instance_valid(emergency.ambulance.art):
    emergency.ambulance.art.update_lod(avatar.global_position,camera.global_position,quality.current_mode)
  if is_instance_valid(arena_marker):arena_marker.visible=Vector2(avatar.position.x,avatar.position.z).distance_to(ARENA_ENTRY)<10.0
