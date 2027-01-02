@@ -13,6 +13,9 @@ var plaza:Node3D
 var shelter:Node3D
 var nursery:Node3D
 var travel_hall:Node3D
+var fauna:Node3D
+var fauna_triangles:=0
+var fauna_surfaces:=0
 var hall_triangles:=0
 var hall_surfaces:=0
 var nursery_visible_triangles:=0
@@ -34,6 +37,8 @@ func run():
  shelter=m.plaza_shelter
  nursery=m.nursery
  travel_hall=m.travel_hall
+ fauna=m.fauna
+ require(is_instance_valid(fauna) and m.luxids.size()==2,"V70 two real meadow lúxidos")
  require(is_instance_valid(travel_hall) and travel_hall.enabled and m.travel_staff.size()==2,"V69 actual hall and two staff")
  require(is_instance_valid(nursery) and nursery.enabled and not nursery.watered and nursery.wet_art.is_visible_in_tree()==false and nursery.dry_art.is_visible_in_tree(),"V65 exact initial dry nursery and hidden watered variant")
  require(is_instance_valid(shelter) and shelter.enabled,"V62 actual twin rain shelter")
@@ -46,8 +51,16 @@ func run():
  require(shelter_triangles==912 and shelter_surfaces==2 and shelter_triangles==shelter.triangles and shelter_surfaces==shelter.surfaces,"V62 actual new shelter geometry separately measured")
  require(nursery_visible_triangles==964 and nursery_visible_surfaces==3 and nursery_hidden_triangles==464 and nursery_hidden_surfaces==1,"V65 independently measured dry-visible budget and exclusively hidden wet variant")
  require(nursery.triangles==nursery_visible_triangles+nursery_hidden_triangles and nursery.surfaces==nursery_visible_surfaces+nursery_hidden_surfaces and nursery.triangles==1428 and nursery.surfaces==4,"V65 complete dry/wet geometry budget")
+ var fauna_art_triangles:=0
+ var fauna_art_surfaces:=0
+ for animal in m.luxids:
+  fauna_art_triangles+=int(animal.art.triangles);fauna_art_surfaces+=int(animal.art.surfaces)
+ var fauna_discs:=0
+ for disc in fauna.get_node("FaunaContact").get_children():
+  if disc.is_visible_in_tree():fauna_discs+=1
+ require(fauna_art_triangles<=4800 and fauna_art_surfaces==14 and fauna_discs<=2 and fauna_triangles==fauna_art_triangles+36*fauna_discs and fauna_surfaces==fauna_art_surfaces+fauna_discs,"V70 separately bounded visible animal geometry")
  require(hall_triangles==travel_hall.triangles+2720 and hall_surfaces==travel_hall.surfaces+4,"V69 actual additive hall and two far staff budgets")
- require(visible_triangles-nursery_visible_triangles-hall_triangles==legacy_visible_triangles+2720+shelter_triangles and visible_surfaces-nursery_visible_surfaces-hall_surfaces==legacy_visible_surfaces+4+shelter_surfaces,"V64 exact legacy plus two far civilians and V62 shelter retained; V65 independent additive subtree only")
+ require(visible_triangles-nursery_visible_triangles-hall_triangles-fauna_triangles==legacy_visible_triangles+2720+shelter_triangles and visible_surfaces-nursery_visible_surfaces-hall_surfaces-fauna_surfaces==legacy_visible_surfaces+4+shelter_surfaces,"V64 exact legacy plus two far civilians and V62 shelter retained; V65 independent additive subtree only")
  require(textures.size()==SCAN_COUNT,"14 exact live scan material maps")
  var size:=0
  for tex in textures.values():
@@ -108,6 +121,7 @@ func run():
  for b in grasses.batches:grass_instances+=b.multimesh.visible_instance_count
  require(grasses.batches.size()==5 and grass_instances>=40 and grass_instances<=140 and grasses.triangle_count==4,"Equilibrado grass bounded instancing cap (not actual on-screen culling)")
  require(m.get_node("LuminaSlice/AuroraClinicArt").triangles==410 and m.emergency.marker_triangles==144,"V12 unchanged clinic and rendezvous geometry")
+ print("V70 fauna separately measured ",fauna_triangles," triangles / ",fauna_surfaces," surfaces, including projected contacts.")
  print("V58 legacy MeshInstance geometry ",legacy_visible_triangles," triangles / ",legacy_visible_surfaces," surfaces; complete including plaza ",visible_triangles," / ",visible_surfaces,"; grass cap ",grass_instances*grasses.triangle_count," instanced base triangles; no GPU raster claim")
  var ctx:Node=m.get_node("LuminaSlice/OriginalWorldContext")
  require(ctx.get_child_count()==15,"all original material batches retained")
@@ -141,13 +155,14 @@ func run():
  print("PASS all 14 scan textures VRAM-compressed and fully mipmapped: %d→%d encoded bytes, exact original dimensions/geometry/PBR contracts retained; no GPU/FPS claim" % [V7_SCAN_BYTES,size])
  m.queue_free()
  quit(0)
-func inspect(node:Node,inside_plaza:=false,citizen:Node=null,inside_shelter:=false,inside_nursery:=false,inside_hall:=false)->void:
+func inspect(node:Node,inside_plaza:=false,citizen:Node=null,inside_shelter:=false,inside_nursery:=false,inside_hall:=false,inside_fauna:=false)->void:
  # Still inspect every material throughout the entire scene. Track exact
  # legacy geometry independently of the two new civilian subtrees.
  if node==plaza:inside_plaza=true
  if node==shelter:inside_shelter=true
  if node==nursery:inside_nursery=true
  if node==travel_hall:inside_hall=true
+ if node==fauna:inside_fauna=true
  if inside_plaza and node in plaza.members:citizen=node
  if node is MeshInstance3D and node.mesh!=null:
   for i in range(node.mesh.get_surface_count()):
@@ -170,6 +185,8 @@ func inspect(node:Node,inside_plaza:=false,citizen:Node=null,inside_shelter:=fal
      require(node!=nursery.wet_art,"wet nursery must not be counted visible before irrigation")
      nursery_visible_triangles+=tris
      nursery_visible_surfaces+=1
+    elif inside_fauna:
+     fauna_triangles+=tris;fauna_surfaces+=1
     elif inside_hall:
      hall_triangles+=tris;hall_surfaces+=1
     else:
@@ -183,4 +200,4 @@ func inspect(node:Node,inside_plaza:=false,citizen:Node=null,inside_shelter:=fal
    if mat is StandardMaterial3D:
     for tex in [mat.albedo_texture,mat.roughness_texture,mat.normal_texture,mat.metallic_texture,mat.ao_texture]:
      if tex!=null and tex.resource_path.begins_with("res://assets/scans/"):textures[tex.resource_path]=tex
- for child in node.get_children():inspect(child,inside_plaza,citizen,inside_shelter,inside_nursery,inside_hall)
+ for child in node.get_children():inspect(child,inside_plaza,citizen,inside_shelter,inside_nursery,inside_hall,inside_fauna)

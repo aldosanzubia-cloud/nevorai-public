@@ -41,6 +41,8 @@ var police_officer:Node3D
 var nursery:Node3D
 var travel_hall:Node3D
 var travel_staff:Array[Node3D]=[]
+var fauna:Node3D
+var luxids:Array[Node3D]=[]
 var observatory:Node3D
 var weather_observer:Node3D
 var minimap:Control
@@ -279,6 +281,22 @@ func _ready() -> void:
  else:
   world.remove_child(plaza)
   plaza.free()
+ # A small, physical meadow habitat; no new save/economy or blocking layer.
+ fauna=Node3D.new()
+ fauna.name="LuxidMeadow"
+ world.add_child(fauna)
+ for wild in [false,true]:
+  var animal:=preload("res://scripts/aurora_luxid.gd").new()
+  fauna.add_child(animal)
+  if animal.setup(avatar,expansion,wild):luxids.append(animal)
+  else:animal.free()
+ if not luxids.is_empty():
+  var shadows:=preload("res://scripts/aurora_contact_shadows.gd").new()
+  shadows.name="FaunaContact"
+  shadows.avatar=avatar;shadows.quality=quality;shadows.terrain=expansion
+  shadows.shared_mesh=contact.shared_mesh
+  fauna.add_child(shadows)
+  for animal in luxids:shadows.character(animal.person,.43)
  var grasses=preload("res://scripts/aurora_grass_tufts.gd").new()
  grasses.name="AuroraGrassTufts"
  world.add_child(grasses)
@@ -1195,6 +1213,13 @@ func interact_primary()->bool:
    var astral_text:String=resonance.interact()
    if not astral_text.is_empty():
     dialogue_label.text=astral_text;talk_timer=5.0;refresh_hud();return true
+ # The same contextual button is revalidated here: stale, hidden or
+ # higher-priority controls cannot invite/release an animal.
+ var pet_action:=luxid_action()
+ if not pet_action.is_empty() and is_instance_valid(offer_btn) and offer_btn.visible and not offer_btn.disabled and offer_btn.text==pet_action:
+  var pet_text:String=luxids[0].interact(pet_action,cooperation_blocked_now())
+  if not pet_text.is_empty():
+   dialogue_label.text=pet_text;talk_timer=5.0;refresh_hud();return true
  if not gear.has("scanner"):return open_trade()
  if garden_ready():return interact_garden()
  if not scan_ready():return false
@@ -1271,6 +1296,10 @@ func incursion_priority_hidden()->bool:
 # during the same input tick that opened a modal or changed task priority.
 func cooperation_blocked_now()->bool:
  return not is_inside_tree() or arena_transitioning or arena_input_locked or rover_input_suspended or offer_open or (is_instance_valid(incursion) and incursion.phase=="active") or (is_instance_valid(rover) and rover.riding) or (is_instance_valid(phone) and phone.opened) or (is_instance_valid(quality) and quality.menu_open) or (is_instance_valid(city_hall_ui) and city_hall_ui.opened) or (is_instance_valid(bank_ui) and bank_ui.opened) or incursion_priority_hidden()
+
+func luxid_action()->String:
+ if luxids.is_empty():return ""
+ return luxids[0].ready_action(cooperation_blocked_now())
 
 func refresh_hud() -> void:
  if not is_instance_valid(hud): return
@@ -1406,9 +1435,13 @@ func refresh_hud() -> void:
   if not astral_action.is_empty():next_offer_text=astral_action;next_offer_visible=true;next_offer_disabled=false
  if not next_offer_visible and arena_entry_ready():
   next_offer_text=ARENA_ACTION;next_offer_visible=true;next_offer_disabled=false
+ if not next_offer_visible:
+  var pet_action:=luxid_action()
+  if not pet_action.is_empty():
+   next_offer_text=pet_action;next_offer_visible=true;next_offer_disabled=false
  if offer_btn.text!=next_offer_text:
   # A held press must not become a different action or start/cancel a mission.
-  if offer_btn.text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior","Recoger repuestos","Devolver repuestos","Restaurar baliza","Regar vivero","Iniciar resonancia","Cancelar resonancia",ARENA_ACTION] or next_offer_text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior","Recoger repuestos","Devolver repuestos","Restaurar baliza","Regar vivero","Iniciar resonancia","Cancelar resonancia",ARENA_ACTION]:
+  if offer_btn.text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior","Recoger repuestos","Devolver repuestos","Restaurar baliza","Regar vivero","Iniciar resonancia","Cancelar resonancia","Invitar a Nilo","Despedir a Nilo",ARENA_ACTION] or next_offer_text in ["Escoltar a Aylin","Cancelar escolta","Unirse a la defensa","Sellar eco 1","Sellar eco 2","Abandonar defensa","Convocar a Lior","Recoger repuestos","Devolver repuestos","Restaurar baliza","Regar vivero","Iniciar resonancia","Cancelar resonancia","Invitar a Nilo","Despedir a Nilo",ARENA_ACTION]:
    for index in touch_hud.held_actions.keys():
     if touch_hud.held_actions[index]==offer_btn:touch_hud.held_actions.erase(index)
   offer_btn.text=next_offer_text
@@ -1549,6 +1582,9 @@ func _physics_process(dt:float) -> void:
  if is_instance_valid(incursion):
   incursion.step(dt,modal_blocked or (is_instance_valid(quality) and quality.menu_open) or rover_input_suspended,driving,is_instance_valid(escort) and escort.phase=="active",incursion_priority_hidden())
  if is_instance_valid(resonance):resonance.step(dt,modal_blocked,driving)
+ for animal in luxids:
+  animal.step(dt,modal_blocked or cooperation_blocked_now(),weather.rain_strength>.30)
+
  if is_instance_valid(city_hall_ui) and city_hall_ui.opened and is_instance_valid(city_hall):
   city_hall_sync_timer+=dt
   if city_hall_sync_timer>=0.25:
