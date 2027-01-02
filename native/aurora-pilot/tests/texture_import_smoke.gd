@@ -15,10 +15,13 @@ var nursery:Node3D
 var travel_hall:Node3D
 var facade_relief:Node3D
 var roof_identity:Node3D
+var transit_furn:Node3D
 var facade_triangles:=0
 var facade_surfaces:=0
 var roof_triangles:=0
 var roof_surfaces:=0
+var transit_triangles:=0
+var transit_surfaces:=0
 var fauna:Node3D
 var fauna_triangles:=0
 var fauna_surfaces:=0
@@ -45,7 +48,9 @@ func run():
  travel_hall=m.travel_hall
  facade_relief=m.world.get_node_or_null("AuroraFacadeReliefV71")
  roof_identity=m.world.get_node_or_null("AuroraRoofIdentityV71")
+ transit_furn=m.world.get_node_or_null("AuroraTransitFurniture")
  require(is_instance_valid(facade_relief) and is_instance_valid(roof_identity) and facade_relief.mounted and roof_identity.mounted,"V71 original market and clinic facade and roof mounted")
+ require(is_instance_valid(transit_furn) and transit_furn.mounted and transit_furn.near_triangles<=1200 and transit_furn.far_triangles<=600 and transit_furn.surface_count==3,"AG-061 transit furniture mounted within 1200/600 triangle and 3-surface cap")
  fauna=m.fauna
  require(is_instance_valid(fauna) and m.luxids.size()==2,"V70 two real meadow lúxidos")
  require(is_instance_valid(travel_hall) and travel_hall.enabled and m.travel_staff.size()==2,"V69 actual hall and two staff")
@@ -70,8 +75,9 @@ func run():
  require(fauna_art_triangles<=4800 and fauna_art_surfaces==14 and fauna_discs<=2 and fauna_triangles==fauna_art_triangles+36*fauna_discs and fauna_surfaces==fauna_art_surfaces+fauna_discs,"V70 separately bounded visible animal geometry")
  require(facade_triangles==730 and facade_surfaces==5 and facade_triangles==facade_relief.triangles and facade_surfaces==facade_relief.surfaces,"V71 separately measured facade budget")
  require(roof_triangles==822 and roof_surfaces==4 and roof_triangles==roof_identity.triangles and roof_surfaces==roof_identity.surfaces,"V71 separately measured roof budget")
+ require(transit_triangles<=1200 and transit_surfaces<=3 and transit_triangles==transit_furn.active_triangles and transit_surfaces==transit_furn.active_surfaces,"AG-061 separately bounded transit furniture budget")
  require(hall_triangles==travel_hall.triangles+2720 and hall_surfaces==travel_hall.surfaces+4,"V69 actual additive hall and two far staff budgets")
- require(visible_triangles-nursery_visible_triangles-hall_triangles-fauna_triangles-facade_triangles-roof_triangles==legacy_visible_triangles+2720+shelter_triangles and visible_surfaces-nursery_visible_surfaces-hall_surfaces-fauna_surfaces-facade_surfaces-roof_surfaces==legacy_visible_surfaces+4+shelter_surfaces,"V64 exact legacy plus two far civilians and V62 shelter retained; V65 independent additive subtree only")
+ require(visible_triangles-nursery_visible_triangles-hall_triangles-fauna_triangles-facade_triangles-roof_triangles-transit_triangles==legacy_visible_triangles+2720+shelter_triangles and visible_surfaces-nursery_visible_surfaces-hall_surfaces-fauna_surfaces-facade_surfaces-roof_surfaces-transit_surfaces==legacy_visible_surfaces+4+shelter_surfaces,"V64 exact legacy plus two far civilians and V62 shelter retained; V65/AG-061 independent additive subtrees only")
  require(textures.size()==SCAN_COUNT,"14 exact live scan material maps")
  var size:=0
  for tex in textures.values():
@@ -197,7 +203,7 @@ func run():
  print("PASS all 14 scan textures VRAM-compressed and fully mipmapped: %d→%d encoded bytes, exact original dimensions/geometry/PBR contracts retained; no GPU/FPS claim" % [V7_SCAN_BYTES,size])
  m.queue_free()
  quit(0)
-func inspect(node:Node,inside_plaza:=false,citizen:Node=null,inside_shelter:=false,inside_nursery:=false,inside_hall:=false,inside_fauna:=false,inside_facade:=false,inside_roof:=false)->void:
+func inspect(node:Node,inside_plaza:=false,citizen:Node=null,inside_shelter:=false,inside_nursery:=false,inside_hall:=false,inside_fauna:=false,inside_facade:=false,inside_roof:=false,inside_transit:=false)->void:
  # Still inspect every material throughout the entire scene. Track exact
  # legacy geometry independently of the two new civilian subtrees.
  if node==plaza:inside_plaza=true
@@ -207,6 +213,7 @@ func inspect(node:Node,inside_plaza:=false,citizen:Node=null,inside_shelter:=fal
  if node==fauna:inside_fauna=true
  if node==facade_relief:inside_facade=true
  if node==roof_identity:inside_roof=true
+ if node==transit_furn:inside_transit=true
  if inside_plaza and node in plaza.members:citizen=node
  if node is MeshInstance3D and node.mesh!=null:
   for i in range(node.mesh.get_surface_count()):
@@ -233,6 +240,8 @@ func inspect(node:Node,inside_plaza:=false,citizen:Node=null,inside_shelter:=fal
      facade_triangles+=tris;facade_surfaces+=1
     elif inside_roof:
      roof_triangles+=tris;roof_surfaces+=1
+    elif inside_transit:
+     transit_triangles+=tris;transit_surfaces+=1
     elif inside_fauna:
      fauna_triangles+=tris;fauna_surfaces+=1
     elif inside_hall:
@@ -248,4 +257,4 @@ func inspect(node:Node,inside_plaza:=false,citizen:Node=null,inside_shelter:=fal
    if mat is StandardMaterial3D:
     for tex in [mat.albedo_texture,mat.roughness_texture,mat.normal_texture,mat.metallic_texture,mat.ao_texture]:
      if tex!=null and tex.resource_path.begins_with("res://assets/scans/"):textures[tex.resource_path]=tex
- for child in node.get_children():inspect(child,inside_plaza,citizen,inside_shelter,inside_nursery,inside_hall,inside_fauna,inside_facade,inside_roof)
+ for child in node.get_children():inspect(child,inside_plaza,citizen,inside_shelter,inside_nursery,inside_hall,inside_fauna,inside_facade,inside_roof,inside_transit)

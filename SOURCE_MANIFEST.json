@@ -848,8 +848,8 @@
     "sha256": "57ded58def5172950859009619195d8a7dafd84a7cd0c0167cdb2223421cf533"
   },
   "native/aurora-pilot/main.gd": {
-    "bytes": 88936,
-    "sha256": "93db0ad2e7902bed406ba12e4a977f8f72adfa5c30a80ccc46b7fdcde0ea55d0"
+    "bytes": 89401,
+    "sha256": "76d71283da184475f7765983702bf020badd43c4ff2a8262b93b6c7153c629ae"
   },
   "native/aurora-pilot/main.gd.uid": {
     "bytes": 20,
@@ -1502,6 +1502,10 @@
   "native/aurora-pilot/scripts/aurora_tower_art.gd.uid": {
     "bytes": 19,
     "sha256": "2cc69e9116d97331402e6ad1cbc0eb49e1a22b51670d4cd21dfc13d2d9c972e7"
+  },
+  "native/aurora-pilot/scripts/aurora_transit_furniture.gd": {
+    "bytes": 28184,
+    "sha256": "032e2fd1b7ff588351e213ffa5e90cd7cd1eec9e73145f8468bf7e85a66f5de8"
   },
   "native/aurora-pilot/scripts/aurora_travel_hall.gd": {
     "bytes": 8679,
@@ -2344,8 +2348,8 @@
     "sha256": "f94ce264b23a87cbda1270059db6f3e1a717a0d9898b4caaddc87cd7bad9d314"
   },
   "native/aurora-pilot/tests/texture_import_smoke.gd": {
-    "bytes": 20669,
-    "sha256": "f323acedba6cbb6f9d7555989e00b5a891af93f25618bd72ddc665c6bd9c726c"
+    "bytes": 21472,
+    "sha256": "6104bbb5c6b9ebe95a660aeaf9df698011d3c25f6136a21642e1577f0f1929a9"
   },
   "native/aurora-pilot/tests/texture_import_smoke.gd.uid": {
     "bytes": 20,
@@ -2362,6 +2366,10 @@
   "native/aurora-pilot/tests/trail_material_smoke.gd": {
     "bytes": 2798,
     "sha256": "96ddf65c35e30f425fe0b3c6eb4f98f87375a214f572e124463e658774f9624c"
+  },
+  "native/aurora-pilot/tests/transit_furniture_v73_smoke.gd": {
+    "bytes": 14001,
+    "sha256": "0ed63435976ea20469bd7f822c62be98217dbdf996066ec6bbec0d807f14016f"
   },
   "native/aurora-pilot/tests/travel_hall_touch_smoke.gd": {
     "bytes": 5535,
@@ -2484,8 +2492,8 @@
     "sha256": "1fdddfa13ac76a32a60490f50c4a86cd9baeb8e8af6b43f2a84c79185faccd55"
   },
   "native/aurora-pilot/tests/v69_city_independent.gd": {
-    "bytes": 10583,
-    "sha256": "af0fd21ac9a2446eaa9142134cdbe5319376ba2483c48217b0ac05d02423eb60"
+    "bytes": 10802,
+    "sha256": "34c796c8c612c3635e844a435cf8414000c8e756c125791b725cf56acd1e9d89"
   },
   "native/aurora-pilot/tests/v69_legacy_clearance.gd": {
     "bytes": 2799,
