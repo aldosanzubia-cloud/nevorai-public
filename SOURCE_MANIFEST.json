@@ -1060,8 +1060,8 @@
     "sha256": "03c89c18072dddd4a3bd3b5bc8b1db5f41405ca48890a8cbd93aa0c4048b76df"
   },
   "native/aurora-pilot/scripts/aurora_grey_veil_encounter.gd": {
-    "bytes": 45942,
-    "sha256": "57c5e30ba2d7a773d72e66a2f62d6c869836175b8cf4dce1d0f686f9c98fcf41"
+    "bytes": 45989,
+    "sha256": "6586fb75cf18d9b512c70f8da2812e6beb99c99de8ac0467cf26fc739d8ea0e6"
   },
   "native/aurora-pilot/scripts/aurora_grey_veil_encounter.gd.uid": {
     "bytes": 19,
@@ -1076,24 +1076,24 @@
     "sha256": "5a264da2c748578b4a78366ca3ac3b03f63f78096a14d9e8ab05dd1f865ecff7"
   },
   "native/aurora-pilot/scripts/aurora_grey_veil_plaza_art.gd": {
-    "bytes": 29621,
-    "sha256": "3dc90a455f07094ff5c2acb666c081c3e9a41023f467db2d80e3115958b6f34b"
+    "bytes": 36622,
+    "sha256": "154a0bb14da604b754d07008fbcdb2e01010b1149556ef4dc9f5348973788d9f"
   },
   "native/aurora-pilot/scripts/aurora_grey_veil_plaza_art.gd.uid": {
     "bytes": 20,
     "sha256": "e3b2b3bd2aa8707701ebfae3b184cdbc2eb79b8ae55c0d0f3ec843953f28de28"
   },
   "native/aurora-pilot/scripts/aurora_grey_veil_rig.gd": {
-    "bytes": 51231,
-    "sha256": "cc091ba0abcb8ae60c68e788a1a38d8419192c165163368cd4c4e959b1dc1e2c"
+    "bytes": 58591,
+    "sha256": "c72f9086085d8f7fa5fdc8c87140355c367d191e646ee98764fc4e83a078e32f"
   },
   "native/aurora-pilot/scripts/aurora_grey_veil_rig.gd.uid": {
     "bytes": 20,
     "sha256": "f6b74b9129821e6ceef914d9e29b8982068ca5c6abf3487963c3aa45eb794747"
   },
   "native/aurora-pilot/scripts/aurora_grey_veil_villain.gd": {
-    "bytes": 17036,
-    "sha256": "9768fb66717d015c56f18be68880d47f6e500e10b4437e0ecdc86f843306f5fb"
+    "bytes": 16917,
+    "sha256": "14c82b44694c4842de15dc37e369c539794a3a97e74cd2a550fbe5d80b1e6818"
   },
   "native/aurora-pilot/scripts/aurora_grey_veil_villain.gd.uid": {
     "bytes": 20,
@@ -1744,8 +1744,8 @@
     "sha256": "148ac5c67d7404487c507e8a427fc09071fc649f871a99164d005af713f16c30"
   },
   "native/aurora-pilot/tests/grey_veil_encounter_smoke.gd": {
-    "bytes": 48216,
-    "sha256": "66789f7fc3f6c084c344cd1c687f8643564577c7b4cca33c6596f8a3b7a468e3"
+    "bytes": 49650,
+    "sha256": "800b355c86f762123ba28fe9b6e0bb5e82031e5487bc3b75fb77192a78251453"
   },
   "native/aurora-pilot/tests/grey_veil_encounter_smoke.gd.uid": {
     "bytes": 20,

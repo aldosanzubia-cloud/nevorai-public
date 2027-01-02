@@ -45,9 +45,26 @@ var detail_visible: bool = true
 
 var _base_tools: Dictionary = {}
 var _detail_tools: Dictionary = {}
+const FLOOR_GRID_MIN_X := -12.5
+const FLOOR_GRID_MIN_Z := -13.5
+const FLOOR_GRID_COLS := 25
+const FLOOR_GRID_ROWS := 28
+const FLOOR_NON_UNIFORM := -999.0
+
 var _relay_mesh_nodes: Array[MeshInstance3D] = []
 var _solid_audit_boxes: Array[Dictionary] = []
-var _walkable_floor_tris: Array[Dictionary] = []
+var _tri_v0: PackedVector3Array = PackedVector3Array()
+var _tri_v1: PackedVector3Array = PackedVector3Array()
+var _tri_v2: PackedVector3Array = PackedVector3Array()
+var _tri_min_x: PackedFloat32Array = PackedFloat32Array()
+var _tri_max_x: PackedFloat32Array = PackedFloat32Array()
+var _tri_min_z: PackedFloat32Array = PackedFloat32Array()
+var _tri_max_z: PackedFloat32Array = PackedFloat32Array()
+var _tri_max_y: PackedFloat32Array = PackedFloat32Array()
+var _tri_is_detail: PackedByteArray = PackedByteArray()
+var _grid_cells: Array = [] # Array[PackedInt32Array] of size FLOOR_GRID_COLS * FLOOR_GRID_ROWS
+var _grid_uniform_y_base: PackedFloat32Array = PackedFloat32Array()
+var _grid_uniform_y_detail: PackedFloat32Array = PackedFloat32Array()
 
 
 func _make_shared_materials() -> void:
@@ -558,7 +575,7 @@ func _build_hero_relay(relay_pos: Vector3) -> void:
 	surface_count += 1
 
 
-func _append_floor_tris_from_mesh(mesh: Mesh, is_detail: bool) -> void:
+func _collect_floor_tris_from_mesh(mesh: Mesh, is_detail: bool, out_list: Array) -> void:
 	if mesh == null:
 		return
 	for s in range(mesh.get_surface_count()):
@@ -584,38 +601,201 @@ func _append_floor_tris_from_mesh(mesh: Mesh, is_detail: bool) -> void:
 			var n_len := n.length()
 			if n_len < 1e-6 or absf(n.y / n_len) < 0.70:
 				continue
-			_walkable_floor_tris.append({
-				"v0": v0, "v1": v1, "v2": v2,
-				"min_x": minf(v0.x, minf(v1.x, v2.x)) - 0.002,
-				"max_x": maxf(v0.x, maxf(v1.x, v2.x)) + 0.002,
-				"min_z": minf(v0.z, minf(v1.z, v2.z)) - 0.002,
-				"max_z": maxf(v0.z, maxf(v1.z, v2.z)) + 0.002,
-				"is_detail": is_detail,
-			})
+			out_list.append([max_y, v0, v1, v2, 1 if is_detail else 0])
+
+
+func _vertical_hit_tri_xz(lx: float, lz: float, ti: int, ray_top_y: float) -> float:
+	## Exact vertical ray intersection (lx, ray_top_y, lz) down (0, -1, 0) against triangle ti.
+	var a: Vector3 = _tri_v0[ti]
+	var b: Vector3 = _tri_v1[ti]
+	var c: Vector3 = _tri_v2[ti]
+	var v0x: float = c.x - a.x
+	var v0z: float = c.z - a.z
+	var v1x: float = b.x - a.x
+	var v1z: float = b.z - a.z
+	var v2x: float = lx - a.x
+	var v2z: float = lz - a.z
+	var denom: float = v0x * v1z - v1x * v0z
+	if absf(denom) < 1e-9:
+		return -INF
+	var inv_d: float = 1.0 / denom
+	var u: float = (v2x * v1z - v1x * v2z) * inv_d
+	if u < -0.0005 or u > 1.0005:
+		return -INF
+	var v: float = (v0x * v2z - v2x * v0z) * inv_d
+	if v < -0.0005 or (u + v) > 1.0005:
+		return -INF
+	var hy: float = a.y + u * (c.y - a.y) + v * (b.y - a.y)
+	if hy > ray_top_y:
+		return -INF
+	return hy
+
+
+func _raycast_local_cell_tris(lx: float, lz: float, cell_tris: PackedInt32Array, show_detail: bool, ray_top_y: float) -> float:
+	var best_y: float = -INF
+	for ti: int in cell_tris:
+		if _tri_is_detail[ti] != 0 and not show_detail:
+			continue
+		# Triangles are sorted by max_y descending: once max_y <= best_y, no higher hit is possible
+		if _tri_max_y[ti] <= best_y:
+			break
+		if lx < _tri_min_x[ti] or lx > _tri_max_x[ti] or lz < _tri_min_z[ti] or lz > _tri_max_z[ti]:
+			continue
+		var hy: float = _vertical_hit_tri_xz(lx, lz, ti, ray_top_y)
+		if hy > best_y:
+			best_y = hy
+	return best_y if is_finite(best_y) else 0.0
+
+
+func _compute_uniform_cell_height(x0: float, z0: float, cell_tris: PackedInt32Array, show_detail: bool) -> float:
+	## Returns constant height h iff the entire 1x1 m cell [x0, x0+1]x[z0, z0+1] has guaranteed
+	## uniform visible height h (verified on corners, midpoints, center & cell max_y bound).
+	var x1 := x0 + 1.0
+	var z1 := z0 + 1.0
+	var xm := x0 + 0.5
+	var zm := z0 + 0.5
+	var h: float = _raycast_local_cell_tris(xm, zm, cell_tris, show_detail, 0.45)
+	# Verify no triangle overlapping this cell can exceed h
+	for ti: int in cell_tris:
+		if _tri_is_detail[ti] != 0 and not show_detail:
+			continue
+		if _tri_max_y[ti] > h + 0.0001:
+			return FLOOR_NON_UNIFORM
+	# Verify all 4 corners and 4 edge midpoints (convexity guarantee for polygons covering cell)
+	var probes := [
+		Vector2(x0 + 0.001, z0 + 0.001), Vector2(x1 - 0.001, z0 + 0.001),
+		Vector2(x0 + 0.001, z1 - 0.001), Vector2(x1 - 0.001, z1 - 0.001),
+		Vector2(xm, z0 + 0.001), Vector2(xm, z1 - 0.001),
+		Vector2(x0 + 0.001, zm), Vector2(x1 - 0.001, zm),
+	]
+	for p: Vector2 in probes:
+		if absf(_raycast_local_cell_tris(p.x, p.y, cell_tris, show_detail, 0.45) - h) > 0.0001:
+			return FLOOR_NON_UNIFORM
+	return h
 
 
 func _build_walkable_floor_cache() -> void:
-	_walkable_floor_tris.clear()
+	var raw_tris: Array = []
 	if is_instance_valid(base_batch_node):
-		_append_floor_tris_from_mesh(base_batch_node.mesh, false)
+		_collect_floor_tris_from_mesh(base_batch_node.mesh, false, raw_tris)
 	if is_instance_valid(detail_batch_node):
-		_append_floor_tris_from_mesh(detail_batch_node.mesh, true)
+		_collect_floor_tris_from_mesh(detail_batch_node.mesh, true, raw_tris)
+	# Sort once by max_y descending so first valid hit in any cell is the highest visible surface
+	raw_tris.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]))
+
+	var n := raw_tris.size()
+	_tri_v0.resize(n)
+	_tri_v1.resize(n)
+	_tri_v2.resize(n)
+	_tri_min_x.resize(n)
+	_tri_max_x.resize(n)
+	_tri_min_z.resize(n)
+	_tri_max_z.resize(n)
+	_tri_max_y.resize(n)
+	_tri_is_detail.resize(n)
+	for i in range(n):
+		var item: Array = raw_tris[i]
+		var v0: Vector3 = item[1]
+		var v1: Vector3 = item[2]
+		var v2: Vector3 = item[3]
+		_tri_v0[i] = v0
+		_tri_v1[i] = v1
+		_tri_v2[i] = v2
+		_tri_min_x[i] = minf(v0.x, minf(v1.x, v2.x)) - 0.002
+		_tri_max_x[i] = maxf(v0.x, maxf(v1.x, v2.x)) + 0.002
+		_tri_min_z[i] = minf(v0.z, minf(v1.z, v2.z)) - 0.002
+		_tri_max_z[i] = maxf(v0.z, maxf(v1.z, v2.z)) + 0.002
+		_tri_max_y[i] = float(item[0])
+		_tri_is_detail[i] = int(item[4])
+
+	# Build 25x28 XZ spatial grid (1.0 m cells) with pre-sorted triangle indices + uniform-height lookup
+	var total_cells := FLOOR_GRID_COLS * FLOOR_GRID_ROWS
+	_grid_cells.resize(total_cells)
+	_grid_uniform_y_base.resize(total_cells)
+	_grid_uniform_y_detail.resize(total_cells)
+	for cz in range(FLOOR_GRID_ROWS):
+		var z0 := FLOOR_GRID_MIN_Z + float(cz)
+		var z1 := z0 + 1.0
+		for cx in range(FLOOR_GRID_COLS):
+			var x0 := FLOOR_GRID_MIN_X + float(cx)
+			var x1 := x0 + 1.0
+			var cell_list: Array[int] = []
+			for ti in range(n):
+				if _tri_max_x[ti] < x0 or _tri_min_x[ti] > x1 or _tri_max_z[ti] < z0 or _tri_min_z[ti] > z1:
+					continue
+				cell_list.append(ti)
+			var packed := PackedInt32Array(cell_list)
+			var ci := cz * FLOOR_GRID_COLS + cx
+			_grid_cells[ci] = packed
+			_grid_uniform_y_base[ci] = _compute_uniform_cell_height(x0, z0, packed, false)
+			_grid_uniform_y_detail[ci] = _compute_uniform_cell_height(x0, z0, packed, true)
 
 
 func raycast_visible_floor_y(world_pos: Vector3, ray_top_y: float = 0.45) -> float:
-	## Casts a true vertical ray straight down onto the visible plaza/medallion triangles.
+	## Fast exact visible-floor vertical query using XZ spatial grid + pre-sorted floor triangles.
+	var show_detail: bool = is_instance_valid(detail_batch_node) and detail_batch_node.visible
+	var gt: Transform3D = global_transform
+	var b: Basis = gt.basis
+	var unrotated: bool = (absf(b.x.x - 1.0) < 0.0001 and absf(b.y.y - 1.0) < 0.0001 and absf(b.z.z - 1.0) < 0.0001 and absf(b.x.z) < 0.0001 and absf(b.x.y) < 0.0001 and absf(b.y.z) < 0.0001)
+	var lx: float
+	var lz: float
+	var origin_y: float
+	if unrotated:
+		lx = world_pos.x - gt.origin.x
+		lz = world_pos.z - gt.origin.z
+		origin_y = gt.origin.y
+	else:
+		var lp: Vector3 = to_local(world_pos)
+		lx = lp.x
+		lz = lp.z
+		origin_y = 0.0
+
+	var cx: int = int(floorf(lx - FLOOR_GRID_MIN_X))
+	var cz: int = int(floorf(lz - FLOOR_GRID_MIN_Z))
+	var best_y: float = 0.0
+	if cx >= 0 and cx < FLOOR_GRID_COLS and cz >= 0 and cz < FLOOR_GRID_ROWS:
+		var ci: int = cz * FLOOR_GRID_COLS + cx
+		var uy: float = _grid_uniform_y_detail[ci] if show_detail else _grid_uniform_y_base[ci]
+		if uy > FLOOR_NON_UNIFORM + 1.0 and uy <= ray_top_y:
+			best_y = uy
+		else:
+			best_y = _raycast_local_cell_tris(lx, lz, _grid_cells[ci], show_detail, ray_top_y)
+	else:
+		var n := _tri_v0.size()
+		var hit_y: float = -INF
+		for ti in range(n):
+			if _tri_is_detail[ti] != 0 and not show_detail:
+				continue
+			if _tri_max_y[ti] <= hit_y:
+				break
+			if lx < _tri_min_x[ti] or lx > _tri_max_x[ti] or lz < _tri_min_z[ti] or lz > _tri_max_z[ti]:
+				continue
+			var hy: float = _vertical_hit_tri_xz(lx, lz, ti, ray_top_y)
+			if hy > hit_y:
+				hit_y = hy
+		best_y = hit_y if is_finite(hit_y) else 0.0
+
+	if unrotated:
+		return origin_y + best_y
+	return to_global(Vector3(lx, best_y, lz)).y
+
+
+func raycast_visible_floor_y_exact(world_pos: Vector3, ray_top_y: float = 0.45) -> float:
+	## Reference unaccelerated brute-force vertical raycast via Geometry3D.ray_intersects_triangle
+	## used by verification suites to prove exact parity with the spatial XZ grid.
 	var lp: Vector3 = to_local(world_pos)
 	var origin := Vector3(lp.x, ray_top_y, lp.z)
 	var best_y: float = -INF
 	var show_detail: bool = is_instance_valid(detail_batch_node) and detail_batch_node.visible
-	for tri: Dictionary in _walkable_floor_tris:
-		if bool(tri.is_detail) and not show_detail:
+	var n := _tri_v0.size()
+	for ti in range(n):
+		if _tri_is_detail[ti] != 0 and not show_detail:
 			continue
-		if lp.x < float(tri.min_x) or lp.x > float(tri.max_x) or lp.z < float(tri.min_z) or lp.z > float(tri.max_z):
+		if lp.x < _tri_min_x[ti] or lp.x > _tri_max_x[ti] or lp.z < _tri_min_z[ti] or lp.z > _tri_max_z[ti]:
 			continue
-		var v0: Vector3 = tri.v0
-		var v1: Vector3 = tri.v1
-		var v2: Vector3 = tri.v2
+		var v0: Vector3 = _tri_v0[ti]
+		var v1: Vector3 = _tri_v1[ti]
+		var v2: Vector3 = _tri_v2[ti]
 		var hit = Geometry3D.ray_intersects_triangle(origin, Vector3.DOWN, v0, v1, v2)
 		if hit == null:
 			hit = Geometry3D.ray_intersects_triangle(origin, Vector3.DOWN, v0, v2, v1)
@@ -629,7 +809,7 @@ func raycast_visible_floor_y(world_pos: Vector3, ray_top_y: float = 0.45) -> flo
 
 
 func get_walkable_floor_triangle_count() -> int:
-	return _walkable_floor_tris.size()
+	return _tri_v0.size()
 
 
 func get_solid_audit_boxes() -> Array[Dictionary]:

@@ -208,12 +208,31 @@ func _verify_visible_vs_colliders(enc: Node3D) -> void:
 
 
 func _verify_deformed_vertex_grounding_all_lods(enc: Node3D, dt: float) -> void:
-	## Audits 100% of active-LOD deformed (LBS-skinned) vertices against vertical rays
-	## onto the visible pavement/medallion across full animation transitions in LOD0, LOD1, LOD2.
+	## Audits:
+	##   A) Exact parity between spatial XZ floor grid and reference Geometry3D.ray_intersects_triangle
+	##      across 600 points (medallion octagons, step borders, approach curbs, courtyard) in LOD0 & LOD2.
+	##   B) 100% of active-LOD deformed (LBS-skinned) vertices against vertical rays onto the visible
+	##      pavement/medallion across movement and full animation transitions in LOD0, LOD1, LOD2.
 	var med_pos: Vector3 = enc.to_global(enc.CITIZEN_POS)
 	var med_y0: float = enc.plaza_art.raycast_visible_floor_y(med_pos)
 	check(med_y0 >= 0.038 and med_y0 <= 0.048, "vertical ray hits raised central medallion top under Elian (y=%.4fm)" % med_y0)
 	check(enc.plaza_art.get_walkable_floor_triangle_count() >= 40, "visible floor triangle cache populated (%d tris)" % enc.plaza_art.get_walkable_floor_triangle_count())
+
+	# A) Spatial XZ grid vs reference brute-force vertical raycast parity (300 pts x 2 detail modes = 600 queries)
+	var max_parity_err: float = 0.0
+	for detail_on: bool in [true, false]:
+		enc.plaza_art.detail_batch_node.visible = detail_on
+		for i in range(300):
+			var a := TAU * float(i) / 300.0
+			var r := 0.25 + fmod(float(i) * 0.41, 10.5)
+			var wpt: Vector3 = enc.to_global(Vector3(cos(a) * r, 0.0, -0.6 + sin(a) * r))
+			var fast_y: float = enc.plaza_art.raycast_visible_floor_y(wpt)
+			var ref_y: float = enc.plaza_art.raycast_visible_floor_y_exact(wpt)
+			var err: float = absf(fast_y - ref_y)
+			if err > max_parity_err:
+				max_parity_err = err
+	enc.plaza_art.detail_batch_node.visible = true
+	check(max_parity_err <= 0.0001, "spatial XZ floor grid matches brute-force Geometry3D raycast exactly across 600 pts (max_err=%.6fm)" % max_parity_err)
 
 	var worst_pen: float = 0.0
 	var worst_clr: float = 0.0
@@ -251,30 +270,34 @@ func _verify_deformed_vertex_grounding_all_lods(enc: Node3D, dt: float) -> void:
 					if not is_hop:
 						check(clr >= -0.004 and clr <= 0.020, "Elian LOD%d %s grounded flush on medallion (clr=%.4fm)" % [lv, mode_s, clr])
 
-		# 2) Kael & Vesper full transitions across medallion edge & courtyard:
-		#    sabotage -> alert -> chase (moving + telegraph) -> retreat -> defeated
-		var test_spots := [enc.to_global(Vector3(-2.35, 0.0, -3.2)), enc.to_global(Vector3(3.15, 0.0, -0.6))]
+		# 2) Kael & Vesper moving across medallion steps & courtyard + full state transitions:
+		#    sabotage -> alert -> chase (walking across step edges + telegraph) -> retreat (moving) -> defeated
+		var start_spots := [enc.to_global(Vector3(-2.35, 0.0, -3.2)), enc.to_global(Vector3(2.85, 0.0, -0.6))]
+		var move_dirs := [Vector3(-0.6, 0.0, 0.8).normalized(), Vector3(1.0, 0.0, 0.25).normalized()]
 		for actor_idx in range(2):
 			var actor: CharacterBody3D = enc.kael if actor_idx == 0 else enc.vesper
 			var aname: String = actor.display_name
-			actor.global_position = test_spots[actor_idx]
+			actor.global_position = start_spots[actor_idx]
 			actor.rig_ctrl.reset_pose()
 			var seq := [
-				["sabotage", 0.0, false, 0.15],
-				["alert", 0.0, false, 0.25],
-				["chase", 2.4, false, 0.35],
-				["chase", 0.6, true, 0.30],
-				["retreat", 2.8, false, 0.30],
-				["defeated", 0.0, false, 0.60],
+				["sabotage", 0.0, false, 0.15, false],
+				["alert", 0.0, false, 0.25, false],
+				["chase", 2.4, false, 0.40, true],
+				["chase", 0.6, true, 0.30, true],
+				["retreat", 2.8, false, 0.40, true],
+				["defeated", 0.0, false, 0.60, false],
 			]
 			for st_item: Array in seq:
 				var pm: String = str(st_item[0])
 				var spd: float = float(st_item[1])
 				var tlg: bool = bool(st_item[2])
 				var dur: float = float(st_item[3])
+				var do_move: bool = bool(st_item[4])
 				var n_steps: int = maxi(2, ceili(dur * float(hz)))
 				var mid_step: int = n_steps / 2
 				for s in range(n_steps):
+					if do_move:
+						actor.global_position += move_dirs[actor_idx] * (spd * dt)
 					actor.rig_ctrl.step_animation(dt, pm, spd, tlg)
 					if s == mid_step or s == n_steps - 1:
 						var aud: Dictionary = actor.compute_exact_skinned_ground_audit()
@@ -294,7 +317,7 @@ func _verify_deformed_vertex_grounding_all_lods(enc: Node3D, dt: float) -> void:
 	enc.citizen_rig.select_lod(0)
 	enc.plaza_art.detail_batch_node.visible = true
 	enc.reset_encounter_state()
-	print("GROUND_AUDIT [%dHz] samples=%d worst_penetration=%.4fm worst_clearance=%.4fm (all 3 LODs, full transitions)" % [hz, total_samples, worst_pen, worst_clr])
+	print("GROUND_AUDIT [%dHz] samples=%d worst_penetration=%.4fm worst_clearance=%.4fm parity_err=%.6fm (all 3 LODs, movement + transitions)" % [hz, total_samples, worst_pen, worst_clr, max_parity_err])
 
 
 func _run() -> void:

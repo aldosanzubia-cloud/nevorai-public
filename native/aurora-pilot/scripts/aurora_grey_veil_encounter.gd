@@ -1222,7 +1222,8 @@ func step_encounter(dt: float, player_body: CharacterBody3D) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if is_instance_valid(cam):
 		update_art_lod(cam.global_position)
-	_update_relay_visuals()
+	if phase != "victory" and phase != "defeat":
+		_update_relay_visuals()
 	_animate_citizen(dt, p_pos, c_pos)
 	_check_victory()
 
