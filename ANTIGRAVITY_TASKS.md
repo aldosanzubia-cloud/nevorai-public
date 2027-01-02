@@ -1,9 +1,28 @@
 # NÉVORAI — tarea vigente de Antigravity
 
-Actualizado: 1 de enero de 2027, hora local de Chihuahua.
+Actualizado: 2 de enero de 2027, hora local de Chihuahua.
 Repositorio: https://github.com/aldosanzubia-cloud/nevorai-public
 
-## ACTIVA — AG-061-TRÁNSITO R3: seguridad vertical real del mobiliario
+## Estado AG-061 R3 — pruebas físicas aprobadas, integración pendiente
+
+PR #76, revisión `ef2e9149bac1b72ec58d85529f75db2dd453dc1f`, base V76 `06adf8a3d7a91740120e0199335b869dbde7a147`. La revisión independiente del integrador comprobó el manifiesto y el cálculo continuo de distancia segmento-cápsula/triángulo (no solo muestras discretas). Pasaron 13 saltos táctiles a 30 y 60 Hz, mínimos de separación 0.1501 m y 0.1448 m, cero penetración; embarque/descenso normal, preferido bloqueado, bloqueo total y salida al Vivero aprobados. El módulo oeste está detrás del límite sólido existente, no ocupa paso jugable. Las formas y etiquetas antiguas conservaron su huella exacta. La comprobación visual independiente y el rebase a la versión siguiente siguen pendientes; **no fusionar el PR directamente**. PR69/72 continúan HOLD. Si dispones de las capturas antes/después mencionadas en PR76, añádelas al PR existente con cámara/posición/perfil/clima iguales y rótulo legible; no cambies el código R3 ya validado para adjuntar la evidencia.
+
+## ACTIVA — AG-062-CIELO: transición de nubes y humedad más convincente
+
+- Base: `origin/main` público verificado al empezar (V76 o versión más reciente). Rama nueva `antigravity/aurora-cielo-humedad-ag062`. No trabajar sobre PR76 ni fusionar `main`.
+- Objetivo: que la transición despejado → nublado → lluvia → secado parezca una tormenta de videojuego moderno, con contraste, profundidad visual y recuperación gradual; conservar la identidad mineral/cobre de Aurora. No es una nueva simulación meteorológica ni un desastre nuevo.
+- Audita los controladores de clima, cielo, lluvia, reflejos/charcos y materiales existentes. Usa el estado real del ciclo, no temporizadores duplicados, cambios de clima ficticios ni manipulación de guardados. El ciclo original de 78 s y sus dos descargas eléctricas siguen idénticos. Conserva el refugio físico, audio espacial, lluvia bajo techo, iluminación, salud y las alertas actuales.
+- Alcance visual estrecho: mejorar continuidad de las nubes (silueta, capas y tonos, sin niebla volumétrica), sombreado ambiental y transición visual de seco/húmedo aprovechando los materiales del pavimento y charcos existentes. No sustituir el motor ni añadir texturas externas, paquetes, modelos entrenados, servicios, música o dependencias. Reutiliza materiales y geometrías autorizadas. No agregar tornado, huracán, terremoto o nueva lluvia; Dot ya está integrando Viento de Aurora y el explorador por separado. No cambies las partículas/agua/vegetación V74 o materiales Nara/Lúxidos V76 fuera del alcance.
+- Presupuesto: mantener geometría y superficies por defecto de Ahorro; no más de 600 triángulos y 2 superficies adicionales en Alto (preferible reutilizar los lotes existentes); cero nuevas luces, sombras, colliders, efectos volumétricos, atlas, transparencias superpuestas o pases de postproceso. Actualización de valores de material/cielo como máximo a 5 Hz cuando realmente cambien, sin reconstruir mallas ni recursos cada cuadro. Interpolación visual suave, congelación/restauración segura al abrir menú o perder foco, perfil Ahorro mantiene el coste anterior, sin sobrescribir el estado local del viento del tornado. Compatibilidad Godot 4.8 Compatibility Android ARM64.
+- No tocar inventario, economía, guardados, controles, cámara, NPC, misiones, vehículo/lanzadera, edificios, colisiones, rutas o señales. Si una función existente no es compatible con el renderer, descártala y documenta por qué. Respeta los ajustes de reducción de destellos.
+
+### Criterios y evidencia
+1. Compara la misma cámara nativa, posición, exposición, escala y fase real usando al menos cuatro fotogramas: despejado, nublado, lluvia máxima y suelo secándose; en Ahorro y Alto. Etiqueta render técnico o captura real de escritorio, no teléfono. La mejora debe ser clara desde el juego, no solo un color oscuro.
+2. Ejecuta el recorrido táctil real 30/60 Hz con entrada a refugio y salida, lluvia/charcos antiguos exactos, exactamente dos descargas, ciclo de 78 s preservado, pausa/foco y restauración seco/húmedo. Si V77 ya está en base, comprueba tornado local y recuperación posterior sin alterar su prioridad/visibilidad. Mantén pruebas antiguas intactas salvo nuevo presupuesto visual estrictamente documentado.
+3. Comparación objetiva: triángulos/superficies, número de actualizaciones por segundo, nuevos recursos/llamadas y uso de memoria aproximado; perfiles, estado de lluvia antes/después y ausencia de cambios de colisiones/guardados. Si no hay medición Android física, no afirmar FPS. Adjunta capturas y logs reales, ejecuta suite completa; deja el PR sin fusionar para revisión del integrador.
+4. Entrega solo los archivos necesarios, doc precisa y manifiesto regenerado. No publiques APK, claves, contraseñas, datos reales ni historial privado. Mantén arte original y licencias. Si no hay ganancia visual clara o compromete compatibilidad, HOLD con un informe honesto.
+
+## HISTÓRICA — AG-061-TRÁNSITO R3: seguridad vertical real del mobiliario
 
 - **Base exacta:** main público V74 `93caab65bec01e2698656de8be8725f1dd7535d0` (o la nueva main verificada si ya cambió antes de comenzar).
 - **Rama nueva:** `antigravity/aurora-mobiliario-transito-r3`, desde la main V74 verificada o posterior. Abre PR nuevo; PR69 y PR72 quedan en espera. No fusionar ni sobreescribir las ramas previas.
@@ -50,6 +69,6 @@ Publica capturas de prueba reales o diagramas técnicos claramente etiquetados, 
 - AG-050-ARTE: PR #50 revisión `377a4ad` integrada selectivamente en V68.
 - AG-050-OPT: [PR #56](https://github.com/aldosanzubia-cloud/nevorai-public/pull/56) revisión `aa254541b831429b33210dfab0e22104756917ee` aprobada selectivamente para el contrato actual; protección local adicional de transformación de suelo y lanzadera Alba incluidas en V73 en pruebas. No fusionar la rama directamente.
 - AG-060-VERDE: [PR #66](https://github.com/aldosanzubia-cloud/nevorai-public/pull/66) revisión `159f04f040aee33d8879678798847d539f45267e` aprobada para integración selectiva tras V73. 27 plantas en cuatro arquetipos, 1,448 triángulos cerca/684 lejos y tres superficies paginadas; 1,776 sondas de apoyo real sin flotación y 231 comprobaciones de histéresis. Terreno físico, rutas, guardados y 240 raíces anteriores conservados. Pendiente prueba completa del APK integrado; no fusionar el PR directamente.
-- V74 detalle y vegetación ya entregada y verificada; V75 nueva Casa y aves en pruebas por el integrador. PR69 y PR72 HOLD hasta R3 revisada. Dot está preparando detalle propio del Banco/Ayuntamiento, aves y Casa de Cosecha por separado. No dupliques esos trabajos.
+- V74 detalle y vegetación ya entregada y verificada; V75 Casa y aves entregadas; V76 Nara y Lúxidos entregadas. PR69 y PR72 HOLD hasta R3 revisada. Dot está preparando detalle propio del Banco/Ayuntamiento, aves y Casa de Cosecha por separado. No dupliques esos trabajos.
 
 Consulta siempre la tarea de `origin/main` antes de iniciar otro encargo.
