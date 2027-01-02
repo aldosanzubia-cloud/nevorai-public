@@ -83,6 +83,220 @@ func _walk_towards(enc: Node3D, player: CharacterBody3D, target_local: Vector3, 
 		_step_player_and_encounter(enc, player, delta, 4.4, dt)
 
 
+func _ray_hits_mesh_nodes(ray_from: Vector3, ray_to: Vector3, nodes: Array[MeshInstance3D]) -> bool:
+	var seg: Vector3 = ray_to - ray_from
+	var seg_len: float = seg.length()
+	if seg_len < 0.0001:
+		return false
+	var dir: Vector3 = seg / seg_len
+	for mi: MeshInstance3D in nodes:
+		if not is_instance_valid(mi) or not mi.visible or mi.mesh == null:
+			continue
+		var xf: Transform3D = mi.global_transform
+		for s in range(mi.mesh.get_surface_count()):
+			var arrays: Array = mi.mesh.surface_get_arrays(s)
+			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			if verts.is_empty():
+				continue
+			var idx = arrays[Mesh.ARRAY_INDEX]
+			var has_idx: bool = (idx != null and idx.size() > 0)
+			var tri_count: int = (idx.size() / 3) if has_idx else (verts.size() / 3)
+			for t in range(tri_count):
+				var i0: int = idx[t * 3] if has_idx else (t * 3)
+				var i1: int = idx[t * 3 + 1] if has_idx else (t * 3 + 1)
+				var i2: int = idx[t * 3 + 2] if has_idx else (t * 3 + 2)
+				var v0: Vector3 = xf * verts[i0]
+				var v1: Vector3 = xf * verts[i1]
+				var v2: Vector3 = xf * verts[i2]
+				var hit = Geometry3D.ray_intersects_triangle(ray_from, dir, v0, v1, v2)
+				if hit != null and ray_from.distance_to(hit as Vector3) <= seg_len:
+					return true
+				var hit_back = Geometry3D.ray_intersects_triangle(ray_from, dir, v0, v2, v1)
+				if hit_back != null and ray_from.distance_to(hit_back as Vector3) <= seg_len:
+					return true
+	return false
+
+
+func _verify_visible_vs_colliders(enc: Node3D) -> void:
+	var static_body := enc.get_node_or_null("PlazaCollisions") as StaticBody3D
+	check(static_body != null, "PlazaCollisions static body exists")
+	if static_body == null:
+		return
+
+	# Confirm exact original collider sizes were NEVER widened
+	var expected_sizes := {
+		"RelayCol": Vector3(1.5, 2.8, 1.5),
+		"PillarCol0": Vector3(1.45, 2.35, 1.45),
+		"PillarCol1": Vector3(1.45, 2.35, 1.45),
+		"PillarCol2": Vector3(1.45, 2.35, 1.45),
+		"PillarCol3": Vector3(1.45, 2.35, 1.45),
+		"NorthArchColLCol": Vector3(0.95, 4.6, 0.95),
+		"NorthArchColRCol": Vector3(0.95, 4.6, 0.95),
+		"DiagnosticPedestalCol": Vector3(0.58, 1.25, 0.46),
+		"ElianCol": Vector3(0.56, 1.75, 0.56),
+	}
+	var col_aabbs: Dictionary = {}
+	for child in static_body.get_children():
+		if child is CollisionShape3D and (child as CollisionShape3D).shape is BoxShape3D:
+			var cs := child as CollisionShape3D
+			var sz: Vector3 = (cs.shape as BoxShape3D).size
+			col_aabbs[cs.name] = AABB(cs.position - sz * 0.5, sz)
+			if expected_sizes.has(cs.name):
+				check(sz.is_equal_approx(expected_sizes[cs.name]), "original collider %s unchanged (got %s)" % [cs.name, str(sz)])
+
+	# Confirm EVERY solid architectural box/prism in plaza_art sits strictly inside its original collider
+	var audit_boxes: Array[Dictionary] = enc.plaza_art.get_solid_audit_boxes()
+	check(audit_boxes.size() >= 40, "plaza solid audit recorded all architectural pieces (%d)" % audit_boxes.size())
+	var eps := 0.005
+	var overflow_count := 0
+	for entry: Dictionary in audit_boxes:
+		var cname: String = str(entry.collider)
+		if not col_aabbs.has(cname):
+			overflow_count += 1
+			check(false, "missing collider %s for solid audit piece" % cname)
+			continue
+		var ca: AABB = col_aabbs[cname]
+		var va: AABB = entry.aabb
+		var inside: bool = (
+			va.position.x >= ca.position.x - eps and va.end.x <= ca.end.x + eps
+			and va.position.y >= ca.position.y - eps and va.end.y <= ca.end.y + eps
+			and va.position.z >= ca.position.z - eps and va.end.z <= ca.end.z + eps
+		)
+		if not inside:
+			overflow_count += 1
+			check(false, "visible solid %s exceeds collider %s: vis=%s col=%s" % [cname, cname, str(va), str(ca)])
+	check(overflow_count == 0, "all solid plaza geometry fits strictly inside original colliders (overflows=%d)" % overflow_count)
+
+	# Real 3D physics raycast vs visible triangle intersection on the Alba Relay (base, ribs, core, rings)
+	var space := enc.get_world_3d().direct_space_state
+	var relay_nodes: Array[MeshInstance3D] = enc.plaza_art.get_relay_mesh_nodes()
+	check(relay_nodes.size() >= 4, "relay visible mesh nodes exposed for ray audit (%d)" % relay_nodes.size())
+	var relay_mismatch := 0
+	var relay_hits := 0
+	for ry: float in [0.12, 0.33, 0.60, 1.15, 1.90, 2.48]:
+		for rx: float in [0.0, 0.20, 0.45, 0.72, 0.80, 0.95, 1.25]:
+			var p_from: Vector3 = enc.to_global(Vector3(rx, ry, 1.2))
+			var p_to: Vector3 = enc.to_global(Vector3(rx, ry, -4.4))
+			var vis_hit: bool = _ray_hits_mesh_nodes(p_from, p_to, relay_nodes)
+			var q := PhysicsRayQueryParameters3D.create(p_from, p_to, 1)
+			var phys_res: Dictionary = space.intersect_ray(q)
+			var phys_hit: bool = not phys_res.is_empty()
+			if vis_hit:
+				relay_hits += 1
+			if vis_hit and not phys_hit:
+				relay_mismatch += 1
+				check(false, "Relay ray at x=%.2f y=%.2f hit visible mesh without hitting RelayCol!" % [rx, ry])
+			if rx >= 0.80:
+				check(not vis_hit and not phys_hit, "Relay ray outside collider (x=%.2f y=%.2f) misses BOTH visible mesh and RelayCol" % [rx, ry])
+	# Diagonal rays brushing RelayCol corners at base height
+	for diag_r: float in [0.68, 0.82]:
+		var d_from: Vector3 = enc.to_global(Vector3(diag_r, 0.14, -1.6 + 2.5))
+		var d_to: Vector3 = enc.to_global(Vector3(diag_r, 0.14, -1.6 - 2.5))
+		var d_vis: bool = _ray_hits_mesh_nodes(d_from, d_to, relay_nodes)
+		var d_phys: bool = not space.intersect_ray(PhysicsRayQueryParameters3D.create(d_from, d_to, 1)).is_empty()
+		if d_vis and not d_phys:
+			relay_mismatch += 1
+	check(relay_hits >= 12 and relay_mismatch == 0, "Relay visible-vs-collider 3D raycast audit passed (vis_hits=%d, mismatches=%d)" % [relay_hits, relay_mismatch])
+
+	# Verify PillarCol0 and DiagnosticPedestalCol physics ray boundaries align with visual bounds
+	var p0_in: bool = not space.intersect_ray(PhysicsRayQueryParameters3D.create(enc.to_global(Vector3(-5.2 + 0.68, 1.0, -1.5)), enc.to_global(Vector3(-5.2 + 0.68, 1.0, -5.5)), 1)).is_empty()
+	var p0_out: bool = not space.intersect_ray(PhysicsRayQueryParameters3D.create(enc.to_global(Vector3(-5.2 + 0.80, 1.0, -1.5)), enc.to_global(Vector3(-5.2 + 0.80, 1.0, -5.5)), 1)).is_empty()
+	check(p0_in and not p0_out, "PillarCol0 raycast boundary matches visual half-extent (0.725m)")
+	var ped_in: bool = not space.intersect_ray(PhysicsRayQueryParameters3D.create(enc.to_global(Vector3(-1.35 + 0.25, 0.60, 2.6)), enc.to_global(Vector3(-1.35 + 0.25, 0.60, 0.4)), 1)).is_empty()
+	var ped_out: bool = not space.intersect_ray(PhysicsRayQueryParameters3D.create(enc.to_global(Vector3(-1.35 + 0.35, 0.60, 2.6)), enc.to_global(Vector3(-1.35 + 0.35, 0.60, 0.4)), 1)).is_empty()
+	check(ped_in and not ped_out, "DiagnosticPedestalCol raycast boundary matches visual half-extent (0.29m)")
+
+
+func _verify_deformed_vertex_grounding_all_lods(enc: Node3D, dt: float) -> void:
+	## Audits 100% of active-LOD deformed (LBS-skinned) vertices against vertical rays
+	## onto the visible pavement/medallion across full animation transitions in LOD0, LOD1, LOD2.
+	var med_pos: Vector3 = enc.to_global(enc.CITIZEN_POS)
+	var med_y0: float = enc.plaza_art.raycast_visible_floor_y(med_pos)
+	check(med_y0 >= 0.038 and med_y0 <= 0.048, "vertical ray hits raised central medallion top under Elian (y=%.4fm)" % med_y0)
+	check(enc.plaza_art.get_walkable_floor_triangle_count() >= 40, "visible floor triangle cache populated (%d tris)" % enc.plaza_art.get_walkable_floor_triangle_count())
+
+	var worst_pen: float = 0.0
+	var worst_clr: float = 0.0
+	var total_samples: int = 0
+	var saved_k_pos: Vector3 = enc.kael.global_position
+	var saved_v_pos: Vector3 = enc.vesper.global_position
+
+	for lv in range(3):
+		enc.kael.rig_ctrl.select_lod(lv)
+		enc.vesper.rig_ctrl.select_lod(lv)
+		enc.citizen_rig.select_lod(lv)
+		enc.plaza_art.detail_batch_node.visible = (lv < 2)
+		var med_y_lv: float = enc.plaza_art.raycast_visible_floor_y(med_pos)
+		check(is_equal_approx(med_y_lv, med_y0), "medallion visible floor height LOD-invariant at LOD%d (%.4f vs %.4f)" % [lv, med_y_lv, med_y0])
+
+		# 1) Elian full transitions on raised medallion: idle -> crouch -> cheer -> idle
+		enc.citizen_rig.reset_pose()
+		for pose_step: Array in [["idle", 0.15, false], ["crouch", 0.45, false], ["cheer", 0.35, true], ["idle", 0.45, false]]:
+			var mode_s: String = str(pose_step[0])
+			var dur: float = float(pose_step[1])
+			var is_hop: bool = bool(pose_step[2])
+			var n_steps: int = maxi(2, ceili(dur * float(hz)))
+			var mid_step: int = n_steps / 2
+			for s in range(n_steps):
+				enc.citizen_rig.step_animation(dt, mode_s, 0.0, false)
+				if s == mid_step or s == n_steps - 1:
+					var aud: Dictionary = enc.citizen_rig.compute_exact_skinned_ground_audit()
+					total_samples += 1
+					var pen: float = float(aud.max_penetration_m)
+					var clr: float = float(aud.min_clearance_m)
+					worst_pen = maxf(worst_pen, pen)
+					if not is_hop:
+						worst_clr = maxf(worst_clr, clr)
+					check(pen <= 0.004, "Elian LOD%d %s zero medallion penetration (pen=%.4fm vis_y=%.4f min_v=%.4f)" % [lv, mode_s, pen, float(aud.visible_floor_y), float(aud.min_vertex_world_y)])
+					if not is_hop:
+						check(clr >= -0.004 and clr <= 0.020, "Elian LOD%d %s grounded flush on medallion (clr=%.4fm)" % [lv, mode_s, clr])
+
+		# 2) Kael & Vesper full transitions across medallion edge & courtyard:
+		#    sabotage -> alert -> chase (moving + telegraph) -> retreat -> defeated
+		var test_spots := [enc.to_global(Vector3(-2.35, 0.0, -3.2)), enc.to_global(Vector3(3.15, 0.0, -0.6))]
+		for actor_idx in range(2):
+			var actor: CharacterBody3D = enc.kael if actor_idx == 0 else enc.vesper
+			var aname: String = actor.display_name
+			actor.global_position = test_spots[actor_idx]
+			actor.rig_ctrl.reset_pose()
+			var seq := [
+				["sabotage", 0.0, false, 0.15],
+				["alert", 0.0, false, 0.25],
+				["chase", 2.4, false, 0.35],
+				["chase", 0.6, true, 0.30],
+				["retreat", 2.8, false, 0.30],
+				["defeated", 0.0, false, 0.60],
+			]
+			for st_item: Array in seq:
+				var pm: String = str(st_item[0])
+				var spd: float = float(st_item[1])
+				var tlg: bool = bool(st_item[2])
+				var dur: float = float(st_item[3])
+				var n_steps: int = maxi(2, ceili(dur * float(hz)))
+				var mid_step: int = n_steps / 2
+				for s in range(n_steps):
+					actor.rig_ctrl.step_animation(dt, pm, spd, tlg)
+					if s == mid_step or s == n_steps - 1:
+						var aud: Dictionary = actor.compute_exact_skinned_ground_audit()
+						total_samples += 1
+						var pen: float = float(aud.max_penetration_m)
+						var clr: float = float(aud.min_clearance_m)
+						worst_pen = maxf(worst_pen, pen)
+						worst_clr = maxf(worst_clr, clr)
+						check(pen <= 0.004, "%s LOD%d %s zero pavement penetration (pen=%.4fm vis_y=%.4f min_v=%.4f)" % [aname, lv, pm, pen, float(aud.visible_floor_y), float(aud.min_vertex_world_y)])
+						check(clr >= -0.004 and clr <= 0.025, "%s LOD%d %s grounded on visible pavement (clr=%.4fm)" % [aname, lv, pm, clr])
+
+	# Restore LOD0 & spawn positions cleanly
+	enc.kael.global_position = saved_k_pos
+	enc.vesper.global_position = saved_v_pos
+	enc.kael.rig_ctrl.select_lod(0)
+	enc.vesper.rig_ctrl.select_lod(0)
+	enc.citizen_rig.select_lod(0)
+	enc.plaza_art.detail_batch_node.visible = true
+	enc.reset_encounter_state()
+	print("GROUND_AUDIT [%dHz] samples=%d worst_penetration=%.4fm worst_clearance=%.4fm (all 3 LODs, full transitions)" % [hz, total_samples, worst_pen, worst_clr])
+
+
 func _run() -> void:
 	var enc: Node3D = load("res://scenes/aurora_grey_veil_encounter.tscn").instantiate()
 	var player := _make_player(enc.PLAYER_SPAWN)
@@ -93,16 +307,94 @@ func _run() -> void:
 	var dt: float = 1.0 / float(hz)
 
 	# ------------------------------------------------------------------
-	# 1. Compatibility, geometry budget, villain identities, audio guards
-	# ------------------------------------------------------------------
+	# 1. Compatibility, full-scene Active vs Max PBR budget (incl. real Player & VFX/halos),
+	#    53-bone rigged characters, shared materials & LOD
 	check(enc.find_children("*", "Light3D", true, false).is_empty(), "zero dynamic Light3D in encounter")
 	for mi: MeshInstance3D in enc.find_children("*", "MeshInstance3D", true, false):
 		check(mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "shadowless mesh " + mi.name)
-	check(enc.triangle_count > 500 and enc.triangle_count <= 3500, "encounter triangles <= 3500 (got %d)" % enc.triangle_count)
-	check(enc.kael != null and enc.vesper != null, "both Velo Gris villains created")
+
+	# Measure full scene WITH real player avatar (explorer-lod.glb) + active VFX vs theoretical max at LOD0 & LOD2
+	var demo_probe: Node3D = load("res://scenes/aurora_grey_veil_demo.tscn").instantiate()
+	root.add_child(demo_probe)
+	await wait_ticks(0.05)
+	demo_probe.avatar.position = Vector3(0.0, 0.08, 4.0)
+	demo_probe.encounter.kael.rig_ctrl.select_lod(0)
+	demo_probe.encounter.vesper.rig_ctrl.select_lod(0)
+	demo_probe.encounter.citizen_rig.select_lod(0)
+	demo_probe.encounter.plaza_art.detail_batch_node.visible = true
+	var demo_budget_disc: Dictionary = demo_probe.encounter.get_art_budget_report(demo_probe.avatar)
+	# Activate combat inside arena range with live shield + pulse + telegraph to measure active combat budget at LOD0
+	demo_probe.encounter.activate_external(demo_probe.avatar)
+	for i in range(ceili(1.05 * float(hz))):
+		demo_probe.encounter.step_encounter(dt, demo_probe.avatar)
+	demo_probe.encounter.cast_arcane_shield()
+	demo_probe.encounter.cast_energy_pulse(Vector3.FORWARD)
+	demo_probe.encounter.kael.telegraph_active = true
+	demo_probe.encounter.kael._animate_pose(dt, 0.0)
+	demo_probe.encounter.kael.rig_ctrl.select_lod(0)
+	demo_probe.encounter.vesper.rig_ctrl.select_lod(0)
+	demo_probe.encounter.citizen_rig.select_lod(0)
+	demo_probe.encounter.plaza_art.detail_batch_node.visible = true
+	var demo_budget_combat: Dictionary = demo_probe.encounter.get_art_budget_report(demo_probe.avatar)
+	check(int(demo_budget_combat.vfx_active_tris) > 0 and int(demo_budget_combat.halos_active_tris) > 0, "active combat budget includes live VFX (%d tris) and attack telegraph halo (%d tris)" % [int(demo_budget_combat.vfx_active_tris), int(demo_budget_combat.halos_active_tris)])
+	# Also measure LOD2 full-scene active budget with player
+	demo_probe.encounter.kael.rig_ctrl.select_lod(2)
+	demo_probe.encounter.vesper.rig_ctrl.select_lod(2)
+	demo_probe.encounter.citizen_rig.select_lod(2)
+	demo_probe.encounter.plaza_art.detail_batch_node.visible = false
+	var demo_budget_lod2: Dictionary = demo_probe.encounter.get_art_budget_report(demo_probe.avatar)
+	demo_probe.queue_free()
+	await wait_ticks(0.05)
+
+	var budget: Dictionary = enc.get_art_budget_report()
+	check(int(budget.plaza_lod0_tris) > 800 and int(budget.plaza_lod0_tris) <= int(budget.cap_plaza_lod0_tris), "plaza LOD0 triangles within explicit cap <= %d (got %d)" % [int(budget.cap_plaza_lod0_tris), int(budget.plaza_lod0_tris)])
+	check(int(budget.plaza_lod1_tris) < int(budget.plaza_lod0_tris), "plaza far LOD reduces triangles (%d -> %d)" % [int(budget.plaza_lod0_tris), int(budget.plaza_lod1_tris)])
+	check(int(budget.enc_active_tris) <= int(budget.cap_enc_lod0_active_tris), "encounter LOD0 active tris within cap <= %d (got %d)" % [int(budget.cap_enc_lod0_active_tris), int(budget.enc_active_tris)])
+	check(int(budget.enc_max_tris) <= int(budget.cap_enc_lod0_max_tris), "encounter LOD0 theoretical max tris within cap <= %d (got %d)" % [int(budget.cap_enc_lod0_max_tris), int(budget.enc_max_tris)])
+	check(int(demo_budget_disc.player_active_tris) >= 9000, "full-scene audit includes real player avatar (%d tris)" % int(demo_budget_disc.player_active_tris))
+	check(int(demo_budget_combat.scene_active_tris) <= int(demo_budget_combat.cap_scene_lod0_active_tris), "full-scene active combat (incl. player+active VFX/halos) <= %d (got %d)" % [int(demo_budget_combat.cap_scene_lod0_active_tris), int(demo_budget_combat.scene_active_tris)])
+	check(int(demo_budget_combat.scene_max_tris) <= int(demo_budget_combat.cap_scene_lod0_max_tris), "full-scene theoretical max (incl. player+ALL VFX/halos ON) <= %d (got %d)" % [int(demo_budget_combat.cap_scene_lod0_max_tris), int(demo_budget_combat.scene_max_tris)])
+	check(int(demo_budget_combat.scene_max_tris) > int(demo_budget_combat.scene_active_tris), "theoretical max (%d) cleanly distinguished above active combat (%d)" % [int(demo_budget_combat.scene_max_tris), int(demo_budget_combat.scene_active_tris)])
+	check(int(demo_budget_lod2.enc_active_tris) <= int(demo_budget_lod2.cap_enc_lod2_active_tris) and int(demo_budget_lod2.scene_active_tris) <= int(demo_budget_lod2.cap_scene_lod2_active_tris), "LOD2 active budget bounded (enc=%d, scene=%d)" % [int(demo_budget_lod2.enc_active_tris), int(demo_budget_lod2.scene_active_tris)])
+	check(int(demo_budget_combat.scene_max_verts) <= int(demo_budget_combat.cap_scene_lod0_max_verts), "full-scene max vertices within explicit cap <= %d (got %d)" % [int(demo_budget_combat.cap_scene_lod0_max_verts), int(demo_budget_combat.scene_max_verts)])
+	check(int(demo_budget_combat.scene_active_surfs) <= int(demo_budget_combat.cap_scene_active_surfaces) and int(demo_budget_combat.scene_max_surfs) <= int(demo_budget_combat.cap_scene_max_surfaces), "full-scene active (%d) and max (%d) surfaces within caps" % [int(demo_budget_combat.scene_active_surfs), int(demo_budget_combat.scene_max_surfs)])
+	check(str(budget.body_lod_note) == "index_only_shared_vertex_buffer", "explicitly documents index-only body LODs (no false vertex memory savings)")
+	check(int(budget.plaza_shared_materials) <= 10 and int(budget.rig_shared_materials) <= 10, "shared PBR material palettes stay compact")
+	check(enc.kael != null and enc.vesper != null and enc.citizen_rig != null, "Kael, Vesper, and Elian rigged characters created")
 	check(enc.kael.display_name == "Kael" and enc.vesper.display_name == "Vesper", "distinct villain names")
 	check(enc.kael.max_hp != enc.vesper.max_hp and enc.kael.preferred_range < enc.vesper.preferred_range, "distinct villain stats and preferred ranges")
 	check(enc.kael.visor_color != enc.vesper.visor_color and enc.kael.personality_note != enc.vesper.personality_note, "distinct villain identities")
+	check(is_equal_approx(enc.kael.windup_duration, 0.55) and is_equal_approx(enc.vesper.windup_duration, 0.65), "attack telegraph timings preserved (Kael=0.55s, Vesper=0.65s)")
+	for rig_node: Node3D in [enc.kael.rig_ctrl, enc.vesper.rig_ctrl, enc.citizen_rig]:
+		check(rig_node.skeleton != null and rig_node.skeleton.get_bone_count() == 53, "%s uses 53-bone natural humanoid skeleton" % rig_node.name)
+		check(rig_node.animation != null and rig_node.animation.has_animation("Idle") and rig_node.animation.has_animation("Walk") and rig_node.animation.has_animation("Jog_Fwd"), "%s has Idle/Walk/Jog_Fwd clips" % rig_node.name)
+		check(rig_node.lod_triangle_counts[0] > rig_node.lod_triangle_counts[1] and rig_node.lod_triangle_counts[1] > rig_node.lod_triangle_counts[2], "%s LODs strictly decrease (%s)" % [rig_node.name, str(rig_node.lod_triangle_counts)])
+		check(rig_node.lod_triangle_counts[2] <= 1900, "%s far LOD2 <= 1900 tris (got %d)" % [rig_node.name, rig_node.lod_triangle_counts[2]])
+		check(rig_node.body_mat.normal_enabled and rig_node.body_mat.normal_texture != null, "%s body uses PBR normal map" % rig_node.name)
+	# Verify distance LOD switching + hysteresis for characters and plaza
+	enc.update_art_lod(enc.to_global(Vector3(0.0, 1.5, 1.5)))
+	check(enc.citizen_rig.selected_level == 0 and enc.plaza_art.detail_visible, "close camera selects LOD0 + plaza detail")
+	enc.update_art_lod(enc.to_global(Vector3(0.0, 1.5, 10.5)))
+	check(enc.citizen_rig.selected_level == 1, "mid camera selects character LOD1")
+	enc.update_art_lod(enc.to_global(Vector3(0.0, 2.0, 24.0)))
+	check(enc.citizen_rig.selected_level == 2 and not enc.plaza_art.detail_visible, "far camera selects character LOD2 and hides plaza fine detail")
+	enc.update_art_lod(enc.to_global(Vector3(0.0, 1.5, 1.5)))
+	check(enc.citizen_rig.selected_level == 0 and enc.plaza_art.detail_visible, "returning close restores LOD0 + plaza detail")
+
+	# Audit visible geometry vs original colliders (AABB containment + 3D physics raycasts)
+	_verify_visible_vs_colliders(enc)
+
+	# Full-mesh deformed-vertex + vertical-ray grounding audit across ALL 3 LODs and full transitions
+	_verify_deformed_vertex_grounding_all_lods(enc, dt)
+
+	# Baseline standing skeletal height & floor contact check (zero floor sinking)
+	enc.step_encounter(dt, player)
+	var kael_stand: Dictionary = enc.kael.get_pose_metrics()
+	var vesper_stand: Dictionary = enc.vesper.get_pose_metrics()
+	var elian_stand: Dictionary = enc.citizen_rig.get_pose_metrics()
+	check(float(kael_stand.min_support_y) >= -0.005 and float(kael_stand.min_support_y) <= 0.025, "Kael standing grounded flush on visible pavement (clr=%.4f)" % float(kael_stand.min_support_y))
+	check(float(vesper_stand.min_support_y) >= -0.005 and float(vesper_stand.min_support_y) <= 0.025, "Vesper standing grounded flush on visible pavement (clr=%.4f)" % float(vesper_stand.min_support_y))
+	check(float(elian_stand.min_support_y) >= -0.005 and float(elian_stand.min_support_y) <= 0.025, "Elian standing grounded flush on visible medallion (clr=%.4f)" % float(elian_stand.min_support_y))
 
 	var aud: Node3D = enc.audio
 	check(is_instance_valid(aud) and not aud.audible_output, "headless default has no real audio output")
@@ -316,6 +608,8 @@ func _run() -> void:
 	check(enc.activate_external(player), "activate real-control victory run")
 	var used_dash_v: bool = false
 	var used_shield_v: bool = false
+	var saw_telegraph_visual: bool = false
+	var elian_crouch_sample: Dictionary = {}
 	var max_combat_steps: int = ceili(36.0 * float(hz))
 	for step_i in range(max_combat_steps):
 		if enc.phase in ["victory", "defeat"]:
@@ -334,6 +628,13 @@ func _run() -> void:
 			move_v = Vector3.ZERO
 
 		if enc.phase == "combat":
+			# Capture live telegraph visual check (ring visible + high-contrast visor boost)
+			for vv: CharacterBody3D in [enc.kael, enc.vesper]:
+				if vv.telegraph_active and vv.telegraph_ring.visible and vv.visor_mat.emission_energy_multiplier >= 1.9:
+					saw_telegraph_visual = true
+			# Capture settled Elian crouch pose sample during combat
+			if elian_crouch_sample.is_empty() and step_i > ceili(2.4 * float(hz)):
+				elian_crouch_sample = enc.citizen_rig.get_pose_metrics()
 			# Use real arcane shield whenever off cooldown and a villain is telegraphing or shooting
 			if enc.shield_cd <= 0.0 and enc.player_energy >= enc.SHIELD_COST and (enc.kael.telegraph_active or enc.vesper.telegraph_active or not used_shield_v):
 				if enc.cast_arcane_shield():
@@ -350,17 +651,38 @@ func _run() -> void:
 
 		_step_player_and_encounter(enc, player, move_v, 4.4, dt)
 
-	# Let kneel animation settle for 0.45 s
-	for i in range(ceili(0.45 * float(hz))):
+	# Let skeletal one-knee containment kneel settle for 0.65 s
+	for i in range(ceili(0.65 * float(hz))):
 		enc.step_encounter(dt, player)
 
 	check(enc.phase == "victory" and enc.outcome == "victory", "real-control combat ends in victory (phase=%s, kael=%.0f, vesper=%.0f, p_hp=%.0f, c_hp=%.0f)" % [enc.phase, enc.kael.hp, enc.vesper.hp, enc.player_hp, enc.citizen_hp])
 	check(enc.hits_landed >= 8 and enc.pulses_fired >= 8, "victory achieved via real energy pulses (pulses=%d hits=%d)" % [enc.pulses_fired, enc.hits_landed])
 	check(used_shield_v and used_dash_v, "shield and dash both exercised in real combat")
+	check(saw_telegraph_visual, "observed live attack telegraph ring & visor intensity boost during combat")
 	check(enc.blocks_count >= 1, "arcane shield organically blocked >=1 real villain projectile (blocks=%d)" % enc.blocks_count)
 	check(enc.kael.visited_states.alert and enc.kael.visited_states.chase and enc.kael.visited_states.retreat and enc.kael.visited_states.defeated, "Kael traversed alert/chase/retreat/defeated organically")
 	check(enc.vesper.visited_states.alert and enc.vesper.visited_states.chase and enc.vesper.visited_states.retreat and enc.vesper.visited_states.defeated, "Vesper traversed alert/chase/retreat/defeated organically")
-	check(enc.kael.visual_root.position.y < -0.22 and enc.vesper.visual_root.position.y < -0.22, "defeated villains kneel in containment")
+
+	# Grounded skeletal pose verification (hip/knee/ankle flexion, ZERO floor sinking!)
+	check(not elian_crouch_sample.is_empty(), "captured Elian protective crouch pose during combat")
+	if not elian_crouch_sample.is_empty():
+		var elian_drop: float = float(elian_stand.head_y) - float(elian_crouch_sample.head_y)
+		check(elian_drop >= 0.14, "Elian protective crouch lowers head naturally (drop=%.3fm)" % elian_drop)
+		check(float(elian_crouch_sample.hip_bend_l) > 0.45 and float(elian_crouch_sample.knee_bend_l) < -0.85 and float(elian_crouch_sample.ankle_bend_l) > 0.35, "Elian crouch uses real hip/knee/ankle joints (hip=%.2f knee=%.2f ankle=%.2f)" % [float(elian_crouch_sample.hip_bend_l), float(elian_crouch_sample.knee_bend_l), float(elian_crouch_sample.ankle_bend_l)])
+		check(float(elian_crouch_sample.min_support_y) >= -0.015 and float(elian_crouch_sample.min_support_y) <= 0.04, "Elian crouch stays grounded on floor without sinking (min_y=%.3f)" % float(elian_crouch_sample.min_support_y))
+
+	var kael_def: Dictionary = enc.kael.get_pose_metrics()
+	var vesper_def: Dictionary = enc.vesper.get_pose_metrics()
+	check(is_zero_approx(enc.kael.visual_root.position.y) and is_zero_approx(enc.vesper.visual_root.position.y), "defeated villains no longer sink visual_root below floor")
+	for pair: Array in [["Kael", kael_stand, kael_def], ["Vesper", vesper_stand, vesper_def]]:
+		var nm: String = str(pair[0])
+		var st_m: Dictionary = pair[1]
+		var df_m: Dictionary = pair[2]
+		var h_drop: float = float(st_m.head_y) - float(df_m.head_y)
+		var p_drop: float = float(st_m.pelvis_y) - float(df_m.pelvis_y)
+		check(h_drop >= 0.28 and p_drop >= 0.20, "%s defeated kneel lowers head & pelvis naturally (head_drop=%.3f pelvis_drop=%.3f)" % [nm, h_drop, p_drop])
+		check(float(df_m.hip_bend_r) > 0.85 and float(df_m.knee_bend_r) < -1.0 and float(df_m.knee_bend_l) < -1.0 and float(df_m.ankle_bend_r) > 0.15, "%s defeated kneel bends hip/knee/ankle joints (hip_r=%.2f knee_r=%.2f knee_l=%.2f ankle_r=%.2f)" % [nm, float(df_m.hip_bend_r), float(df_m.knee_bend_r), float(df_m.knee_bend_l), float(df_m.ankle_bend_r)])
+		check(float(df_m.min_support_y) >= -0.015 and float(df_m.min_support_y) <= 0.04, "%s defeated kneel rests naturally on floor without sinking (min_y=%.3f)" % [nm, float(df_m.min_support_y)])
 	check(enc.kael.containment_ring.visible and enc.vesper.containment_ring.visible, "containment rings visible on victory")
 
 	# ------------------------------------------------------------------
@@ -402,9 +724,20 @@ func _run() -> void:
 	check(enc.phase == "defeat" and enc.outcome == "defeat" and enc.defeat_reason == "citizen_lost", "Vesper's real projectiles organically trigger defeat (citizen_lost): got phase=%s reason=%s p_hp=%.1f c_hp=%.1f" % [enc.phase, enc.defeat_reason, enc.player_hp, enc.citizen_hp])
 	check(enc.citizen_hp <= 0.0 and enc.player_hp > 0.0, "citizen_lost occurred with player alive while Elian fell")
 
-	print("GREY_VEIL_BUDGET [%dHz] tris=%d surfs=%d kael_tris=%d vesper_tris=%d max_vfx_pool=%d obs_blocks=%d" % [
-		hz, enc.triangle_count, enc.surface_count, enc.kael.model_triangles, enc.vesper.model_triangles,
-		enc.PROJECTILE_POOL_SIZE + enc.RING_POOL_SIZE, enc.obstacle_blocks_count
+	var final_budget: Dictionary = enc.get_art_budget_report()
+	print("GREY_VEIL_BUDGET [%dHz] plaza=%d/%d kael=%s vesper=%s elian=%s player=%d vfx=%d/%d halos=%d/%d | enc_active=%d enc_max=%d | scene_active_disc=%d scene_active_combat=%d scene_lod2_active=%d scene_max=%d | scene_verts=%d/%d(%s) surfs_active=%d surfs_max=%d desktop_anim_usec=%.1f(K=%.1f,V=%.1f,E=%.1f)" % [
+		hz, int(final_budget.plaza_lod0_tris), int(final_budget.plaza_lod1_tris),
+		str(final_budget.kael_lods), str(final_budget.vesper_lods), str(final_budget.elian_lods),
+		int(demo_budget_combat.player_active_tris),
+		int(demo_budget_combat.vfx_active_tris), int(demo_budget_combat.vfx_max_tris),
+		int(demo_budget_combat.halos_active_tris), int(demo_budget_combat.halos_max_tris),
+		int(demo_budget_disc.enc_active_tris), int(demo_budget_combat.enc_max_tris),
+		int(demo_budget_disc.scene_active_tris), int(demo_budget_combat.scene_active_tris),
+		int(demo_budget_lod2.scene_active_tris), int(demo_budget_combat.scene_max_tris),
+		int(demo_budget_combat.scene_active_verts), int(demo_budget_combat.scene_max_verts), str(final_budget.body_lod_note),
+		int(demo_budget_combat.scene_active_surfs), int(demo_budget_combat.scene_max_surfs),
+		float(final_budget.avg_anim_usec_total), float(final_budget.avg_anim_usec_kael),
+		float(final_budget.avg_anim_usec_vesper), float(final_budget.avg_anim_usec_elian),
 	])
 	var status := "PASS" if failures == 0 else "FAIL"
 	print("%s grey_veil_encounter_smoke [%dHz]: checks=%d failures=%d (desktop headless; no Android FPS measurement)" % [status, hz, checks, failures])

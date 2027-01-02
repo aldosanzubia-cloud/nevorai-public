@@ -15,6 +15,30 @@
     "bytes": 3764,
     "sha256": "67534814281acb82a850bd10d175330d7df2da28fb646b4d90b71e4c1768b023"
   },
+  "docs/screenshots/velo_gris_v63_compare_characters.png": {
+    "bytes": 396671,
+    "sha256": "cc3e461c3afdf1f088f28334373810afa419ea801df9b57ffd4061a177252270"
+  },
+  "docs/screenshots/velo_gris_v63_compare_combat.png": {
+    "bytes": 421348,
+    "sha256": "5569bb0f975dcfd20570f99eaac8d64f72cac7f3be7aa5ff718f83c72395a0aa"
+  },
+  "docs/screenshots/velo_gris_v63_compare_mobile.png": {
+    "bytes": 366156,
+    "sha256": "edec5120ca8ece1b7d499882507a27c48000b2895294ca325335cf2aaf236aab"
+  },
+  "docs/screenshots/velo_gris_v63_compare_plaza.png": {
+    "bytes": 386479,
+    "sha256": "bc796127eb2dca07c349a5dd62b58b2feb0976ad53e7e0897f1c33a4c91a1507"
+  },
+  "docs/screenshots/velo_gris_v64_grounded_poses.png": {
+    "bytes": 539481,
+    "sha256": "cf9c66760c84774c9be61f69e6bd05a02e32db259f783b6fe7b84c987886f207"
+  },
+  "docs/screenshots/velo_gris_v64_lod_grayscale_740x360.png": {
+    "bytes": 1448791,
+    "sha256": "14c90a2b73dbce269709e03d87b0343e99063cfb73bfc3e9cf00dd429ac95b8e"
+  },
   "native/aurora-pilot/README.md": {
     "bytes": 15810,
     "sha256": "40850caa6e3c279179ac95db7411ceb2d56cfa1b86d1e63d4f76f6414166b183"
@@ -1048,8 +1072,8 @@
     "sha256": "03c89c18072dddd4a3bd3b5bc8b1db5f41405ca48890a8cbd93aa0c4048b76df"
   },
   "native/aurora-pilot/scripts/aurora_grey_veil_encounter.gd": {
-    "bytes": 43459,
-    "sha256": "5474d1e49e4ce06c68177aad2359f2bdece9707d7f894f5dc9679ebd4a509117"
+    "bytes": 45942,
+    "sha256": "57c5e30ba2d7a773d72e66a2f62d6c869836175b8cf4dce1d0f686f9c98fcf41"
   },
   "native/aurora-pilot/scripts/aurora_grey_veil_encounter.gd.uid": {
     "bytes": 19,
@@ -1063,9 +1087,25 @@
     "bytes": 20,
     "sha256": "5a264da2c748578b4a78366ca3ac3b03f63f78096a14d9e8ab05dd1f865ecff7"
   },
+  "native/aurora-pilot/scripts/aurora_grey_veil_plaza_art.gd": {
+    "bytes": 29621,
+    "sha256": "3dc90a455f07094ff5c2acb666c081c3e9a41023f467db2d80e3115958b6f34b"
+  },
+  "native/aurora-pilot/scripts/aurora_grey_veil_plaza_art.gd.uid": {
+    "bytes": 20,
+    "sha256": "e3b2b3bd2aa8707701ebfae3b184cdbc2eb79b8ae55c0d0f3ec843953f28de28"
+  },
+  "native/aurora-pilot/scripts/aurora_grey_veil_rig.gd": {
+    "bytes": 51231,
+    "sha256": "cc091ba0abcb8ae60c68e788a1a38d8419192c165163368cd4c4e959b1dc1e2c"
+  },
+  "native/aurora-pilot/scripts/aurora_grey_veil_rig.gd.uid": {
+    "bytes": 20,
+    "sha256": "f6b74b9129821e6ceef914d9e29b8982068ca5c6abf3487963c3aa45eb794747"
+  },
   "native/aurora-pilot/scripts/aurora_grey_veil_villain.gd": {
-    "bytes": 24825,
-    "sha256": "6242610fe7001ef4026b3fc6065363b39bd7b04bb256ee4df5f0321571880938"
+    "bytes": 17036,
+    "sha256": "9768fb66717d015c56f18be68880d47f6e500e10b4437e0ecdc86f843306f5fb"
   },
   "native/aurora-pilot/scripts/aurora_grey_veil_villain.gd.uid": {
     "bytes": 20,
@@ -1716,8 +1756,8 @@
     "sha256": "148ac5c67d7404487c507e8a427fc09071fc649f871a99164d005af713f16c30"
   },
   "native/aurora-pilot/tests/grey_veil_encounter_smoke.gd": {
-    "bytes": 24857,
-    "sha256": "578854cd239d856ffe47a41f27c56b066431fab7be0c64f516e508cda1d003d3"
+    "bytes": 48216,
+    "sha256": "66789f7fc3f6c084c344cd1c687f8643564577c7b4cca33c6596f8a3b7a468e3"
   },
   "native/aurora-pilot/tests/grey_veil_encounter_smoke.gd.uid": {
     "bytes": 20,
