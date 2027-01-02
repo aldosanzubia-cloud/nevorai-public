@@ -60,6 +60,7 @@ var contact_shadow: MeshInstance3D
 
 var _bone_ids: Dictionary = {}
 var _bone_rest_inv: Dictionary = {}
+var _bone_local_right: Dictionary = {}
 var _gesture_blend: Dictionary = {}
 var _current_clip: String = ""
 var _anim_time: float = 0.0
@@ -67,16 +68,43 @@ var _hit_flash_active: bool = false
 var last_pose_mode: String = "idle"
 var last_anim_usec: int = 0
 var total_anim_usec: int = 0
+var total_anim_clip_usec: int = 0
+var total_ground_skin_usec: int = 0
+var total_ground_ray_usec: int = 0
 var anim_sample_count: int = 0
+var ground_cache_hits: int = 0
+var ground_cache_misses: int = 0
 
 var floor_sampler: Callable = Callable()
 var _body_mesh_idx: int = -1
 var _skin_bind_skel_idx: PackedInt32Array = PackedInt32Array()
 var _skin_bind_poses: Array[Transform3D] = []
 var _support_bind_ids: PackedInt32Array = PackedInt32Array()
-var _lod_support_verts: Array = [[], [], []] # per LOD: Array of [pos: Vector3, b0, w0, b1, w1, b2, w2, b3, w3]
+var _contact_bone_ids: PackedInt32Array = PackedInt32Array()
+var _lod_pos: Array = [PackedVector3Array(), PackedVector3Array(), PackedVector3Array()]
+var _lod_b0: Array = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+var _lod_b1: Array = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+var _lod_b2: Array = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+var _lod_b3: Array = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+var _lod_w0: Array = [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
+var _lod_w1: Array = [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
+var _lod_w2: Array = [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
+var _lod_w3: Array = [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
 var _last_min_vertex_world_y: float = 0.0
 var _last_visible_floor_y: float = 0.0
+
+var _gcache_valid: bool = false
+var _gcache_floor_key: int = -1
+var _gcache_uniform_floor: bool = false
+var _gcache_lod: int = -1
+var _gcache_pos: Vector3 = Vector3.ZERO
+var _gcache_yaw: float = 0.0
+var _gcache_basis: Basis = Basis.IDENTITY
+var _gcache_extra_lift: float = 0.0
+var _gcache_bone_origins: PackedVector3Array = PackedVector3Array()
+var _gcache_bone_up: PackedVector3Array = PackedVector3Array()
+var _gcache_support_poses: Array[Transform3D] = []
+var _deformed_pw_cache: PackedVector3Array = PackedVector3Array()
 
 
 static func _get_shared_materials() -> Dictionary:
@@ -275,12 +303,23 @@ func setup(role_name: String, accent_color: Color) -> bool:
 	if not _ensure_local_loops():
 		return false
 
-	# Cache frequently animated bone indices & inverse rest bases for canonical-axis bending
+	# Cache frequently animated bone indices, inverse rest bases & canonical local +X axes once
 	for bname: String in ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "head", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "hand_r", "thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r", "ball_l", "ball_r"]:
 		var bidx := skeleton.find_bone(bname)
 		_bone_ids[bname] = bidx
 		if bidx >= 0:
-			_bone_rest_inv[bname] = skeleton.get_bone_global_rest(bidx).basis.inverse()
+			var r_inv := skeleton.get_bone_global_rest(bidx).basis.inverse()
+			_bone_rest_inv[bname] = r_inv
+			_bone_local_right[bname] = (r_inv * Vector3.RIGHT).normalized()
+
+	var cb_list: Array[int] = []
+	for cname: String in ["foot_l", "foot_r", "ball_l", "ball_r", "calf_l", "calf_r"]:
+		var ci: int = int(_bone_ids.get(cname, -1))
+		if ci >= 0:
+			cb_list.append(ci)
+	_contact_bone_ids = PackedInt32Array(cb_list)
+	_gcache_bone_origins.resize(_contact_bone_ids.size())
+	_gcache_bone_up.resize(_contact_bone_ids.size())
 
 	_build_role_armor()
 	_build_contact_shadow()
@@ -825,6 +864,7 @@ func select_lod(level: int) -> void:
 			m.visible = (lv <= 1)
 	selected_triangles = lod_triangle_counts[lv]
 	selected_vertices = lod_vertex_counts[lv]
+	_gcache_valid = false
 	if is_inside_tree() and is_instance_valid(skeleton):
 		_ground_rig_to_floor(last_pose_mode, 0.0)
 
@@ -869,11 +909,15 @@ func set_hit_flash(flashing: bool, visor_energy: float) -> void:
 
 
 func _apply_bone_additive(bone_key: String, target_euler: Vector3, dt: float) -> void:
+	var cur: Vector3 = _gesture_blend.get(bone_key, Vector3.ZERO)
+	if cur.length_squared() < 1e-7 and target_euler.length_squared() < 1e-7:
+		return
 	var idx: int = int(_bone_ids.get(bone_key, -1))
 	if idx < 0 or not is_instance_valid(skeleton):
 		return
-	var cur: Vector3 = _gesture_blend.get(bone_key, Vector3.ZERO)
 	cur = cur.lerp(target_euler, minf(1.0, dt * 10.0))
+	if cur.length_squared() < 1e-7 and target_euler.length_squared() < 1e-7:
+		cur = Vector3.ZERO
 	_gesture_blend[bone_key] = cur
 	if cur.length_squared() > 0.00001:
 		var base_q: Quaternion = skeleton.get_bone_pose_rotation(idx)
@@ -881,41 +925,82 @@ func _apply_bone_additive(bone_key: String, target_euler: Vector3, dt: float) ->
 
 
 func _apply_bone_world_pitch(bone_key: String, target_angle: float, dt: float) -> void:
-	## Rotates a bone cleanly around the character's canonical right axis (+X),
-	## independent of the bone's rest roll (essential for symmetric knee/hip/ankle flexion).
-	var idx: int = int(_bone_ids.get(bone_key, -1))
-	if idx < 0 or not is_instance_valid(skeleton) or not _bone_rest_inv.has(bone_key):
-		return
+	## Rotates a bone cleanly around the character's cached canonical right axis (+X),
+	## skipping zero-op updates when both current and target angles are zero.
 	var blend_key := "wp_" + bone_key
 	var cur: float = float(_gesture_blend.get(blend_key, 0.0))
+	if absf(cur) < 0.0004 and absf(target_angle) < 0.0004:
+		return
+	var idx: int = int(_bone_ids.get(bone_key, -1))
+	if idx < 0 or not is_instance_valid(skeleton) or not _bone_local_right.has(bone_key):
+		return
 	cur = lerpf(cur, target_angle, minf(1.0, dt * 10.0))
+	if absf(cur) < 0.0004 and absf(target_angle) < 0.0004:
+		cur = 0.0
 	_gesture_blend[blend_key] = cur
 	if absf(cur) > 0.0005:
-		var rest_inv: Basis = _bone_rest_inv[bone_key]
-		var local_axis: Vector3 = (rest_inv * Vector3.RIGHT).normalized()
+		var local_axis: Vector3 = _bone_local_right[bone_key]
 		var base_q: Quaternion = skeleton.get_bone_pose_rotation(idx)
 		skeleton.set_bone_pose_rotation(idx, base_q * Quaternion(local_axis, cur))
 
 
+var _floor_node: Node = null
+
+
 func set_floor_sampler(cb: Callable) -> void:
 	floor_sampler = cb
+	var obj := cb.get_object()
+	_floor_node = (obj as Node) if (obj is Node and obj.has_method("raycast_visible_floor_y")) else null
+	_gcache_valid = false
 	if is_inside_tree() and is_instance_valid(skeleton):
 		_ground_rig_to_floor(last_pose_mode, 0.0)
 
 
+func _get_floor_state_key() -> int:
+	if _floor_node != null and is_instance_valid(_floor_node):
+		if _floor_node.has_method("get_floor_state_key"):
+			return int(_floor_node.get_floor_state_key())
+		return -1
+	if floor_sampler.is_valid():
+		return -1
+	return 0
+
+
 func _sample_visible_floor_y(world_pos: Vector3) -> float:
+	if _floor_node != null and is_instance_valid(_floor_node):
+		return _floor_node.raycast_visible_floor_y(world_pos)
+	if floor_sampler.is_valid():
+		return float(floor_sampler.call(world_pos))
+	return global_position.y
+
+
+func _sample_visible_floor_y_exact(world_pos: Vector3) -> float:
+	if _floor_node != null and is_instance_valid(_floor_node):
+		if _floor_node.has_method("raycast_visible_floor_y_exact"):
+			return _floor_node.raycast_visible_floor_y_exact(world_pos)
+		return _floor_node.raycast_visible_floor_y(world_pos)
 	if floor_sampler.is_valid():
 		return float(floor_sampler.call(world_pos))
 	return global_position.y
 
 
 func _build_skin_support_cache() -> void:
-	## Precomputes exact per-LOD lower-body convex-hull vertices (boots, soles, toes, heels,
-	## shins, knees) and their 4-bone skin weights so per-frame grounding matches full-mesh LBS.
+	## Precomputes compact, deduplicated per-LOD lower-body support vertices (complete boot/sole
+	## coverage <= 0.14 m plus directional hull extrema for shins/knees <= 0.56 m) stored in flat
+	## typed Packed*Arrays for zero-alloc LBS grounding that catches narrow 10 cm curbs cleanly.
 	_skin_bind_skel_idx = PackedInt32Array()
 	_skin_bind_poses.clear()
 	_support_bind_ids = PackedInt32Array()
-	_lod_support_verts = [[], [], []]
+	for lv in range(3):
+		_lod_pos[lv] = PackedVector3Array()
+		_lod_b0[lv] = PackedInt32Array()
+		_lod_b1[lv] = PackedInt32Array()
+		_lod_b2[lv] = PackedInt32Array()
+		_lod_b3[lv] = PackedInt32Array()
+		_lod_w0[lv] = PackedFloat32Array()
+		_lod_w1[lv] = PackedFloat32Array()
+		_lod_w2[lv] = PackedFloat32Array()
+		_lod_w3[lv] = PackedFloat32Array()
 	if _body_mesh_idx < 0 or _body_mesh_idx >= rig_meshes.size() or not is_instance_valid(skeleton):
 		return
 	var body_mi: MeshInstance3D = rig_meshes[_body_mesh_idx]
@@ -931,7 +1016,7 @@ func _build_skin_support_cache() -> void:
 		_skin_bind_skel_idx[bi] = si
 		_skin_bind_poses.append(skin.get_bind_pose(bi))
 
-	# 10 downward-focused directional probes per lower-body bone capture every sole, toe, heel, ankle & kneecap hull vertex
+	# 10 downward-focused directional probes per lower-body bone capture every ankle & kneecap hull vertex
 	var dirs: Array[Vector3] = [
 		Vector3(0, -1, 0),
 		Vector3(0, -0.75, -0.66), Vector3(0, -0.75, 0.66),
@@ -941,6 +1026,7 @@ func _build_skin_support_cache() -> void:
 		Vector3(0, 0.35, -0.94),
 	]
 	var used_binds_set: Dictionary = {}
+	var max_support_cnt: int = 0
 	for lv in range(3):
 		var m: ArrayMesh = mesh_levels[_body_mesh_idx][lv]
 		var arr: Array = m.surface_get_arrays(0)
@@ -955,13 +1041,16 @@ func _build_skin_support_cache() -> void:
 		for k in idx:
 			unique_vi[k] = true
 
-		# Group lower-body vertices (rest y <= 0.60 m) by primary bone and keep directional hull extrema
+		# Group lower-body vertices (rest y <= 0.56 m) by primary bone AND collect all boot-sole vertices (y <= 0.075 m)
 		var by_bone: Dictionary = {}
+		var sole_vi: Array[int] = []
 		for vi_key in unique_vi.keys():
 			var vi: int = int(vi_key)
 			var p: Vector3 = verts[vi]
-			if p.y > 0.60:
+			if p.y > 0.56:
 				continue
+			if p.y <= 0.075:
+				sole_vi.append(vi)
 			var primary_b: int = int(bones[vi * inf_n])
 			var primary_w: float = float(weights[vi * inf_n])
 			for j in range(1, inf_n):
@@ -973,9 +1062,25 @@ func _build_skin_support_cache() -> void:
 				by_bone[primary_b] = []
 			by_bone[primary_b].append(vi)
 
-		var hull_vi: Dictionary = {}
+		# Sort sole vertices bottom-up so the lowest sole points are always retained first when deduplicating (<= 1.4 cm)
+		sole_vi.sort_custom(func(a: int, b: int) -> bool: return verts[a].y < verts[b].y)
+		var chosen_vi: Array[int] = []
+		var chosen_pts: Array[Vector3] = []
+		for vi: int in sole_vi:
+			var pt: Vector3 = verts[vi]
+			var dup := false
+			for prev: Vector3 in chosen_pts:
+				if prev.distance_squared_to(pt) < 0.000196:
+					dup = true
+					break
+			if not dup:
+				chosen_vi.append(vi)
+				chosen_pts.append(pt)
+
+		# Add directional hull extrema for shins, knees, and ankles (deduplicated <= 1.0 cm)
 		for pb in by_bone.keys():
 			var list: Array = by_bone[pb]
+			var bone_hull: Dictionary = {}
 			for d: Vector3 in dirs:
 				var best_vi: int = -1
 				var best_dot: float = -INF
@@ -986,11 +1091,32 @@ func _build_skin_support_cache() -> void:
 						best_dot = dp
 						best_vi = vi
 				if best_vi >= 0:
-					hull_vi[best_vi] = true
+					bone_hull[best_vi] = true
+			for vi_key in bone_hull.keys():
+				var vi: int = int(vi_key)
+				var pt: Vector3 = verts[vi]
+				var dup := false
+				for prev: Vector3 in chosen_pts:
+					if prev.distance_squared_to(pt) < 0.0001:
+						dup = true
+						break
+				if not dup:
+					chosen_vi.append(vi)
+					chosen_pts.append(pt)
 
-		var lv_entries: Array = []
-		for vi_key in hull_vi.keys():
-			var vi: int = int(vi_key)
+		var cnt := chosen_vi.size()
+		max_support_cnt = maxi(max_support_cnt, cnt)
+		var p_arr := PackedVector3Array(); p_arr.resize(cnt)
+		var b0_arr := PackedInt32Array(); b0_arr.resize(cnt)
+		var b1_arr := PackedInt32Array(); b1_arr.resize(cnt)
+		var b2_arr := PackedInt32Array(); b2_arr.resize(cnt)
+		var b3_arr := PackedInt32Array(); b3_arr.resize(cnt)
+		var w0_arr := PackedFloat32Array(); w0_arr.resize(cnt)
+		var w1_arr := PackedFloat32Array(); w1_arr.resize(cnt)
+		var w2_arr := PackedFloat32Array(); w2_arr.resize(cnt)
+		var w3_arr := PackedFloat32Array(); w3_arr.resize(cnt)
+		for i in range(cnt):
+			var vi: int = chosen_vi[i]
 			var base: int = vi * inf_n
 			var b0: int = int(bones[base])
 			var w0: float = float(weights[base])
@@ -1004,8 +1130,16 @@ func _build_skin_support_cache() -> void:
 			if w1 > 0.0001: used_binds_set[b1] = true
 			if w2 > 0.0001: used_binds_set[b2] = true
 			if w3 > 0.0001: used_binds_set[b3] = true
-			lv_entries.append([verts[vi], b0, w0, b1, w1, b2, w2, b3, w3])
-		_lod_support_verts[lv] = lv_entries
+			p_arr[i] = verts[vi]
+			b0_arr[i] = b0; w0_arr[i] = w0
+			b1_arr[i] = b1; w1_arr[i] = w1
+			b2_arr[i] = b2; w2_arr[i] = w2
+			b3_arr[i] = b3; w3_arr[i] = w3
+		_lod_pos[lv] = p_arr
+		_lod_b0[lv] = b0_arr; _lod_w0[lv] = w0_arr
+		_lod_b1[lv] = b1_arr; _lod_w1[lv] = w1_arr
+		_lod_b2[lv] = b2_arr; _lod_w2[lv] = w2_arr
+		_lod_b3[lv] = b3_arr; _lod_w3[lv] = w3_arr
 
 	var bind_keys := used_binds_set.keys()
 	bind_keys.sort()
@@ -1015,6 +1149,10 @@ func _build_skin_support_cache() -> void:
 	_bind_xform_cache.resize(bind_n)
 	for i in range(bind_n):
 		_bind_xform_cache[i] = Transform3D.IDENTITY
+	_gcache_support_poses.resize(_support_bind_ids.size())
+	for i in range(_support_bind_ids.size()):
+		_gcache_support_poses[i] = Transform3D.IDENTITY
+	_deformed_pw_cache.resize(max_support_cnt)
 
 
 var _bind_xform_cache: Array[Transform3D] = []
@@ -1022,79 +1160,215 @@ var _bind_xform_cache: Array[Transform3D] = []
 
 func _ground_rig_to_floor(_pose_mode: String, extra_lift: float = 0.0) -> void:
 	## Grounds the active LOD's real deformed (LBS-skinned) lower-body vertices cleanly onto
-	## the visible pavement/medallion surface via vertical raycasts (zero penetration, zero floating).
+	## the visible pavement/medallion/curb surface via XZ spatial vertical rays.
+	## Cache policy:
+	##   - Strictly inside a proven uniform horizontal region with >= 25 mm XZ safety margin
+	##     (_gcache_uniform_floor == true): tiny sub-millimeter tolerances are mathematically
+	##     unable to cross any step/curb discontinuity.
+	##   - Near ANY non-uniform cell, curb, medallion edge, mixed floor, or uncertain transform
+	##     (_gcache_uniform_floor == false): NEVER reuse an approximate cache; require exact
+	##     zero-delta equality on actor transform, lift, and all lower-body support bone poses.
 	if not is_inside_tree() or not is_instance_valid(rig) or not is_instance_valid(skeleton):
 		return
 	var lv: int = clampi(selected_level, 0, 2)
-	var support_list: Array = _lod_support_verts[lv]
-	if support_list.is_empty() or _skin_bind_skel_idx.is_empty():
+	var p_arr: PackedVector3Array = _lod_pos[lv]
+	var vert_n: int = p_arr.size()
+	if vert_n == 0 or _skin_bind_skel_idx.is_empty():
 		return
 
-	rig.position.y = 0.0
-	var skel_xf: Transform3D = skeleton.global_transform
+	var t_skin0 := Time.get_ticks_usec()
+	var cur_gpos: Vector3 = global_position
+	var cur_yaw: float = global_rotation.y
+	var cur_basis: Basis = global_transform.basis
+	var cur_floor_key: int = _get_floor_state_key()
+	var cb_n: int = _contact_bone_ids.size()
+	var sb_n: int = _support_bind_ids.size()
 
-	# Update only the ~10 lower-body bone transforms in preallocated array (zero dict/heap allocs)
+	if _gcache_valid and cur_floor_key >= 0 and _gcache_floor_key == cur_floor_key and _gcache_lod == lv:
+		if _gcache_uniform_floor:
+			if absf(extra_lift - _gcache_extra_lift) < 0.0002 and absf(cur_gpos.y - _gcache_pos.y) < 0.0002 and cur_gpos.distance_squared_to(_gcache_pos) < 1e-6 and absf(cur_yaw - _gcache_yaw) < 0.004 and cur_basis.y.distance_squared_to(_gcache_basis.y) < 1e-6:
+				var bones_unchanged := true
+				for i in range(cb_n):
+					var gp: Transform3D = skeleton.get_bone_global_pose(_contact_bone_ids[i])
+					var co: Vector3 = _gcache_bone_origins[i]
+					if absf(gp.origin.y - co.y) > 0.0006 or absf(gp.origin.x - co.x) > 0.005 or absf(gp.origin.z - co.z) > 0.005 or gp.basis.y.distance_squared_to(_gcache_bone_up[i]) > 0.000064:
+						bones_unchanged = false
+						break
+				if bones_unchanged:
+					ground_cache_hits += 1
+					total_ground_skin_usec += Time.get_ticks_usec() - t_skin0
+					return
+		else:
+			if extra_lift == _gcache_extra_lift and cur_gpos == _gcache_pos and cur_yaw == _gcache_yaw and cur_basis == _gcache_basis and _gcache_support_poses.size() == sb_n:
+				var exact_bones := true
+				for i in range(sb_n):
+					var si: int = _skin_bind_skel_idx[_support_bind_ids[i]]
+					if si >= 0 and skeleton.get_bone_global_pose(si) != _gcache_support_poses[i]:
+						exact_bones = false
+						break
+				if exact_bones:
+					ground_cache_hits += 1
+					total_ground_skin_usec += Time.get_ticks_usec() - t_skin0
+					return
+
+	ground_cache_misses += 1
+	# Compute unlifted skeleton world transform WITHOUT dirtying rig.position.y mid-frame
+	var prev_rig_y: float = rig.position.y
+	var skel_xf: Transform3D = skeleton.global_transform
+	skel_xf.origin.y -= prev_rig_y
+
+	# Update only the ~10 lower-body skinning transforms in preallocated array
 	for bi: int in _support_bind_ids:
 		var si: int = _skin_bind_skel_idx[bi]
 		if si >= 0:
 			_bind_xform_cache[bi] = skeleton.get_bone_global_pose(si) * _skin_bind_poses[bi]
 
+	var b0_arr: PackedInt32Array = _lod_b0[lv]
+	var b1_arr: PackedInt32Array = _lod_b1[lv]
+	var b2_arr: PackedInt32Array = _lod_b2[lv]
+	var b3_arr: PackedInt32Array = _lod_b3[lv]
+	var w0_arr: PackedFloat32Array = _lod_w0[lv]
+	var w1_arr: PackedFloat32Array = _lod_w1[lv]
+	var w2_arr: PackedFloat32Array = _lod_w2[lv]
+	var w3_arr: PackedFloat32Array = _lod_w3[lv]
+
+	if _deformed_pw_cache.size() < vert_n:
+		_deformed_pw_cache.resize(vert_n)
+
 	var low_all := Vector3(0.0, INF, 0.0)
-	var low_l := Vector3(0.0, INF, 0.0)
-	var low_r := Vector3(0.0, INF, 0.0)
-	var low_b := Vector3(0.0, INF, 0.0)
-	for entry: Array in support_list:
-		var p: Vector3 = entry[0]
-		var q: Vector3 = (_bind_xform_cache[int(entry[1])] * p) * float(entry[2])
-		var w1: float = float(entry[4])
+	var min_x: float = INF
+	var max_x: float = -INF
+	var min_z: float = INF
+	var max_z: float = -INF
+	for i in range(vert_n):
+		var p: Vector3 = p_arr[i]
+		var q: Vector3 = (_bind_xform_cache[b0_arr[i]] * p) * w0_arr[i]
+		var w1: float = w1_arr[i]
 		if w1 > 0.0001:
-			q += (_bind_xform_cache[int(entry[3])] * p) * w1
-			var w2: float = float(entry[6])
+			q += (_bind_xform_cache[b1_arr[i]] * p) * w1
+			var w2: float = w2_arr[i]
 			if w2 > 0.0001:
-				q += (_bind_xform_cache[int(entry[5])] * p) * w2
-				var w3: float = float(entry[8])
+				q += (_bind_xform_cache[b2_arr[i]] * p) * w2
+				var w3: float = w3_arr[i]
 				if w3 > 0.0001:
-					q += (_bind_xform_cache[int(entry[7])] * p) * w3
+					q += (_bind_xform_cache[b3_arr[i]] * p) * w3
 		var pw: Vector3 = skel_xf * q
+		_deformed_pw_cache[i] = pw
 		if pw.y < low_all.y:
 			low_all = pw
-		if q.x < 0.0:
-			if pw.y < low_l.y:
-				low_l = pw
-		else:
-			if pw.y < low_r.y:
-				low_r = pw
-		if q.z >= 0.0 and pw.y < low_b.y:
-			low_b = pw
+		if pw.x < min_x: min_x = pw.x
+		if pw.x > max_x: max_x = pw.x
+		if pw.z < min_z: min_z = pw.z
+		if pw.z > max_z: max_z = pw.z
 
+	var t_ray0 := Time.get_ticks_usec()
+	total_ground_skin_usec += t_ray0 - t_skin0
 	if not is_finite(low_all.y):
 		return
 
-	# Cast vertical rays directly beneath each deformed support point onto the visible pavement
-	var max_req_lift: float = -INF
-	var floor_under_min: float = _sample_visible_floor_y(low_all)
-	for sp: Vector3 in [low_all, low_l, low_r, low_b]:
-		if not is_finite(sp.y):
-			continue
-		var vis_y: float = _sample_visible_floor_y(sp)
-		var req: float = vis_y - sp.y
-		if req > max_req_lift:
-			max_req_lift = req
-			floor_under_min = vis_y
+	# Exact O(1) uniform-footprint fast path when all 1x1 m cells under the actor share one proven flat height;
+	# otherwise cast exact vertical rays beneath every near-floor support vertex (with exact max_y cell pruning
+	# ONLY under the horizontal fixed-plaza precondition; non-identity transforms disable pruning completely).
+	var max_req_lift: float
+	var floor_under_min: float
+	var shadow_vis_y: float = -999.0
+	var has_floor_grid: bool = (_floor_node != null and is_instance_valid(_floor_node) and _floor_node.has_method("get_uniform_floor_y_for_aabb"))
+	var plaza_horizontal: bool = (has_floor_grid and _floor_node.global_transform.basis == Basis.IDENTITY)
+	var aabb_min_x: float = minf(min_x, cur_gpos.x)
+	var aabb_max_x: float = maxf(max_x, cur_gpos.x)
+	var aabb_min_z: float = minf(min_z, cur_gpos.z)
+	var aabb_max_z: float = maxf(max_z, cur_gpos.z)
+	var uni_y: float = _floor_node.get_uniform_floor_y_for_aabb(aabb_min_x, aabb_max_x, aabb_min_z, aabb_max_z) if plaza_horizontal else -999.0
+	var cache_uniform_safe: bool = false
+	if uni_y > -500.0:
+		max_req_lift = uni_y - low_all.y
+		floor_under_min = uni_y
+		shadow_vis_y = uni_y
+		# Only allow sub-millimeter tolerant caching if a ±25 mm expanded footprint is ALSO proven uniform at uni_y
+		var uni_pad_y: float = _floor_node.get_uniform_floor_y_for_aabb(aabb_min_x - 0.025, aabb_max_x + 0.025, aabb_min_z - 0.025, aabb_max_z + 0.025)
+		cache_uniform_safe = (uni_pad_y > -500.0 and absf(uni_pad_y - uni_y) <= 1e-5)
+	else:
+		var vis_all: float = _sample_visible_floor_y(low_all)
+		max_req_lift = vis_all - low_all.y
+		floor_under_min = vis_all
+		var near_floor_cap: float = (low_all.y + 0.055) if plaza_horizontal else INF
+		for i in range(vert_n):
+			var pw: Vector3 = _deformed_pw_cache[i]
+			if pw.y > near_floor_cap:
+				continue
+			if plaza_horizontal and (_floor_node.get_cell_max_floor_y(pw) - pw.y) <= max_req_lift:
+				continue
+			var vis_i: float = _sample_visible_floor_y(pw)
+			var req_i: float = vis_i - pw.y
+			if req_i > max_req_lift:
+				max_req_lift = req_i
+				floor_under_min = vis_i
 
-	# Apply +0.001 m safety clearance so lowest real deformed vertex sits flush on visible stone
-	rig.position.y = clampf(max_req_lift + 0.001 + extra_lift, -0.78, 0.35)
+	var target_rig_y: float = clampf(max_req_lift + 0.001 + extra_lift, -0.78, 0.35)
+	if absf(target_rig_y - prev_rig_y) > 0.0002:
+		rig.position.y = target_rig_y
 	_last_min_vertex_world_y = low_all.y + rig.position.y
 	_last_visible_floor_y = floor_under_min
 
 	if is_instance_valid(contact_shadow):
-		var center_vis_y: float = _sample_visible_floor_y(global_position)
-		contact_shadow.position.y = center_vis_y - global_position.y
+		var center_vis_y: float = shadow_vis_y if shadow_vis_y > -500.0 else _sample_visible_floor_y(cur_gpos)
+		var shadow_y: float = center_vis_y - cur_gpos.y
+		if absf(shadow_y - contact_shadow.position.y) > 0.0002:
+			contact_shadow.position.y = shadow_y
+
+	# Save grounding cache snapshot (tolerant only inside ±25 mm proven uniform flat region; exact zero-delta near edges; never cached on non-horizontal plaza)
+	_gcache_valid = (cur_floor_key >= 0 and plaza_horizontal)
+	_gcache_floor_key = cur_floor_key
+	_gcache_uniform_floor = cache_uniform_safe
+	_gcache_lod = lv
+	_gcache_pos = cur_gpos
+	_gcache_yaw = cur_yaw
+	_gcache_basis = cur_basis
+	_gcache_extra_lift = extra_lift
+	if cache_uniform_safe:
+		for i in range(cb_n):
+			var gp: Transform3D = skeleton.get_bone_global_pose(_contact_bone_ids[i])
+			_gcache_bone_origins[i] = gp.origin
+			_gcache_bone_up[i] = gp.basis.y
+	else:
+		if _gcache_support_poses.size() != sb_n:
+			_gcache_support_poses.resize(sb_n)
+		for i in range(sb_n):
+			var si: int = _skin_bind_skel_idx[_support_bind_ids[i]]
+			_gcache_support_poses[i] = skeleton.get_bone_global_pose(si) if si >= 0 else Transform3D.IDENTITY
+
+	total_ground_ray_usec += Time.get_ticks_usec() - t_ray0
+
+
+func reset_perf_counters() -> void:
+	total_anim_usec = 0
+	total_anim_clip_usec = 0
+	total_ground_skin_usec = 0
+	total_ground_ray_usec = 0
+	anim_sample_count = 0
+	ground_cache_hits = 0
+	ground_cache_misses = 0
+
+
+func get_perf_breakdown() -> Dictionary:
+	var n := float(maxi(1, anim_sample_count))
+	return {
+		"samples": anim_sample_count,
+		"total_usec": float(total_anim_usec) / n,
+		"anim_clip_usec": float(total_anim_clip_usec) / n,
+		"ground_skin_usec": float(total_ground_skin_usec) / n,
+		"ground_ray_usec": float(total_ground_ray_usec) / n,
+		"ground_cache_hits": ground_cache_hits,
+		"ground_cache_misses": ground_cache_misses,
+		"hull_verts_lod0": (_lod_pos[0] as PackedVector3Array).size(),
+		"hull_verts_lod1": (_lod_pos[1] as PackedVector3Array).size(),
+		"hull_verts_lod2": (_lod_pos[2] as PackedVector3Array).size(),
+	}
 
 
 func compute_exact_skinned_ground_audit() -> Dictionary:
 	## Full-mesh verification: skins 100% of every vertex referenced by the active LOD's
-	## index buffers and casts vertical rays beneath every near-floor deformed vertex.
+	## index buffers and casts exact unaccelerated vertical rays beneath every near-floor deformed vertex.
 	if not is_inside_tree() or not is_instance_valid(skeleton) or _skin_bind_skel_idx.is_empty():
 		return {}
 	var bind_n: int = _skin_bind_skel_idx.size()
@@ -1106,7 +1380,7 @@ func compute_exact_skinned_ground_audit() -> Dictionary:
 
 	var skel_xf: Transform3D = skeleton.global_transform
 	var lv: int = clampi(selected_level, 0, 2)
-	var center_floor_y: float = _sample_visible_floor_y(global_position)
+	var center_floor_y: float = _sample_visible_floor_y_exact(global_position)
 	var min_world_y: float = INF
 	var min_world_pos: Vector3 = Vector3.ZERO
 	var floor_under_min: float = center_floor_y
@@ -1142,7 +1416,7 @@ func compute_exact_skinned_ground_audit() -> Dictionary:
 				min_world_y = pw.y
 				min_world_pos = pw
 			if pw.y <= center_floor_y + 0.18:
-				var fy: float = _sample_visible_floor_y(pw)
+				var fy: float = _sample_visible_floor_y_exact(pw)
 				var pen: float = fy - pw.y
 				if pen > max_penetration:
 					max_penetration = pen
@@ -1195,6 +1469,7 @@ func reset_pose() -> void:
 	_gesture_blend.clear()
 	_current_clip = ""
 	last_pose_mode = "idle"
+	_gcache_valid = false
 	if is_instance_valid(animation) and animation.has_animation("Idle"):
 		animation.play("Idle")
 		animation.advance(0.0)
@@ -1331,6 +1606,9 @@ func step_animation(dt: float, pose_mode: String, planar_speed: float, telegraph
 	_apply_bone_world_pitch("calf_r", knee_r, dt)
 	_apply_bone_world_pitch("foot_l", ankle_l, dt)
 	_apply_bone_world_pitch("foot_r", ankle_r, dt)
+
+	var t_anim1 := Time.get_ticks_usec()
+	total_anim_clip_usec += t_anim1 - t0
 
 	_ground_rig_to_floor(pose_mode, extra_lift)
 
