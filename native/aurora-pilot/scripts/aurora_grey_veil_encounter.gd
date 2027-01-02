@@ -10,6 +10,8 @@ extends Node3D
 
 const VillainScript = preload("res://scripts/aurora_grey_veil_villain.gd")
 const AudioScript = preload("res://scripts/aurora_grey_veil_audio.gd")
+const GreyVeilRig = preload("res://scripts/aurora_grey_veil_rig.gd")
+const PlazaArtScript = preload("res://scripts/aurora_grey_veil_plaza_art.gd")
 
 # Alba / Lúmina palette (consistent with V50-V55)
 const ALBA_STONE := Color("#969487")
@@ -113,6 +115,7 @@ var surface_count: int = 0
 var active_vfx_count: int = 0
 
 var audio: Node3D
+var plaza_art: Node3D
 var kael: CharacterBody3D
 var vesper: CharacterBody3D
 var villains: Array[CharacterBody3D] = []
@@ -120,12 +123,11 @@ var villains: Array[CharacterBody3D] = []
 var relay_ring_mat: StandardMaterial3D
 var relay_core_mat: StandardMaterial3D
 var relay_ring: MeshInstance3D
+var relay_ring_inner: MeshInstance3D
 
 var citizen_root: Node3D
 var citizen_visual: Node3D
-var citizen_arm_l: Node3D
-var citizen_arm_r: Node3D
-var citizen_torso: Node3D
+var citizen_rig: Node3D
 var citizen_aura: MeshInstance3D
 var citizen_badge: Label3D
 var citizen_under_fire_timer: float = 0.0
@@ -161,12 +163,184 @@ func build() -> void:
 	_build_shield_dome()
 	_build_vfx_pools()
 
-	# Sum exact triangles including articulated characters
+	# Sum exact triangles including batched PBR plaza & rigged LOD characters
+	if is_instance_valid(plaza_art):
+		triangle_count += plaza_art.get_active_triangles()
+		surface_count += plaza_art.surface_count
+	if is_instance_valid(citizen_rig):
+		triangle_count += int(citizen_rig.selected_triangles)
+		surface_count += int(citizen_rig.surface_count)
 	for v: CharacterBody3D in villains:
 		triangle_count += v.model_triangles
 		surface_count += v.surface_count
 
 	reset_encounter()
+
+
+# Explicit full-scene geometry budget caps for Android Compatibility (V65 full audit)
+const MAX_PLAZA_LOD0_TRIS: int = 3000
+const MAX_ENC_LOD0_ACTIVE_TRIS: int = 21500
+const MAX_ENC_LOD0_MAX_TRIS: int = 22500
+const MAX_ENC_LOD2_ACTIVE_TRIS: int = 7000
+const MAX_SCENE_LOD0_ACTIVE_TRIS: int = 32500 # encounter active + 10,698-tri player + active combat VFX
+const MAX_SCENE_LOD0_MAX_TRIS: int = 33500    # theoretical max: player + ALL pooled orbs/rings/dome/aura/halos ON
+const MAX_SCENE_LOD2_ACTIVE_TRIS: int = 18000 # far LOD encounter + player
+const MAX_SCENE_LOD0_MAX_VERTS: int = 40000   # includes player + all VFX/halos (body LODs share vertex buffer)
+const MAX_SCENE_ACTIVE_SURFACES: int = 72
+const MAX_SCENE_MAX_SURFACES: int = 88
+
+
+func _count_subtree_meshes(root_node: Node) -> Dictionary:
+	var active_tris := 0
+	var active_verts := 0
+	var active_surfs := 0
+	var max_tris := 0
+	var max_verts := 0
+	var max_surfs := 0
+	if not is_instance_valid(root_node):
+		return {
+			"active_tris": 0, "active_verts": 0, "active_surfs": 0,
+			"max_tris": 0, "max_verts": 0, "max_surfs": 0,
+		}
+	var nodes := root_node.find_children("*", "MeshInstance3D", true, false)
+	for mi: MeshInstance3D in nodes:
+		if mi.mesh == null:
+			continue
+		var t := _mesh_tris(mi.mesh)
+		var v := 0
+		var s := mi.mesh.get_surface_count()
+		for si in range(s):
+			v += (mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		max_tris += t
+		max_verts += v
+		max_surfs += s
+		if mi.is_visible_in_tree():
+			active_tris += t
+			active_verts += v
+			active_surfs += s
+	return {
+		"active_tris": active_tris, "active_verts": active_verts, "active_surfs": active_surfs,
+		"max_tris": max_tris, "max_verts": max_verts, "max_surfs": max_surfs,
+	}
+
+
+func _count_vfx_and_halos() -> Dictionary:
+	var vfx_act_t := 0; var vfx_max_t := 0; var vfx_act_s := 0; var vfx_max_s := 0
+	var halo_act_t := 0; var halo_max_t := 0; var halo_act_s := 0; var halo_max_s := 0
+	var vfx_nodes: Array[MeshInstance3D] = []
+	if is_instance_valid(shield_dome): vfx_nodes.append(shield_dome)
+	if is_instance_valid(citizen_aura): vfx_nodes.append(citizen_aura)
+	for p: Dictionary in _projectiles:
+		if is_instance_valid(p.node): vfx_nodes.append(p.node)
+	for r: Dictionary in _rings:
+		if is_instance_valid(r.node): vfx_nodes.append(r.node)
+	for mi: MeshInstance3D in vfx_nodes:
+		var t := _mesh_tris(mi.mesh)
+		var s := mi.mesh.get_surface_count()
+		vfx_max_t += t; vfx_max_s += s
+		if mi.is_visible_in_tree():
+			vfx_act_t += t; vfx_act_s += s
+	for v: CharacterBody3D in villains:
+		if not is_instance_valid(v):
+			continue
+		for mi: MeshInstance3D in [v.telegraph_ring, v.containment_ring]:
+			if not is_instance_valid(mi):
+				continue
+			var t := _mesh_tris(mi.mesh)
+			var s := mi.mesh.get_surface_count()
+			halo_max_t += t; halo_max_s += s
+			if mi.is_visible_in_tree():
+				halo_act_t += t; halo_act_s += s
+	return {
+		"vfx_active_tris": vfx_act_t, "vfx_max_tris": vfx_max_t,
+		"vfx_active_surfs": vfx_act_s, "vfx_max_surfs": vfx_max_s,
+		"halos_active_tris": halo_act_t, "halos_max_tris": halo_max_t,
+		"halos_active_surfs": halo_act_s, "halos_max_surfs": halo_max_s,
+	}
+
+
+func get_art_budget_report(player_node: Node3D = null) -> Dictionary:
+	var plaza_lods: Array[int] = plaza_art.get_lod_triangles() if is_instance_valid(plaza_art) else [0, 0]
+	var plaza_verts: Array[int] = plaza_art.get_lod_vertices() if is_instance_valid(plaza_art) else [0, 0]
+	var kael_lods: Array[int] = kael.lod_triangle_counts if is_instance_valid(kael) else [0, 0, 0]
+	var vesper_lods: Array[int] = vesper.lod_triangle_counts if is_instance_valid(vesper) else [0, 0, 0]
+	var elian_lods: Array[int] = citizen_rig.lod_triangle_counts if is_instance_valid(citizen_rig) else [0, 0, 0]
+	var kael_verts: Array[int] = kael.lod_vertex_counts if is_instance_valid(kael) else [0, 0, 0]
+	var vesper_verts: Array[int] = vesper.lod_vertex_counts if is_instance_valid(vesper) else [0, 0, 0]
+	var elian_verts: Array[int] = citizen_rig.lod_vertex_counts if is_instance_valid(citizen_rig) else [0, 0, 0]
+	var anim_usec_kael: float = float(kael.get_pose_metrics().get("avg_anim_usec", 0.0)) if is_instance_valid(kael) else 0.0
+	var anim_usec_vesper: float = float(vesper.get_pose_metrics().get("avg_anim_usec", 0.0)) if is_instance_valid(vesper) else 0.0
+	var anim_usec_elian: float = float(citizen_rig.get_pose_metrics().get("avg_anim_usec", 0.0)) if is_instance_valid(citizen_rig) else 0.0
+
+	var p_node: Node3D = player_node if is_instance_valid(player_node) else player_ref
+	var enc_counts: Dictionary = _count_subtree_meshes(self)
+	var player_counts: Dictionary = _count_subtree_meshes(p_node)
+	var fx_counts: Dictionary = _count_vfx_and_halos()
+
+	return {
+		"plaza_lod0_tris": plaza_lods[0],
+		"plaza_lod1_tris": plaza_lods[1],
+		"plaza_lod0_verts": plaza_verts[0],
+		"plaza_lod1_verts": plaza_verts[1],
+		"plaza_shared_materials": plaza_art.materials.size() if is_instance_valid(plaza_art) else 0,
+		"rig_shared_materials": GreyVeilRig.get_shared_material_count(),
+		"kael_lods": kael_lods,
+		"vesper_lods": vesper_lods,
+		"elian_lods": elian_lods,
+		"kael_verts": kael_verts,
+		"vesper_verts": vesper_verts,
+		"elian_verts": elian_verts,
+		"player_active_tris": int(player_counts.active_tris),
+		"player_active_verts": int(player_counts.active_verts),
+		"player_active_surfs": int(player_counts.active_surfs),
+		"vfx_active_tris": int(fx_counts.vfx_active_tris),
+		"vfx_max_tris": int(fx_counts.vfx_max_tris),
+		"halos_active_tris": int(fx_counts.halos_active_tris),
+		"halos_max_tris": int(fx_counts.halos_max_tris),
+		"enc_active_tris": int(enc_counts.active_tris),
+		"enc_active_verts": int(enc_counts.active_verts),
+		"enc_active_surfs": int(enc_counts.active_surfs),
+		"enc_max_tris": int(enc_counts.max_tris),
+		"enc_max_verts": int(enc_counts.max_verts),
+		"enc_max_surfs": int(enc_counts.max_surfs),
+		"scene_active_tris": int(enc_counts.active_tris) + int(player_counts.active_tris),
+		"scene_active_verts": int(enc_counts.active_verts) + int(player_counts.active_verts),
+		"scene_active_surfs": int(enc_counts.active_surfs) + int(player_counts.active_surfs),
+		"scene_max_tris": int(enc_counts.max_tris) + int(player_counts.max_tris),
+		"scene_max_verts": int(enc_counts.max_verts) + int(player_counts.max_verts),
+		"scene_max_surfs": int(enc_counts.max_surfs) + int(player_counts.max_surfs),
+		"total_lod0_tris": plaza_lods[0] + kael_lods[0] + vesper_lods[0] + elian_lods[0],
+		"total_lod1_tris": plaza_lods[0] + kael_lods[1] + vesper_lods[1] + elian_lods[1],
+		"total_lod2_tris": plaza_lods[1] + kael_lods[2] + vesper_lods[2] + elian_lods[2],
+		"total_lod0_verts": plaza_verts[0] + kael_verts[0] + vesper_verts[0] + elian_verts[0],
+		"total_lod2_verts": plaza_verts[1] + kael_verts[2] + vesper_verts[2] + elian_verts[2],
+		"body_lod_note": "index_only_shared_vertex_buffer",
+		"surfaces": int(enc_counts.max_surfs),
+		"avg_anim_usec_kael": anim_usec_kael,
+		"avg_anim_usec_vesper": anim_usec_vesper,
+		"avg_anim_usec_elian": anim_usec_elian,
+		"avg_anim_usec_total": anim_usec_kael + anim_usec_vesper + anim_usec_elian,
+		"cap_plaza_lod0_tris": MAX_PLAZA_LOD0_TRIS,
+		"cap_enc_lod0_active_tris": MAX_ENC_LOD0_ACTIVE_TRIS,
+		"cap_enc_lod0_max_tris": MAX_ENC_LOD0_MAX_TRIS,
+		"cap_enc_lod2_active_tris": MAX_ENC_LOD2_ACTIVE_TRIS,
+		"cap_scene_lod0_active_tris": MAX_SCENE_LOD0_ACTIVE_TRIS,
+		"cap_scene_lod0_max_tris": MAX_SCENE_LOD0_MAX_TRIS,
+		"cap_scene_lod2_active_tris": MAX_SCENE_LOD2_ACTIVE_TRIS,
+		"cap_scene_lod0_max_verts": MAX_SCENE_LOD0_MAX_VERTS,
+		"cap_scene_active_surfaces": MAX_SCENE_ACTIVE_SURFACES,
+		"cap_scene_max_surfaces": MAX_SCENE_MAX_SURFACES,
+	}
+
+
+func update_art_lod(cam_pos: Vector3) -> void:
+	if is_instance_valid(plaza_art):
+		plaza_art.update_lod_for_camera(cam_pos, to_global(RELAY_POS))
+	if is_instance_valid(citizen_rig):
+		citizen_rig.update_lod_for_camera(cam_pos)
+	for v: CharacterBody3D in villains:
+		if is_instance_valid(v):
+			v.update_lod_for_camera(cam_pos)
 
 
 func _make_mat(col: Color, rough: float = 0.78, metal: float = 0.08, emissive: float = 0.0, alpha: float = 1.0, unshaded: bool = false) -> StandardMaterial3D:
@@ -237,127 +411,37 @@ func _build_plaza() -> void:
 	_static_body.collision_mask = 6
 	add_child(_static_body)
 
-	var floor_mat := _make_mat(ALBA_STONE, 0.86, 0.04)
-	var trim_mat := _make_mat(ALBA_DARK, 0.62, 0.18)
-	var slab_mat := _make_mat(ALBA_SLAB, 0.82, 0.06)
-	var copper_mat := _make_mat(ALBA_COPPER, 0.42, 0.55)
-	var teal_mat := _make_mat(ALBA_TEAL, 0.54, 0.20, 0.28)
-
-	# Courtyard floor slab (24 x 26 m)
-	var floor_m := BoxMesh.new()
-	floor_m.size = Vector3(24.0, 0.40, 26.0)
-	_add_mesh(self, "AlbaPlazaFloor", floor_m, floor_mat, Vector3(0.0, -0.20, 0.4))
-	_add_box_collider(floor_m.size, Vector3(0.0, -0.20, 0.4), "FloorCol")
-
-	# Central octagonal inlay disc
-	var inlay := CylinderMesh.new()
-	inlay.top_radius = 6.2
-	inlay.bottom_radius = 6.4
-	inlay.height = 0.03
-	inlay.radial_segments = 8
-	inlay.rings = 1
-	_add_mesh(self, "PlazaInlay", inlay, slab_mat, Vector3(0.0, 0.01, -0.6))
-
-	# Copper guiding strip toward the Alba Relay
-	var strip := BoxMesh.new()
-	strip.size = Vector3(0.65, 0.025, 11.4)
-	_add_mesh(self, "ApproachCopperStrip", strip, copper_mat, Vector3(0.0, 0.012, 5.2))
-
-	# Low perimeter parapets visually; tall 2.4 m boundary colliders physically keep actors inside
+	# Keep exact physical colliders identical (floor, 2.4 m perimeter walls, 4 cover pillars, north arch)
+	_add_box_collider(Vector3(24.0, 0.40, 26.0), Vector3(0.0, -0.20, 0.4), "FloorCol")
 	var wall_specs := [
-		["WallNorth", Vector3(24.0, 0.92, 0.70), Vector3(0.0, 0.46, -12.25)],
-		["WallSouth", Vector3(24.0, 0.56, 0.70), Vector3(0.0, 0.28, 13.05)],
-		["WallWest", Vector3(0.70, 0.80, 26.0), Vector3(-11.45, 0.40, 0.4)],
-		["WallEast", Vector3(0.70, 0.80, 26.0), Vector3(11.45, 0.40, 0.4)],
+		["WallNorth", Vector3(24.0, 2.4, 0.70), Vector3(0.0, 1.2, -12.25)],
+		["WallSouth", Vector3(24.0, 2.4, 0.70), Vector3(0.0, 1.2, 13.05)],
+		["WallWest", Vector3(0.70, 2.4, 26.0), Vector3(-11.45, 1.2, 0.4)],
+		["WallEast", Vector3(0.70, 2.4, 26.0), Vector3(11.45, 1.2, 0.4)],
 	]
 	for ws: Array in wall_specs:
-		var wm := BoxMesh.new()
-		wm.size = ws[1]
-		_add_mesh(self, str(ws[0]), wm, trim_mat, ws[2])
-		var col_sz: Vector3 = Vector3((ws[1] as Vector3).x, 2.4, (ws[1] as Vector3).z)
-		var col_pos: Vector3 = Vector3((ws[2] as Vector3).x, 1.2, (ws[2] as Vector3).z)
-		_add_box_collider(col_sz, col_pos, str(ws[0]) + "Col")
+		_add_box_collider(ws[1], ws[2], str(ws[0]) + "Col")
 
-	# Four tactical Alba cover pillars with copper band & teal cap strip
-	var p_body := BoxMesh.new()
-	p_body.size = Vector3(1.45, 2.25, 1.45)
-	var p_band := BoxMesh.new()
-	p_band.size = Vector3(1.56, 0.14, 1.56)
-	var p_cap := BoxMesh.new()
-	p_cap.size = Vector3(1.62, 0.12, 1.62)
 	for i in range(COVER_PILLARS.size()):
 		var cp: Vector3 = COVER_PILLARS[i]
-		_add_mesh(self, "CoverPillar%d" % i, p_body, floor_mat, cp + Vector3(0.0, 1.125, 0.0))
-		_add_mesh(self, "CoverBand%d" % i, p_band, copper_mat, cp + Vector3(0.0, 1.52, 0.0))
-		_add_mesh(self, "CoverCap%d" % i, p_cap, teal_mat, cp + Vector3(0.0, 2.31, 0.0))
 		_add_box_collider(Vector3(1.45, 2.35, 1.45), cp + Vector3(0.0, 1.175, 0.0), "PillarCol%d" % i)
 
-	# Architectural backdrop arch framing the north Alba horizon (with solid column colliders)
-	var arch_col := BoxMesh.new()
-	arch_col.size = Vector3(0.95, 4.6, 0.95)
 	for side: float in [-1.0, 1.0]:
 		var sfx := "L" if side < 0.0 else "R"
-		var apos := Vector3(side * 4.2, 2.3, -10.8)
-		_add_mesh(self, "NorthArchCol" + sfx, arch_col, trim_mat, apos)
-		_add_box_collider(arch_col.size, apos, "NorthArchCol" + sfx + "Col")
-	var arch_beam := BoxMesh.new()
-	arch_beam.size = Vector3(9.4, 0.65, 1.1)
-	_add_mesh(self, "NorthArchBeam", arch_beam, floor_mat, Vector3(0.0, 4.6, -10.8))
-	var arch_trim := BoxMesh.new()
-	arch_trim.size = Vector3(9.6, 0.16, 1.16)
-	_add_mesh(self, "NorthArchCopper", arch_trim, copper_mat, Vector3(0.0, 4.22, -10.8))
+		_add_box_collider(Vector3(0.95, 4.6, 0.95), Vector3(side * 4.2, 2.3, -10.8), "NorthArchCol" + sfx + "Col")
 
-	var sign_lbl := Label3D.new()
-	sign_lbl.name = "PlazaSign"
-	sign_lbl.text = "PLAZUELA DEL RELÉ DE ALBA"
-	sign_lbl.position = Vector3(0.0, 4.62, -10.20)
-	sign_lbl.font_size = 46
-	sign_lbl.pixel_size = 0.0068
-	sign_lbl.outline_size = 3
-	sign_lbl.outline_modulate = Color("#eef2ea")
-	sign_lbl.modulate = Color("#1e3136")
-	sign_lbl.billboard = BaseMaterial3D.BILLBOARD_DISABLED
-	sign_lbl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(sign_lbl)
+	# Batched PBR architectural presentation with shared CC0 textures & distance LOD
+	plaza_art = PlazaArtScript.new()
+	add_child(plaza_art)
+	plaza_art.build_plaza(COVER_PILLARS, RELAY_POS, CITIZEN_POS)
 
 
 func _build_relay() -> void:
-	var stone_mat := _make_mat(ALBA_DARK, 0.56, 0.25)
-	var copper_mat := _make_mat(ALBA_COPPER, 0.36, 0.62)
-	relay_core_mat = _make_mat(Color("#f08c3a"), 0.22, 0.10, 1.45)
-	relay_ring_mat = _make_mat(Color("#b56cff"), 0.20, 0.10, 1.65)
-
-	var base_m := CylinderMesh.new()
-	base_m.top_radius = 0.95
-	base_m.bottom_radius = 1.15
-	base_m.height = 0.42
-	base_m.radial_segments = 8
-	base_m.rings = 1
-	_add_mesh(self, "RelayBase", base_m, stone_mat, RELAY_POS + Vector3(0.0, 0.21, 0.0))
-
-	var shaft_m := CylinderMesh.new()
-	shaft_m.top_radius = 0.32
-	shaft_m.bottom_radius = 0.48
-	shaft_m.height = 2.65
-	shaft_m.radial_segments = 8
-	shaft_m.rings = 1
-	_add_mesh(self, "RelayShaft", shaft_m, copper_mat, RELAY_POS + Vector3(0.0, 1.62, 0.0))
-
-	var core_m := CylinderMesh.new()
-	core_m.top_radius = 0.40
-	core_m.bottom_radius = 0.40
-	core_m.height = 0.72
-	core_m.radial_segments = 6
-	core_m.rings = 1
-	_add_mesh(self, "RelayCore", core_m, relay_core_mat, RELAY_POS + Vector3(0.0, 2.05, 0.0))
-
-	var ring_m := TorusMesh.new()
-	ring_m.inner_radius = 0.78
-	ring_m.outer_radius = 0.94
-	ring_m.rings = 10
-	ring_m.ring_segments = 6
-	relay_ring = _add_mesh(self, "RelayRing", ring_m, relay_ring_mat, RELAY_POS + Vector3(0.0, 2.65, 0.0))
-
+	if is_instance_valid(plaza_art):
+		relay_core_mat = plaza_art.relay_core_mat
+		relay_ring_mat = plaza_art.relay_ring_mat
+		relay_ring = plaza_art.relay_ring_outer
+		relay_ring_inner = plaza_art.relay_ring_inner
 	_add_box_collider(Vector3(1.5, 2.8, 1.5), RELAY_POS + Vector3(0.0, 1.4, 0.0), "RelayCol")
 
 
@@ -367,67 +451,20 @@ func _build_citizen() -> void:
 	citizen_root.position = CITIZEN_POS
 	add_child(citizen_root)
 
-	# Small civic diagnostic pedestal beside Elian (kept clear of walk center, with solid collider)
-	var ped_m := BoxMesh.new()
-	ped_m.size = Vector3(0.55, 0.92, 0.42)
-	_add_mesh(self, "DiagnosticPedestal", ped_m, _make_mat(ALBA_METAL, 0.48, 0.45), CITIZEN_POS + Vector3(-1.35, 0.46, 0.0))
+	# Keep exact solid colliders for DiagnosticPedestal & Elian
 	_add_box_collider(Vector3(0.58, 1.25, 0.46), CITIZEN_POS + Vector3(-1.35, 0.625, 0.0), "DiagnosticPedestalCol")
 	_add_box_collider(Vector3(0.56, 1.75, 0.56), CITIZEN_POS + Vector3(0.0, 0.875, 0.0), "ElianCol")
-	var screen_m := BoxMesh.new()
-	screen_m.size = Vector3(0.42, 0.24, 0.06)
-	_add_mesh(self, "DiagnosticScreen", screen_m, _make_mat(PULSE_CYAN, 0.22, 0.1, 0.8), CITIZEN_POS + Vector3(-1.35, 0.98, 0.16), Vector3(-0.35, 0.0, 0.0))
 
 	citizen_visual = Node3D.new()
 	citizen_visual.name = "ElianVisual"
+	citizen_visual.rotation.y = PI # face south toward approaching player
 	citizen_root.add_child(citizen_visual)
 
-	var tunic_mat := _make_mat(Color("#e8e4d8"), 0.75, 0.05)
-	var vest_mat := _make_mat(ALBA_TEAL, 0.62, 0.15)
-	var pants_mat := _make_mat(ALBA_DARK, 0.78, 0.08)
-	var skin_mat := _make_mat(Color("#c99d7c"), 0.80, 0.0)
-	var hair_mat := _make_mat(Color("#2d241f"), 0.85, 0.0)
-	var copper_mat := _make_mat(ALBA_COPPER, 0.42, 0.5)
-
-	var leg_m := BoxMesh.new()
-	leg_m.size = Vector3(0.14, 0.72, 0.16)
-	for side: float in [-1.0, 1.0]:
-		_add_mesh(citizen_visual, "ElianLeg" + ("L" if side < 0.0 else "R"), leg_m, pants_mat, Vector3(side * 0.12, 0.36, 0.0))
-
-	citizen_torso = Node3D.new()
-	citizen_torso.position = Vector3(0.0, 0.74, 0.0)
-	citizen_visual.add_child(citizen_torso)
-
-	var torso_m := BoxMesh.new()
-	torso_m.size = Vector3(0.40, 0.52, 0.24)
-	_add_mesh(citizen_torso, "ElianTorso", torso_m, tunic_mat, Vector3(0.0, 0.28, 0.0))
-	var vest_m := BoxMesh.new()
-	vest_m.size = Vector3(0.42, 0.34, 0.26)
-	_add_mesh(citizen_torso, "ElianVest", vest_m, vest_mat, Vector3(0.0, 0.26, 0.0))
-	var belt_m := BoxMesh.new()
-	belt_m.size = Vector3(0.43, 0.07, 0.27)
-	_add_mesh(citizen_torso, "ElianBelt", belt_m, copper_mat, Vector3(0.0, 0.06, 0.0))
-
-	var head_m := CylinderMesh.new()
-	head_m.top_radius = 0.125
-	head_m.bottom_radius = 0.12
-	head_m.height = 0.24
-	head_m.radial_segments = 6
-	head_m.rings = 1
-	_add_mesh(citizen_torso, "ElianHead", head_m, skin_mat, Vector3(0.0, 0.72, 0.0))
-	var hair_m := BoxMesh.new()
-	hair_m.size = Vector3(0.25, 0.09, 0.25)
-	_add_mesh(citizen_torso, "ElianHair", hair_m, hair_mat, Vector3(0.0, 0.84, 0.01))
-
-	var arm_m := BoxMesh.new()
-	arm_m.size = Vector3(0.11, 0.48, 0.12)
-	citizen_arm_l = Node3D.new()
-	citizen_arm_l.position = Vector3(-0.26, 0.48, 0.0)
-	citizen_torso.add_child(citizen_arm_l)
-	_add_mesh(citizen_arm_l, "ElianArmL", arm_m, tunic_mat, Vector3(0.0, -0.22, 0.0))
-	citizen_arm_r = Node3D.new()
-	citizen_arm_r.position = Vector3(0.26, 0.48, 0.0)
-	citizen_torso.add_child(citizen_arm_r)
-	_add_mesh(citizen_arm_r, "ElianArmR", arm_m, tunic_mat, Vector3(0.0, -0.22, 0.0))
+	citizen_rig = GreyVeilRig.new()
+	citizen_visual.add_child(citizen_rig)
+	citizen_rig.setup("elian", PULSE_CYAN)
+	if is_instance_valid(plaza_art):
+		citizen_rig.set_floor_sampler(Callable(plaza_art, "raycast_visible_floor_y"))
 
 	var aura_m := CylinderMesh.new()
 	aura_m.top_radius = 0.65
@@ -435,12 +472,13 @@ func _build_citizen() -> void:
 	aura_m.height = 0.04
 	aura_m.radial_segments = 10
 	aura_m.rings = 1
-	citizen_aura = _add_mesh(citizen_root, "ElianShieldAura", aura_m, _make_mat(SHIELD_TEAL, 0.3, 0.0, 0.0, 0.48, true), Vector3(0.0, 0.04, 0.0))
+	var citizen_vis_floor: float = (plaza_art.raycast_visible_floor_y(to_global(CITIZEN_POS)) - global_position.y) if is_instance_valid(plaza_art) else 0.0
+	citizen_aura = _add_mesh(citizen_root, "ElianShieldAura", aura_m, _make_mat(SHIELD_TEAL, 0.3, 0.0, 0.0, 0.48, true), Vector3(0.0, citizen_vis_floor + 0.025, 0.0))
 	citizen_aura.visible = false
 
 	citizen_badge = Label3D.new()
 	citizen_badge.name = "ElianBadge"
-	citizen_badge.position = Vector3(0.0, 1.98, 0.0)
+	citizen_badge.position = Vector3(0.0, 2.02, 0.0)
 	citizen_badge.pixel_size = 0.0034
 	citizen_badge.font_size = 26
 	citizen_badge.outline_size = 5
@@ -461,6 +499,10 @@ func _build_villains() -> void:
 	add_child(vesper)
 
 	villains = [kael, vesper]
+	if is_instance_valid(plaza_art):
+		var floor_cb := Callable(plaza_art, "raycast_visible_floor_y")
+		kael.set_floor_sampler(floor_cb)
+		vesper.set_floor_sampler(floor_cb)
 
 
 func _build_shield_dome() -> void:
@@ -717,7 +759,9 @@ func reset_encounter_state() -> void:
 		vesper.reset_villain(to_global(VESPER_SPAWN), PI)
 	if is_instance_valid(citizen_visual):
 		citizen_visual.position = Vector3.ZERO
-		citizen_visual.rotation = Vector3.ZERO
+		citizen_visual.rotation = Vector3(0.0, PI, 0.0)
+	if is_instance_valid(citizen_rig):
+		citizen_rig.reset_pose()
 	_update_relay_visuals()
 	_update_citizen_badge()
 	_set_phase("discovery")
@@ -1169,9 +1213,15 @@ func step_encounter(dt: float, player_body: CharacterBody3D) -> void:
 			live_count += 1
 	active_vfx_count = live_count
 
-	# Animate relay & protected inhabitant Elian
+	# Animate relay dual rings, distance LOD, & protected inhabitant Elian
+	var ring_spd: float = 2.6 if phase == "combat" else (1.8 if phase == "alert" else 0.75)
 	if is_instance_valid(relay_ring):
-		relay_ring.rotation.y += dt * (2.6 if phase == "combat" else (1.8 if phase == "alert" else 0.75))
+		relay_ring.rotation.y += dt * ring_spd
+	if is_instance_valid(relay_ring_inner):
+		relay_ring_inner.rotation.y -= dt * (ring_spd * 1.45)
+	var cam := get_viewport().get_camera_3d()
+	if is_instance_valid(cam):
+		update_art_lod(cam.global_position)
 	_update_relay_visuals()
 	_animate_citizen(dt, p_pos, c_pos)
 	_check_victory()
@@ -1180,27 +1230,14 @@ func step_encounter(dt: float, player_body: CharacterBody3D) -> void:
 func _animate_citizen(dt: float, p_pos: Vector3, c_pos: Vector3) -> void:
 	if not is_instance_valid(citizen_visual):
 		return
-	var blend: float = minf(1.0, dt * 8.0)
 	var shielded_near: bool = (shield_timer > 0.0 and p_pos.distance_to(c_pos) <= SHIELD_RADIUS + 0.55)
 	if is_instance_valid(citizen_aura):
 		citizen_aura.visible = shielded_near
 		if shielded_near:
 			citizen_aura.rotation.y += dt * 1.8
-	if phase == "victory":
-		citizen_visual.position.y = lerpf(citizen_visual.position.y, absf(sin(encounter_time * 5.0)) * 0.12, blend)
-		citizen_torso.rotation.x = lerpf(citizen_torso.rotation.x, 0.05, blend)
-		citizen_arm_l.rotation.x = lerpf(citizen_arm_l.rotation.x, 2.35, blend)
-		citizen_arm_r.rotation.x = lerpf(citizen_arm_r.rotation.x, 2.35, blend)
-	elif phase == "combat" or citizen_under_fire_timer > 0.0:
-		citizen_visual.position.y = lerpf(citizen_visual.position.y, -0.18, blend)
-		citizen_torso.rotation.x = lerpf(citizen_torso.rotation.x, -0.22, blend)
-		citizen_arm_l.rotation.x = lerpf(citizen_arm_l.rotation.x, 1.35, blend)
-		citizen_arm_r.rotation.x = lerpf(citizen_arm_r.rotation.x, 1.25, blend)
-	else:
-		citizen_visual.position.y = lerpf(citizen_visual.position.y, 0.0, blend)
-		citizen_torso.rotation.x = lerpf(citizen_torso.rotation.x, 0.0, blend)
-		citizen_arm_l.rotation.x = lerpf(citizen_arm_l.rotation.x, 0.15 + sin(encounter_time * 2.0) * 0.06, blend)
-		citizen_arm_r.rotation.x = lerpf(citizen_arm_r.rotation.x, 0.15 - sin(encounter_time * 2.0) * 0.06, blend)
+	if is_instance_valid(citizen_rig):
+		var pose := "cheer" if phase == "victory" else ("crouch" if (phase == "combat" or citizen_under_fire_timer > 0.0) else "idle")
+		citizen_rig.step_animation(dt, pose, 0.0, false)
 
 
 func get_hud_snapshot() -> Dictionary:
